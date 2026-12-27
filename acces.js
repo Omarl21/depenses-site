@@ -1,0 +1,252 @@
+// Connexion et enregistrement (Firebase) pour la version hébergée sur depenses.erratel.com.
+// L'app attend window.claude.use('db' | 'user' | 'sample') : on lui donne Firestore une fois la personne connectée.
+(function () {
+  const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
+  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'resume'];
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const auth = firebase.auth(), fs = firebase.firestore();
+  fs.settings({ ignoreUndefinedProperties: true, merge: true });
+  window.HEBERGE = true;
+  if (window.EMULATEUR) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); fs.useEmulator('127.0.0.1', 8080); }
+  // les personnes qui saisissent leur caisse sur le chantier : les saisies restent sur le téléphone sans réseau
+  if (localStorage.getItem('erratel-caisse') === '1') fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+  let resoudre, MOI = null, UID = null;
+  const pret = new Promise(r => { resoudre = r; });
+  const peutModifier = () => MOI && (MOI.role === 'admin' || MOI.role === 'editeur');
+  window.claude = { use: async nom => { await pret; if (nom === 'db') return fs; if (nom === 'user') return { canEdit: async () => peutModifier() }; if (nom === 'sample') return peutModifier() ? SAMPLE : null; return null; } };
+
+  // ---------- lecture des photos et scans par Claude (clé API de l'entreprise, enregistrée par l'administrateur) ----------
+  let CLE = null, clientClaude = null, cleClient = '';
+  const lireCle = async () => { if (CLE !== null) return CLE; try { const s = await fs.collection('config').doc('claude').get(); CLE = (s.exists && s.data().cle) || ''; } catch { CLE = ''; } return CLE; };
+  const enBase64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => ko(new Error('Image illisible')); r.readAsDataURL(b); });
+  async function preparerImage(b) { // JPEG de 2000 px au plus : sous les limites de taille de l'API
+    let bmp; try { bmp = await createImageBitmap(b); } catch { throw new Error('Image illisible : enregistrez-la en JPG ou PNG.'); }
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88));
+    return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await enBase64(blob) } };
+  }
+  function jsonDe(t) { const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j <= i) throw new Error('Claude n’a pas rendu de résultat lisible : réessayez.'); try { return JSON.parse(t.slice(i, j + 1)); } catch { throw new Error('Claude n’a pas rendu de résultat lisible : réessayez.'); } }
+  const SAMPLE = {
+    limits: async () => ({ images: { maxCount: 8, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } }),
+    json: async (consigne, opts = {}) => {
+      const cle = await lireCle();
+      if (!cle) throw new Error(MOI?.role === 'admin' ? 'La lecture des photos n’est pas encore activée : ajoutez la clé Claude dans votre menu Compte.' : 'La lecture des photos n’est pas encore activée : demandez à l’administrateur d’ajouter la clé Claude.');
+      if (!clientClaude || cleClient !== cle) { clientClaude = new window.AnthropicSDK({ apiKey: cle, dangerouslyAllowBrowser: true, maxRetries: 2 }); cleClient = cle; }
+      const images = await Promise.all((opts.images || []).slice(0, 8).map(preparerImage));
+      let msg;
+      try {
+        msg = await clientClaude.beta.messages.stream({
+          model: 'claude-opus-5-5', max_tokens: 32000,
+          thinking: { type: 'adaptive' }, output_config: { effort: 'high' },
+          betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+          messages: [{ role: 'user', content: [...images, { type: 'text', text: consigne + '\nRecopie les chiffres exactement comme ils sont écrits ; si un chiffre est illisible, mets null plutôt que de deviner.' }] }]
+        }).finalMessage();
+      } catch (e) {
+        const st = e?.status, m = String(e?.message || '');
+        if (st === 401 || st === 403) throw new Error('Clé Claude refusée : vérifiez-la dans le menu Compte.');
+        if (st === 429) throw new Error('Trop de lectures en même temps : réessayez dans une minute.');
+        if (/credit balance|billing/i.test(m)) throw new Error('Crédit épuisé sur le compte Claude (console Anthropic) : rechargez-le.');
+        if (st === 413) throw new Error('Fichier trop lourd pour Claude : moins de pages ou de photos à la fois.');
+        if (st >= 500 || st === 529) throw new Error('Claude est surchargé : réessayez dans quelques minutes.');
+        throw new Error('Lecture par Claude impossible : ' + (m.slice(0, 120) || 'pas de connexion internet'));
+      }
+      if (msg.stop_reason === 'refusal') throw new Error('Claude a refusé de lire ce document.');
+      if (msg.stop_reason === 'max_tokens') throw new Error('Document trop long pour une seule lecture : importez-le en plusieurs fois.');
+      return jsonDe(msg.content.filter(b => b.type === 'text').map(b => b.text).join('\n'));
+    }
+  };
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+  const ERR = {
+    'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-password': 'Entrez votre mot de passe.',
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.', 'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+    'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : connectez-vous.', 'auth/weak-password': 'Mot de passe trop court : 6 caractères au moins.',
+    'auth/too-many-requests': 'Trop d’essais : réessayez dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
+    'auth/user-disabled': 'Ce compte a été désactivé.'
+  };
+  const msgErr = e => ERR[e?.code] || 'Une erreur est survenue. Réessayez.';
+
+  // ---------- écran de connexion ----------
+  const ecran = el(`<div id="acces"><div class="ac-box">
+    <div class="ac-logo"><i></i>ERRATEL</div>
+    <div id="ac-corps"><p class="ac-mu">Chargement…</p></div>
+  </div></div>`);
+  document.body.appendChild(ecran);
+  const corps = () => document.getElementById('ac-corps');
+  function voirEcran(html) { ecran.hidden = false; document.body.classList.add('ac-ouvert'); corps().innerHTML = html; }
+  function cacherEcran() { ecran.hidden = true; document.body.classList.remove('ac-ouvert'); }
+
+  function formConnexion(mode = 'in', note = '') {
+    const ins = mode === 'up', oubli = mode === 'reset';
+    voirEcran(`<h1>${ins ? 'Créer un compte' : oubli ? 'Mot de passe oublié' : 'Suivi des dépenses'}</h1>
+      <p class="ac-mu">${ins ? 'Après la création, l’administrateur doit vous donner l’accès.' : oubli ? 'Vous recevrez un e-mail pour choisir un nouveau mot de passe.' : 'Connectez-vous pour continuer.'}</p>
+      <form id="ac-f" novalidate>
+        ${ins ? '<label>Nom<input id="ac-n" autocomplete="name" required></label>' : ''}
+        <label>E-mail<input id="ac-e" type="email" autocomplete="email" required></label>
+        ${oubli ? '' : `<label>Mot de passe<input id="ac-p" type="password" autocomplete="${ins ? 'new-password' : 'current-password'}" required minlength="6"></label>`}
+        <p class="ac-err" id="ac-err" role="alert">${esc(note)}</p>
+        <button class="ac-btn" type="submit">${ins ? 'Créer le compte' : oubli ? 'Envoyer l’e-mail' : 'Se connecter'}</button>
+      </form>
+      <div class="ac-liens">${ins || oubli ? '<a href="#" data-ac="in">J’ai déjà un compte</a>' : '<a href="#" data-ac="up">Créer un compte</a><a href="#" data-ac="reset">Mot de passe oublié ?</a>'}</div>`);
+    const f = document.getElementById('ac-f'), err = document.getElementById('ac-err');
+    f.onsubmit = async ev => {
+      ev.preventDefault(); err.textContent = ''; err.classList.remove('ok');
+      const e = document.getElementById('ac-e').value.trim(), p = document.getElementById('ac-p')?.value || '', btn = f.querySelector('button');
+      if (ins && !document.getElementById('ac-n').value.trim()) { err.textContent = 'Entrez votre nom.'; return; }
+      btn.disabled = true;
+      try {
+        if (oubli) { await auth.sendPasswordResetEmail(e); err.classList.add('ok'); err.textContent = 'E-mail envoyé, s’il existe un compte à cette adresse. Pensez à regarder dans les indésirables.'; }
+        else if (ins) { const nom = document.getElementById('ac-n').value.trim(); NOM_INSCRIPTION = nom; const c = await auth.createUserWithEmailAndPassword(e, p); await c.user.updateProfile({ displayName: nom }); }
+        else await auth.signInWithEmailAndPassword(e, p);
+      } catch (x) { err.textContent = msgErr(x); }
+      btn.disabled = false;
+    };
+    ecran.querySelectorAll('[data-ac]').forEach(a => a.onclick = ev => { ev.preventDefault(); formConnexion(a.dataset.ac); });
+    (document.getElementById(ins ? 'ac-n' : 'ac-e'))?.focus();
+  }
+  let NOM_INSCRIPTION = '';
+
+  function ecranAttente(m) {
+    voirEcran(`<h1>Accès en attente</h1>
+      <p class="ac-mu">Votre compte <b>${esc(m.email)}</b> est créé. Demandez à l’administrateur de vous donner l’accès : cette page s’ouvrira toute seule dès que c’est fait.</p>
+      <div class="ac-liens"><a href="#" id="ac-out">Se déconnecter</a></div>`);
+    document.getElementById('ac-out').onclick = ev => { ev.preventDefault(); auth.signOut().then(() => location.reload()); };
+  }
+
+  async function membre(u) {
+    const ref = fs.collection('membres').doc(u.uid);
+    let s = await ref.get();
+    if (s.exists) return s.data();
+    const base = { email: u.email || '', nom: (NOM_INSCRIPTION || u.displayName || (u.email || '').split('@')[0]).slice(0, 60), cree: new Date().toISOString() };
+    try { // le tout premier compte devient administrateur
+      const b = fs.batch(); b.set(ref, { ...base, role: 'admin' }); b.set(fs.collection('config').doc('init'), { admin: u.uid, le: base.cree }); await b.commit();
+    } catch { await ref.set({ ...base, role: 'attente' }); }
+    s = await ref.get(); return s.data();
+  }
+
+  auth.onAuthStateChanged(async u => {
+    if (!u) { if (UID) location.reload(); else formConnexion(); return; }
+    UID = u.uid;
+    voirEcran('<p class="ac-mu">Connexion…</p>');
+    let m;
+    try { m = await membre(u); } catch (e) { voirEcran(`<h1>Connexion impossible</h1><p class="ac-mu">${esc(msgErr(e))}</p><div class="ac-liens"><a href="#" onclick="location.reload();return false">Réessayer</a></div>`); return; }
+    // un changement de rôle (accès donné ou retiré) recharge la page
+    fs.collection('membres').doc(u.uid).onSnapshot(s => { if (s.metadata.hasPendingWrites) return; const r = s.exists ? s.data().role : 'supprime'; if (MOI && (r !== MOI.role || (s.exists && s.data().personne !== MOI.personne))) location.reload(); if (!MOI && r !== 'attente') location.reload(); }, () => {});
+    if (!ROLES[m.role] || m.role === 'attente') { ecranAttente(m); return; }
+    MOI = m; window.__ouvrirCompte = ouvrirCompte;
+    if (m.role === 'caisse') {
+      if (!m.personne) { voirEcran('<h1>Compte pas encore relié</h1><p class="ac-mu">L’administrateur doit relier votre compte à votre caisse. Cette page s’ouvrira toute seule.</p><div class="ac-liens"><a href="#" id="ac-out">Se déconnecter</a></div>'); document.getElementById('ac-out').onclick = ev => { ev.preventDefault(); auth.signOut().then(() => location.reload()); }; return; }
+      localStorage.setItem('erratel-caisse', '1'); cacherEcran(); window.ouvrirCaisse(fs, m); return;
+    }
+    localStorage.removeItem('erratel-caisse');
+    cacherEcran(); poserBouton(); if (m.role === 'admin') suivreMembres(); resoudre(m);
+  });
+
+  // ---------- bouton « compte » dans la barre de navigation ----------
+  const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+  let enAttente = 0;
+  function poserBouton() {
+    const nav = document.getElementById('nav'); if (!nav) return;
+    const poser = () => { let b = nav.querySelector('.moi'); if (!b) { b = el(`<a class="moi" role="button" tabindex="0" data-moi>${ICO}<span></span><span class="moi-c">Compte</span></a>`); nav.appendChild(b); }
+      const t = (MOI.nom || 'Compte').split(' ')[0]; const lab = b.querySelector('span:not(.moi-c)'); if (lab.textContent !== t) lab.textContent = t;
+      let bd = b.querySelector('b'); if (enAttente && !bd) { bd = document.createElement('b'); b.appendChild(bd); } if (bd) { if (enAttente) { if (bd.textContent !== String(enAttente)) bd.textContent = enAttente; } else bd.remove(); } };
+    poser(); new MutationObserver(() => { if (!nav.querySelector('.moi')) poser(); }).observe(nav, { childList: true });
+    nav.addEventListener('click', ev => { if (ev.target.closest('[data-moi]')) { ev.preventDefault(); ev.stopPropagation(); ouvrirCompte(); } }, true);
+    nav.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('[data-moi]')) ouvrirCompte(); });
+    window.__poserMoi = poser;
+  }
+
+  let MEMBRES = [], PERS = [], attenteCaisse = {};
+  function suivreMembres() {
+    fs.collection('personnes').onSnapshot(s => { PERS = s.docs.map(d => ({ id: d.id, nom: d.data().nom || '' })).sort((a, b) => a.nom.localeCompare(b.nom)); if (dlg.open) dessinerCompte(); }, () => {});
+    fs.collection('membres').onSnapshot(s => {
+      MEMBRES = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.role === 'attente' ? 0 : 1) - (b.role === 'attente' ? 0 : 1) || (a.nom || '').localeCompare(b.nom || ''));
+      enAttente = MEMBRES.filter(m => m.role === 'attente').length; window.__poserMoi?.();
+      if (dlg.open) dessinerCompte();
+    }, () => {});
+  }
+
+  const dlg = el('<dialog id="dlg-moi"></dialog>');
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+  async function ouvrirCompte() { if (MOI.role === 'admin') await lireCle(); dessinerCompte(); if (!dlg.open) dlg.showModal(); }
+  function dessinerCompte() {
+    const admin = MOI.role === 'admin';
+    const lignes = MEMBRES.map(m => `<tr><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(m.email)}</div></td>
+      <td>${m.id === UID ? `<span class="ac-mu">${ROLES[m.role]} (vous)</span>` : `<select class="in" data-role="${esc(m.id)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}"${k === (attenteCaisse[m.id] ? 'caisse' : m.role) ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        ${m.role === 'caisse' || attenteCaisse[m.id] ? `<select class="in ac-pers${m.personne || !attenteCaisse[m.id] ? '' : ' manque'}" data-pers="${esc(m.id)}"><option value="">Sa caisse : choisir la personne…</option>${PERS.map(p => `<option value="${esc(p.id)}"${p.id === m.personne ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select>` : ''}`}</td>
+      <td>${m.id === UID ? '' : `<button class="btn" data-retire="${esc(m.id)}" title="Retirer ce compte">Retirer</button>`}</td></tr>`).join('');
+    dlg.innerHTML = `<div class="ac-dlg">
+      <div class="ac-h"><div><h2>${esc(MOI.nom || 'Mon compte')}</h2><div class="ac-mu">${esc(MOI.email)} · ${ROLES[MOI.role]}</div></div><button class="btn" data-ferme aria-label="Fermer">✕</button></div>
+      ${admin ? `<h3>Utilisateurs</h3>
+        <p class="ac-mu">Chaque personne crée son compte sur cette page (lien « Créer un compte »), puis vous choisissez son accès ici. <b>Éditeur</b> : voit et modifie tout. <b>Direction</b> : voit seulement le tableau des totaux. <b>Caisse</b> : une personne qui tient de l’argent liquide ; elle saisit seulement sa propre feuille, depuis son téléphone.</p>
+        ${enAttente ? `<p class="ac-note">${enAttente} compte${enAttente > 1 ? 's' : ''} en attente d’accès.</p>` : ''}
+        <div class="ac-tab"><table><tbody>${lignes}</tbody></table></div>
+        <h3>Lecture des photos et scans</h3>
+        <p class="ac-mu">Les photos, scans et PDF scannés sont lus par Claude avec la clé API de l’entreprise (console.anthropic.com › API Keys). Chaque lecture est facturée sur ce compte : fixez une limite de dépenses mensuelle dans la console. Les éditeurs peuvent techniquement voir cette clé : si quelqu’un quitte l’entreprise, remplacez-la.</p>
+        <div class="ac-act"><input class="in" id="ac-cle" type="password" autocomplete="off" placeholder="${CLE ? 'Clé enregistrée : sk-ant-…' + esc(CLE.slice(-4)) : 'Coller la clé (sk-ant-…)'}" style="flex:1;min-width:220px"><button class="btn" data-cle>Enregistrer</button>${CLE ? '<button class="btn" data-sanscle>Retirer</button>' : ''}</div>
+        <p class="ac-err" id="ac-ck"></p>
+        <h3>Sauvegarde</h3>
+        <p class="ac-mu">Téléchargez de temps en temps une copie de toutes les données. Elle sert aussi à les restaurer.</p>
+        <div class="ac-act"><button class="btn" data-export>Télécharger une sauvegarde</button><label class="btn">Restaurer une sauvegarde<input type="file" accept=".json,application/json" data-import hidden></label></div>
+        <p class="ac-err" id="ac-sv"></p>` : ''}
+      <div class="ac-act ac-bas"><button class="btn" data-mdp>Changer mon mot de passe</button><button class="btn p" data-out>Se déconnecter</button></div>
+    </div>`;
+  }
+  const sv = t => { const p = document.getElementById('ac-sv'); if (p) { p.classList.add('ok'); p.textContent = t; } };
+  const svErr = t => { const p = document.getElementById('ac-sv'); if (p) { p.classList.remove('ok'); p.textContent = t; } };
+  const demander = async q => (typeof confirmer === 'function' ? confirmer(q) : window.confirm(q));
+  dlg.addEventListener('change', async ev => {
+    const s = ev.target;
+    if (s.dataset.role) { const id = s.dataset.role, m = MEMBRES.find(x => x.id === id);
+      if (s.value === 'caisse' && !m?.personne) { attenteCaisse[id] = 1; dessinerCompte(); return; } // d'abord choisir sa caisse
+      delete attenteCaisse[id];
+      try { await fs.collection('membres').doc(id).update({ role: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
+    else if (s.dataset.pers) { const id = s.dataset.pers; if (!s.value) return; delete attenteCaisse[id];
+      try { await fs.collection('membres').doc(id).update({ role: 'caisse', personne: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
+    else if (s.dataset.import !== undefined && s.files?.[0]) {
+      const f = s.files[0]; s.value = '';
+      let data; try { data = JSON.parse(await f.text()); } catch { svErr('Ce fichier n’est pas une sauvegarde valide.'); return; }
+      const cols = data?.collections; if (!cols || typeof cols !== 'object') { svErr('Ce fichier n’est pas une sauvegarde valide.'); return; }
+      const n = Object.entries(cols).filter(([c]) => COLS.includes(c)).reduce((t, [, l]) => t + (Array.isArray(l) ? l.length : 0), 0);
+      dlg.close();
+      if (!await demander(`Restaurer ${n} enregistrement${n > 1 ? 's' : ''} depuis « ${f.name} » ? Les éléments qui portent le même identifiant seront remplacés ; les autres sont gardés.`)) { ouvrirCompte(); return; }
+      ouvrirCompte(); sv('Restauration…');
+      try {
+        let b = fs.batch(), k = 0;
+        for (const [c, l] of Object.entries(cols)) { if (!COLS.includes(c) || !Array.isArray(l)) continue;
+          for (const d of l) { if (!d || typeof d.id !== 'string' || !d.id || d.id.includes('/')) continue; const { id, ...v } = d; b.set(fs.collection(c).doc(id), v); if (++k % 400 === 0) { await b.commit(); b = fs.batch(); } } }
+        await b.commit(); sv(`${k} enregistrement${k > 1 ? 's' : ''} restauré${k > 1 ? 's' : ''}.`);
+      } catch (e) { svErr('Restauration interrompue : ' + (e?.message || 'erreur')); }
+    }
+  });
+  dlg.addEventListener('click', async ev => {
+    const t = ev.target.closest('button,[data-ferme]'); if (!t) return;
+    if (t.dataset.ferme !== undefined) dlg.close();
+    else if (t.dataset.cle !== undefined) { const v = document.getElementById('ac-cle').value.trim(), out = document.getElementById('ac-ck'); out.classList.remove('ok');
+      if (!/^sk-ant-[\w-]{20,}$/.test(v)) { out.textContent = 'Ce n’est pas une clé Claude : elle commence par sk-ant-.'; return; }
+      t.disabled = true; out.textContent = 'Vérification…';
+      try { await new window.AnthropicSDK({ apiKey: v, dangerouslyAllowBrowser: true }).models.retrieve('claude-opus-5-5'); }
+      catch (e) { t.disabled = false; out.textContent = e?.status === 401 ? 'Clé refusée par Claude.' : 'Vérification impossible : ' + String(e?.message || '').slice(0, 100); return; }
+      try { await fs.collection('config').doc('claude').set({ cle: v, le: new Date().toISOString() }); CLE = v; dessinerCompte(); const o = document.getElementById('ac-ck'); o.classList.add('ok'); o.textContent = 'Clé enregistrée : la lecture des photos est activée pour vous et les éditeurs.'; }
+      catch { t.disabled = false; out.textContent = 'Enregistrement refusé.'; } }
+    else if (t.dataset.sanscle !== undefined) { try { await fs.collection('config').doc('claude').delete(); CLE = ''; dessinerCompte(); } catch { /* refusé */ } }
+    else if (t.dataset.out !== undefined) { await auth.signOut(); location.reload(); }
+    else if (t.dataset.mdp !== undefined) { try { await auth.sendPasswordResetEmail(MOI.email); t.textContent = 'E-mail envoyé à ' + MOI.email; t.disabled = true; } catch (e) { t.textContent = msgErr(e); } }
+    else if (t.dataset.retire) { const m = MEMBRES.find(x => x.id === t.dataset.retire); dlg.close();
+      if (await demander(`Retirer l’accès de ${m?.nom || m?.email || 'ce compte'} ? Il ne pourra plus rien voir. S’il se reconnecte, son compte repassera « en attente ».`)) { try { await fs.collection('membres').doc(t.dataset.retire).delete(); } catch { /* refusé */ } }
+      ouvrirCompte(); }
+    else if (t.dataset.export !== undefined) {
+      t.disabled = true; sv('Préparation…');
+      try { const out = { app: 'erratel-depenses', le: new Date().toISOString(), collections: {} };
+        for (const c of COLS) { const s = await fs.collection(c).get(); out.collections[c] = s.docs.map(d => ({ id: d.id, ...d.data() })); }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+        a.download = `erratel-sauvegarde-${out.le.slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        sv('Sauvegarde téléchargée.'); } catch { svErr('Téléchargement impossible.'); }
+      t.disabled = false; }
+  });
+})();
