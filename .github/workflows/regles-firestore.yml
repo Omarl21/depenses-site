@@ -1,0 +1,31 @@
+# Publie firebase/firestore.rules dans le projet Firebase « depenses » à chaque changement.
+# La clé est le secret FIREBASE_SERVICE_ACCOUNT du dépôt : elle n'est jamais dans les fichiers.
+name: Règles Firestore
+on:
+  push:
+    branches: [main]
+    paths: ['firebase/firestore.rules', '.github/workflows/regles-firestore.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: regles-firestore
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publier les règles
+        working-directory: firebase
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$CLE" || { echo "Secret FIREBASE_SERVICE_ACCOUNT absent"; exit 1; }
+          printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project depenses-70c8e --non-interactive
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cle.json"
