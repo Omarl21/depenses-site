@@ -739,13 +739,26 @@ function vuePersonne(id) {
     : `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu" style="font-size:12px">${esc(l.src)}${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
       <td>${type(l)}</td><td>${l.t === 'depense' ? `${l.cat ? catLib(l.cat) : `<span class="acc cl">${catIco('?')}catégorie ?</span>`}<div class="mu" style="font-size:12px">${l.aff ? esc(imputation(l)) : '<span class="acc">chantier ou frais fixes ?</span>'}</div>` : '<span class="mu">—</span>'}</td>
       <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span style="color:var(--acc)">−${dh(l.m, 1)}</span>` : `<span class="neg">−${dh(l.m, 1)}</span>`}</td>
-      <td class="n"><button class="btn s ${l.flags.length && !l.ign ? 'p' : ''}" data-edit="${esc(l.key)}">${l.flags.length && !l.ign ? 'Compléter' : 'Modifier'}</button></td></tr>`).join('') || `<tr><td colspan="6" class="mu">${filtreP ? 'Aucune ligne pour ce filtre.' : 'Aucune ligne. Importez son fichier Excel ou ajoutez une ligne.'}</td></tr>`}</tbody></table></div>
+      <td class="n">${l.bon ? `<button class="btn s" data-bon="${esc(l.p + '-' + l.id)}" title="Photo du bon envoyée par ${esc(nomP(l.p))}">📎 Bon</button> ` : ''}<button class="btn s ${l.flags.length && !l.ign ? 'p' : ''}" data-edit="${esc(l.key)}">${l.flags.length && !l.ign ? 'Compléter' : 'Modifier'}</button></td></tr>`).join('') || `<tr><td colspan="6" class="mu">${filtreP ? 'Aucune ligne pour ce filtre.' : 'Aucune ligne. Importez son fichier Excel ou ajoutez une ligne.'}</td></tr>`}</tbody></table></div>
   ${fichiers.length ? `<section class="sec" style="margin-top:40px"><h2>Fichiers importés</h2><div class="scroll"><table class="t"><thead><tr><th>Importé le</th><th>Fichier</th><th class="n">Lignes</th><th></th></tr></thead><tbody>
     ${fichiers.map(f => `<tr><td>${fd(String(f.le).slice(0, 10))}</td><td>${esc(f.fichier)}</td><td class="n">${(f.lignes || []).length}</td><td class="n"><button class="btn s" data-delimp="${esc(f.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div></section>` : ''}
   ${saisiesP(id)}
   <p style="margin-top:28px"><button class="btn s lien" data-delp="${esc(id)}">Retirer ${esc(p.nom)}</button></p>`;
 }
 
+// photo d'un bon jointe par un chef de chantier depuis sa page de saisie
+async function voirBon(id) {
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<form id="fbon" method="dialog"><h2 style="font-size:22px;margin:0">Photo du bon</h2><div id="b-v"><p class="mu">Chargement…</p></div><div class="acts"><button type="button" class="btn" id="b-x">Fermer</button></div></form>`;
+  $('#b-x').onclick = () => dlg.close(); dlg.showModal();
+  let h;
+  try { const s = await db.collection('bons').doc(id).get(), img = s.exists ? s.data().img : null;
+    h = typeof img === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)
+      ? `<a href="${img}" download="bon-${esc(id)}.jpg" title="Télécharger"><img src="${img}" alt="Photo du bon" style="display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px;border:1px solid var(--line)"></a><p class="mu" style="font-size:12px;margin-top:8px">Envoyée le ${esc(fd(String(s.data().le || '').slice(0, 10)))} · cliquez sur la photo pour la télécharger.</p>`
+      : '<p class="mu">Photo pas encore arrivée : le téléphone l’enverra dès qu’il aura du réseau.</p>';
+  } catch { h = '<p class="mu">Impossible de charger la photo. Vérifiez la connexion internet.</p>'; }
+  if (dlg.open && $('#b-v')) $('#b-v').innerHTML = h;
+}
 function saisiesP(id) {
   const S = ENR.imports.filter(f => f.compte === 'p:' + id && f.saisie).sort((a, b) => String(b.mois).localeCompare(String(a.mois)));
   if (!S.length) return '';
@@ -971,7 +984,7 @@ function editerLigne(personne, key) {
       if (t === 'depense') Object.assign(v, { cat: $('#l-c').value || null }, lireImput($('#l-i').value));
       if (t === 'transfert') v.vers = $('#l-v').value || null; if (t === 'entree') v.de = $('#l-de').value || null;
       if ($('#l-ign')?.checked) v.ign = true;
-      if (l.id) v.id = l.id;
+      if (l.id) v.id = l.id; if (l.bon) v.bon = true;
       let ok;
       if (key) { const f = ENR.imports.find(x => x.id === l.doc); const lignes = f.lignes.map((x, k) => k === l.k ? v : x);
         ok = await ecrire(() => db.collection('imports').doc(f.id).update({ lignes }), 'Ligne enregistrée'); }
@@ -1224,6 +1237,7 @@ document.addEventListener('click', e => {
   else if (d.imp) { if (!bloque()) importer(d.imp); }
   else if (d.ligne) { if (!bloque()) editerLigne(d.ligne); }
   else if (d.edit) { if (!bloque()) editerLigne(null, d.edit); }
+  else if (d.bon) voirBon(d.bon);
   else if (d.fp != null) { filtreP = d.fp; render(); }
   else if (d.valsai) { if (!bloque()) { const f = ENR.imports.find(x => x.id === d.valsai); if (f) ecrire(() => db.collection('imports').doc(f.id).update({ valide: !f.valide }), f.valide ? 'Mois rouvert' : 'Mois validé'); } }
   else if (d.delimp) { if (!bloque()) confirmer('Supprimer ce fichier importé et toutes ses lignes ?').then(ok => ok && ecrire(() => db.collection('imports').doc(d.delimp).delete(), 'Fichier supprimé')); }

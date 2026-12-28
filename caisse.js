@@ -12,9 +12,31 @@ window.ouvrirCaisse = function (fs, MOI) {
   const fd = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
   const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
   // Catégories proposées aux chefs de chantier : pas celles qui ne les concernent pas (elles restent dans le reste de l'application)
-  const HORS_CAISSE = ['Écart de caisse', 'Impôts & taxes', 'CNSS', 'Intérêts & frais financiers', 'Leasing / crédit-bail'];
+  const HORS_CAISSE = ['Écart de caisse', 'Impôts & taxes', 'CNSS', 'Intérêts & frais financiers', 'Leasing / crédit-bail', 'Frais bancaires'];
   const CATS = (window.DATA?.categories || (typeof DATA !== 'undefined' ? DATA.categories : [])).filter(c => !HORS_CAISSE.includes(c));
   const docId = m => 'saisie-' + P + '-' + m;
+  // photos des bons : une par ligne, dans « bons », réduite en JPEG (pas besoin de Firebase Storage)
+  const BONS = new Map(), bonId = lid => P + '-' + lid;
+  const imgOk = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+  async function compresser(fichier) {
+    const url = URL.createObjectURL(fichier);
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      let max = 1600, q = 0.72;
+      for (let k = 0; k < 7; k++) {
+        const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', q); if (out.length < 700000) return out;
+        max = Math.round(max * 0.8); q = Math.max(0.5, q - 0.05);
+      }
+      throw new Error('lourde');
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const ecrireBon = (lid, m, img) => { BONS.set(lid, img); fs.collection('bons').doc(bonId(lid)).set({ p: P, mois: m, ligne: lid, img, le: new Date().toISOString() })
+    .catch(e => etat(e?.code === 'permission-denied' ? 'Photo du bon refusée : le mois est peut-être déjà validé' : 'Photo du bon pas encore envoyée : réessayez avec du réseau')); };
+  const retirerBon = lid => { BONS.delete(lid); fs.collection('bons').doc(bonId(lid)).delete().catch(() => {}); };
+  const lireBon = async lid => { if (BONS.has(lid)) return BONS.get(lid); try { const s = await fs.collection('bons').doc(bonId(lid)).get(), i = s.exists ? s.data().img : null; if (imgOk(i)) BONS.set(lid, i); return imgOk(i) ? i : null; } catch { return null; } };
 
   let INFO = null, DOCS = [], mois = auj().slice(0, 7);
   const LOC = {}, SALE = {}, SUPPR = {}; // lignes locales par mois, lignes modifiées et supprimées pas encore enregistrées
@@ -38,7 +60,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   // ---------- enregistrement : les lignes modifiées sont fusionnées avec la version du serveur ----------
   function planifier() { etat('Enregistrement…'); clearTimeout(minuteur); minuteur = setTimeout(sauver, 700); }
   function etat(t) { etatEnr = t; const e = document.getElementById('cx-etat'); if (e) e.textContent = t; }
-  const propre = l => { const o = { id: l.id, d: l.d, t: l.t, m: l.m, lib: (l.lib || '').slice(0, 160), cat: l.cat || null, aff: l.aff || null, ch: l.ch ?? null, vers: l.vers || null, de: l.de || null };
+  const propre = l => { const o = { id: l.id, d: l.d, t: l.t, m: l.m, lib: (l.lib || '').slice(0, 160), cat: l.cat || null, aff: l.aff || null, ch: l.ch ?? null, vers: l.vers || null, de: l.de || null, bon: l.bon ? true : null };
     if (l.cle) o.cle = l.cle; if (l.ign) o.ign = true; return o; };
   const complete = l => l.d && l.m > 0 && l.t;
   async function sauver() {
@@ -84,7 +106,7 @@ window.ouvrirCaisse = function (fs, MOI) {
         : l.t === 'transfert' ? `<select class="cx-in cx-p" data-f="vers" aria-label="Remis à">${optPers(l.vers, 'À qui ?')}</select>`
         : `<select class="cx-in cx-p" data-f="de" aria-label="Reçu de">${optPers(l.de, 'Banque, gérant, client…')}</select>`}
       <input class="cx-in cx-m" data-f="m" inputmode="decimal" value="${l.m ? String(l.m).replace('.', ',') : ''}" placeholder="0,00" aria-label="Montant en DH">
-      <button class="cx-x" data-del title="Supprimer la ligne" aria-label="Supprimer la ligne">✕</button></div>`;
+      <span class="cx-acts">${l.t === 'depense' ? `<button class="cx-x cx-bonb${l.bon ? ' on' : ''}" data-open="${esc(l.id)}" title="${l.bon ? 'Bon joint : voir ou changer la photo' : 'Joindre la photo du bon'}" aria-label="Photo du bon">${l.bon ? '📎' : '📷'}</button>` : '<span></span>'}<button class="cx-x" data-del title="Supprimer la ligne" aria-label="Supprimer la ligne">✕</button></span></div>`;
   }
 
   function dessiner(force) {
@@ -126,13 +148,14 @@ window.ouvrirCaisse = function (fs, MOI) {
     const J = {}; for (const l of [...L].sort((a, b) => (b.d || '').localeCompare(a.d || ''))) (J[l.d] ||= []).push(l);
     return Object.entries(J).map(([d, X]) => `<div class="cx-jour">${esc(jourLong(d))}</div><div class="cx-liste">${X.map(l => {
       const manque = l.t === 'depense' && (!l.cat || !l.aff);
-      return `<button class="cx-c" ${lk ? 'disabled' : `data-open="${esc(l.id)}"`}><span class="cx-c-t"><b>${esc(l.lib || (l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? 'Remise' : 'Argent reçu'))}</b><small class="${manque ? 'acc' : ''}">${manque ? 'À compléter : catégorie et chantier' : esc(detail(l) === l.lib ? (l.t === 'entree' ? 'Argent reçu' : 'Remise') : detail(l))}</small></span><span class="cx-c-m ${l.t === 'entree' ? 'pos' : ''}">${l.t === 'entree' ? '+' : '−'}${dh(l.m)}</span></button>`; }).join('')}</div>`).join('');
+      return `<button class="cx-c" ${lk ? 'disabled' : `data-open="${esc(l.id)}"`}><span class="cx-c-t"><b>${esc(l.lib || (l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? 'Remise' : 'Argent reçu'))}</b><small class="${manque ? 'acc' : ''}">${manque ? 'À compléter : catégorie et chantier' : (l.bon ? '📎 ' : '') + esc(detail(l) === l.lib ? (l.t === 'entree' ? 'Argent reçu' : 'Remise') : detail(l))}</small></span><span class="cx-c-m ${l.t === 'entree' ? 'pos' : ''}">${l.t === 'entree' ? '+' : '−'}${dh(l.m)}</span></button>`; }).join('')}</div>`).join('');
   }
   const feuille = document.createElement('dialog'); feuille.id = 'cx-f'; document.body.appendChild(feuille);
   feuille.addEventListener('click', ev => { if (ev.target === feuille) feuille.close(); });
   function ouvrirLigne(id) {
     const L = (LOC[mois] ||= lignesMois(mois)), src = id ? L.find(x => x.id === id) : null; if (id && !src) return;
     const prec = [...L].sort((a, b) => (b.d || '').localeCompare(a.d || '')).find(x => x.t === 'depense');
+    let photo = null, aRetirer = false, prep = false; // nouvelle photo du bon pas encore enregistrée, ou bon à retirer
     const st = src ? { ...src } : { id: nid(), d: mois === auj().slice(0, 7) ? auj() : mois + '-01', t: 'depense', m: 0, lib: '', cat: null, aff: prec?.aff || null, ch: prec?.ch ?? null };
     const lireForm = () => { const v = id => feuille.querySelector('#' + id);
       st.m = nb(v('cf-m').value) > 0 ? nb(v('cf-m').value) : 0; st.lib = v('cf-l').value.trim(); st.d = v('cf-d').value || st.d;
@@ -148,18 +171,31 @@ window.ouvrirCaisse = function (fs, MOI) {
         ${st.t === 'depense' ? `<label>Catégorie<select id="cf-c">${optCat(st.cat)}</select></label><label>Chantier<select id="cf-i">${optImp(st)}</select></label>`
           : `<label>${st.t === 'transfert' ? 'Remis à' : 'Reçu de'}<select id="cf-p">${optPers(st.t === 'transfert' ? st.vers : st.de, st.t === 'transfert' ? 'Choisir la personne…' : 'Banque, gérant, client…')}</select></label>`}
         <label>Date<input id="cf-d" type="date" value="${esc(st.d)}" min="${mois}-01" max="${mois}-31"></label>
+        ${st.t === 'depense' ? `<div class="cx-bon"><span class="cx-bon-l">Photo du bon <em>facultatif</em></span>
+          ${prep ? '<p class="ac-mu">Préparation de la photo…</p>'
+            : photo || (st.bon && !aRetirer) ? `<div class="cx-bon-v"><img id="cf-img" alt="Photo du bon" ${photo ? `src="${photo}"` : ''}><div><button type="button" class="btn s" data-bonc>Changer</button><button type="button" class="btn s cx-f-del" data-bonx>Retirer</button></div></div>`
+            : `<div class="cx-bon-b"><label class="btn">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" data-bonf hidden></label><label class="btn">🖼️ Choisir une photo<input type="file" accept="image/*" data-bonf hidden></label></div>`}
+          <input type="file" accept="image/*" data-bonf data-bonch hidden></div>` : ''}
         <p class="ac-err" id="cf-err" role="alert"></p>
         <div class="cx-f-b">${src ? '<button type="button" class="btn cx-f-del" data-suppr>Supprimer</button>' : ''}<button class="btn p">Enregistrer</button></div>
       </form>`;
       feuille.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { lireForm(); st.t = b.dataset.st; draw(); });
       feuille.querySelector('[data-fermer]').onclick = () => feuille.close();
+      feuille.querySelectorAll('[data-bonf]').forEach(inp => inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return; lireForm(); prep = true; draw();
+        try { photo = await compresser(f); aRetirer = false; } catch { photo = null; } prep = false; if (!feuille.open) return; draw();
+        if (!photo) feuille.querySelector('#cf-err').textContent = 'Cette photo n’a pas pu être lue. Essayez une autre photo.'; });
+      feuille.querySelector('[data-bonc]')?.addEventListener('click', () => feuille.querySelector('[data-bonch]').click());
+      feuille.querySelector('[data-bonx]')?.addEventListener('click', () => { lireForm(); if (photo) photo = null; else aRetirer = true; draw(); });
+      const im = feuille.querySelector('#cf-img'); if (im && !photo) lireBon(st.id).then(i => { if (i) im.src = i; else im.alt = 'Photo pas encore disponible'; });
       feuille.querySelector('[data-suppr]')?.addEventListener('click', () => { if (!window.confirm('Supprimer cette ligne ?')) return;
-        const i = L.findIndex(x => x.id === st.id); if (i >= 0) L.splice(i, 1); SALE[mois]?.delete(st.id); (SUPPR[mois] ||= new Set()).add(st.id); planifier(); feuille.close(); dessiner(true); });
+        if (src?.bon) retirerBon(st.id); const i = L.findIndex(x => x.id === st.id); if (i >= 0) L.splice(i, 1); SALE[mois]?.delete(st.id); (SUPPR[mois] ||= new Set()).add(st.id); planifier(); feuille.close(); dessiner(true); });
       feuille.querySelector('form').onsubmit = ev => { ev.preventDefault(); lireForm(); const err = feuille.querySelector('#cf-err');
         if (!(st.m > 0)) { err.textContent = 'Entrez le montant.'; feuille.querySelector('#cf-m').focus(); return; }
         if (st.t === 'depense' && (!st.cat || !st.aff)) { err.textContent = 'Choisissez la catégorie et le chantier (ou Frais fixes).'; return; }
         if (st.t === 'transfert' && !st.vers) { err.textContent = 'À qui avez-vous remis cet argent ?'; return; }
-        if (st.t !== 'depense') { st.cat = null; st.aff = null; st.ch = null; } if (st.t !== 'transfert') st.vers = null; if (st.t !== 'entree') st.de = null;
+        if (prep) { err.textContent = 'Attendez la fin de la préparation de la photo.'; return; }
+        if (st.t !== 'depense') { st.cat = null; st.aff = null; st.ch = null; if (st.bon) aRetirer = true; photo = null; } if (st.t !== 'transfert') st.vers = null; if (st.t !== 'entree') st.de = null;
+        if (photo) { st.bon = true; ecrireBon(st.id, mois, photo); } else if (aRetirer && st.bon) { st.bon = null; retirerBon(st.id); }
         if (src) Object.assign(src, st); else L.push({ ...st });
         modifie(mois, st.id); feuille.close(); dessiner(true); };
     };
