@@ -11,7 +11,9 @@ window.ouvrirCaisse = function (fs, MOI) {
   const decal = (m, k) => { const [y, mo] = m.split('-').map(Number), d = new Date(y, mo - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const fd = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
   const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
-  const CATS = (window.DATA?.categories || (typeof DATA !== 'undefined' ? DATA.categories : [])).filter(c => c !== 'Écart de caisse');
+  // Catégories proposées aux chefs de chantier : pas celles qui ne les concernent pas (elles restent dans le reste de l'application)
+  const HORS_CAISSE = ['Écart de caisse', 'Impôts & taxes', 'CNSS', 'Intérêts & frais financiers', 'Leasing / crédit-bail'];
+  const CATS = (window.DATA?.categories || (typeof DATA !== 'undefined' ? DATA.categories : [])).filter(c => !HORS_CAISSE.includes(c));
   const docId = m => 'saisie-' + P + '-' + m;
 
   let INFO = null, DOCS = [], mois = auj().slice(0, 7);
@@ -66,7 +68,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   function modifie(m, id) { (SALE[m] ||= new Set()).add(id); planifier(); }
 
   // ---------- affichage ----------
-  const optCat = v => `<option value="">Catégorie…</option>${CATS.map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
+  const optCat = v => `<option value="">Catégorie…</option>${(v && !CATS.includes(v) ? [...CATS, v] : CATS).map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
   const optImp = l => `<option value="">Chantier…</option><option value="fixe" ${l.aff === 'fixe' ? 'selected' : ''}>Frais fixes</option>${(INFO?.chantiers || []).map(c => `<option value="${esc(c.id)}" ${l.aff === 'chantier' && String(l.ch) === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}`;
   const optPers = (v, vide) => `<option value="">${vide}</option>${(INFO?.personnes || []).map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
   const nomPers = id => (INFO?.personnes || []).find(p => p.id === id)?.nom || '';
