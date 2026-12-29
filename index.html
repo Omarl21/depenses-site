@@ -1195,7 +1195,7 @@ function editerLigne(personne, key) {
 }
 
 // ---------- lecture d'un fichier Excel (.xlsx) ou CSV, sans bibliothèque ----------
-async function lireXlsx(buf) {
+async function lireXlsx(buf, toutes) { // toutes : chaque feuille du classeur, [{ nom, rows }]
   const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
   let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('Ce fichier n’est pas un classeur Excel .xlsx. Dans Excel : Fichier › Enregistrer sous › Classeur Excel (.xlsx).');
@@ -1207,13 +1207,13 @@ async function lireXlsx(buf) {
     return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
   const xml = s => new DOMParser().parseFromString(s, 'application/xml'), tags = (d, t) => [...d.getElementsByTagNameNS('*', t)];
   const ss = await lire('xl/sharedStrings.xml'), partages = ss ? tags(xml(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
-  let chemin = 'xl/worksheets/sheet1.xml';
+  let chemin = 'xl/worksheets/sheet1.xml'; const feuilles = [];
   try { const wb = xml(await lire('xl/workbook.xml')), rels = xml(await lire('xl/_rels/workbook.xml.rels'));
     const premiere = tags(wb, 'sheet')[0], rid = premiere && [...premiere.attributes].find(a => a.localName === 'id' && a.prefix)?.value;
     const cible = tags(rels, 'Relationship').find(r => r.getAttribute('Id') === rid)?.getAttribute('Target');
-    if (cible) chemin = cible.startsWith('/') ? cible.slice(1) : 'xl/' + cible.replace(/^\.\//, ''); } catch { }
-  const feuille = await lire(chemin) || await lire(Object.keys(ent).find(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k)));
-  if (!feuille) throw new Error('Aucune feuille trouvée dans le classeur.');
+    if (cible) chemin = cible.startsWith('/') ? cible.slice(1) : 'xl/' + cible.replace(/^\.\//, '');
+    if (toutes) for (const s of tags(wb, 'sheet')) { const id = [...s.attributes].find(a => a.localName === 'id' && a.prefix)?.value, c = tags(rels, 'Relationship').find(r => r.getAttribute('Id') === id)?.getAttribute('Target'); if (c) feuilles.push({ nom: s.getAttribute('name') || '', c: c.startsWith('/') ? c.slice(1) : 'xl/' + c.replace(/^\.\//, '') }); } } catch { }
+  const rangs = feuille => {
   const lignes = [];
   for (const row of tags(xml(feuille), 'row')) { const r = [];
     for (const c of tags(row, 'c')) { const ref = c.getAttribute('r') || ''; let col = 0; for (const ch of ref.replace(/\d+/g, '')) col = col * 26 + ch.charCodeAt(0) - 64; col = col ? col - 1 : r.length;
@@ -1221,6 +1221,11 @@ async function lireXlsx(buf) {
       r[col] = t === 's' ? partages[Number(v)] ?? '' : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : t === 'str' || t === 'b' ? v ?? '' : v != null && v !== '' ? Number(v) : ''; }
     lignes[Number(row.getAttribute('r') || lignes.length + 1) - 1] = r; }
   return Array.from(lignes, r => Array.from(r || [], x => x ?? ''));
+  };
+  if (feuilles.length) { const S = []; for (const f of feuilles) { const t = await lire(f.c); if (t) S.push({ nom: f.nom, rows: rangs(t) }); } if (S.length) return S; }
+  const feuille = await lire(chemin) || await lire(Object.keys(ent).find(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k)));
+  if (!feuille) throw new Error('Aucune feuille trouvée dans le classeur.');
+  return toutes ? [{ nom: '', rows: rangs(feuille) }] : rangs(feuille);
 }
 function lireCsv(txt) {
   const l0 = txt.split('\n')[0], sep = (l0.match(/;/g) || []).length >= (l0.match(/,/g) || []).length ? ';' : ',';
@@ -1545,12 +1550,12 @@ function controleReleve(r) {
 }
 // banque et numéro de compte cités dans le relevé
 function identifierReleve(txt, nomF) {
-  const t = sansA(txt), banque = /bmce|bank of africa|banque marocaine du commerce/.test(t) ? 'BMCE' : /banque populaire|chaabi|\bbcp\b|\bbp\b/.test(t) ? 'Banque Populaire' : /attijari/.test(t) ? 'Attijariwafa' : /cih/.test(t) ? 'CIH' : /societe generale|\bsg\b/.test(t) ? 'Société Générale' : /credit agricole/.test(t) ? 'Crédit Agricole' : '';
+  const t = sansA(txt), banque = /bmce|bank of africa|banque marocaine du commerce|\b011\d{21}\b/.test(t) ? 'BMCE' : /banque populaire|chaabi|\bbcp\b|\bbp\b/.test(t) ? 'Banque Populaire' : /attijari/.test(t) ? 'Attijariwafa' : /cih/.test(t) ? 'CIH' : /societe generale|\bsg\b/.test(t) ? 'Société Générale' : /credit agricole/.test(t) ? 'Crédit Agricole' : '';
   const nums = [...(txt + ' ' + nomF).replace(/(\d)[ .](?=\d)/g, '$1').matchAll(/\d{11,24}/g)].map(m => m[0]).sort((a, b) => b.length - a.length);
   return { banque, numero: nums[0] || '' };
 }
 // tableau Excel/CSV : ligne d'en-tête avec Date et Débit / Crédit (ou Montant)
-function releveTableau(rows) {
+function releveTableau(rows, nomF = '') {
   const iE = rows.findIndex(r => r.some(x => /^date/.test(sansA(x).trim())) && r.some(x => /debit|credit|montant/.test(sansA(x))));
   if (iE < 0) throw new Error('Colonnes introuvables : il faut au moins « Date » et « Débit / Crédit » (ou « Montant »).');
   const h = rows[iE].map(x => sansA(x).trim()), col = re => h.findIndex(x => re.test(x));
@@ -1564,7 +1569,7 @@ function releveTableau(rows) {
     lignes.push({ d, lib: String(c.lib >= 0 ? r[c.lib] ?? '' : '').replace(/\s+/g, ' ').trim().slice(0, 200), ref: c.ref >= 0 ? String(r[c.ref] ?? '').trim().slice(0, 40) : '', deb, cre }); }
   const txt = rows.slice(0, iE).flat().join(' ') + ' ' + rows.slice(-6).flat().join(' ');
   const val = re => { for (const r of rows) { const i = r.findIndex(x => re.test(sansA(x))); if (i >= 0) { const v = r.slice(i + 1).map(enNombre).find(x => x != null); if (v != null) return v; } } return null; };
-  return { lignes, ancien: val(/ancien solde|solde (de depart|initial|precedent|d.ouverture)/), nouveau: val(/nouveau solde|solde (final|de fin|de cloture)/), totD: null, totC: null, texte: txt };
+  return { lignes, ancien: val(/ancien solde|solde (de depart|initial|precedent|d.ouverture)/), nouveau: val(/nouveau solde|solde (final|de fin|de cloture)|^\s*solde au\b/), totD: null, totC: null, texte: nomF + ' ' + txt, tableau: 1 };
 }
 // scan ou présentation inconnue : lecture par Claude
 async function releveClaude(src, nom) {
@@ -1585,7 +1590,11 @@ Réponds uniquement par un JSON : {"banque":"BMCE","numero_compte":"011450000005
 async function lireReleveFichier(F) {
   const f = F[0];
   if (F.length > 1 && !F.every(x => RE_IMG.test(x.type))) throw new Error('Plusieurs fichiers à la fois : seulement des photos. Sinon, importez les relevés un par un.');
-  if (/\.(xlsx|csv)$/i.test(f.name)) { const buf = await f.arrayBuffer(); return releveTableau(/\.csv$/i.test(f.name) ? lireCsv(new TextDecoder().decode(buf)) : await lireXlsx(buf)); }
+  if (/\.(xlsx|csv)$/i.test(f.name)) { const buf = await f.arrayBuffer(); if (/\.csv$/i.test(f.name)) return releveTableau(lireCsv(new TextDecoder().decode(buf)));
+    // l'extrait de la banque a souvent une première feuille « Vos comptes », puis une feuille par compte
+    const L = []; let err = null; for (const s of await lireXlsx(buf, true)) try { const r = releveTableau(s.rows, s.nom); if (r.lignes.length) L.push({ ...r, feuille: s.nom }); } catch (e) { err ||= e; }
+    if (!L.length) throw err || new Error('Aucune opération trouvée dans ce classeur'); L.sort((a, b) => b.lignes.length - a.lignes.length);
+    return { ...L[0], autres: L.slice(1) }; }
   if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
     const { pages, doc, scanne } = await pdfPages(await f.arrayBuffer()), src = { doc };
     if (!scanne) { const r = analyserReleve(pages); if (r.lignes.length) return { ...r, src }; }
@@ -1649,27 +1658,32 @@ function groupesRel(R) {
   for (const b of [...R].sort((x, y) => x.debut.localeCompare(y.debut) || x.fin.localeCompare(y.fin))) { const g = G.at(-1), n = net(b), a = b.ancien ?? null, f = b.nouveau ?? null;
     const seul = a != null && f != null && proche(Number(a) + n, Number(f)); // complet à lui seul
     if (!g || !b.debut || b.debut > g.fin || (seul && g.nouveau != null && proche(Number(g.nouveau), Number(a)))) { G.push({ debut: b.debut, fin: b.fin, ancien: a, nouveau: f, net: n, R: [b] }); continue; }
-    g.R.push(b); g.net = r2(g.net + n); if (b.debut === g.debut && g.ancien == null) g.ancien = a; if (b.fin >= g.fin) { g.fin = b.fin; g.nouveau = f; } }
+    g.R.push(b); g.net = r2(g.net + n); if (b.debut === g.debut && g.ancien == null) g.ancien = a; if (b.fin > g.fin || (b.fin === g.fin && f != null)) { g.fin = b.fin; g.nouveau = f; } }
   for (const g of G) { g.ecart = g.ancien == null || g.nouveau == null ? null : r2(Number(g.nouveau) - Number(g.ancien) - g.net); g.ok = g.ecart == null ? null : proche(g.ecart, 0); }
   return G; }
 const bornesRel = r => ({ ...r, fin: r.au || (r.lignes || []).reduce((a, l) => l.d > a ? l.d : a, ''), debut: r.du || (r.lignes || []).reduce((a, l) => !a || l.d < a ? l.d : a, '') });
 // lignes d'un relevé qui sont déjà enregistrées sur ce compte ; chaque ligne enregistrée ne sert qu'une fois.
 // Un relevé donne toutes les opérations de ses jours : même jour et même montant = la même, même si la banque a changé le libellé.
-function dejaImportees(lignes, compte, niveau = 2) {
-  const X = ENR.releves.filter(r => r.compte === compte).flatMap(r => (r.lignes || []).map(l => ({ d: l.d, lib: l.lib || '', ref: l.ref || '', deb: r2(l.deb), cre: r2(l.cre), ign: l.ign }))), res = new Map(), pris = new Set();
+function dejaImportees(lignes, compte, niveau = 2, du = null) {
+  const X = ENR.releves.filter(r => r.compte === compte).map(bornesRel).flatMap(r => (r.lignes || []).map(l => ({ r, d: l.d, lib: l.lib || '', ref: l.ref || '', deb: r2(l.deb), cre: r2(l.cre), ign: l.ign }))), res = new Map(), doute = new Map(), pris = new Set();
   const nu = s => sansAcc(s).replace(/\s+/g, ''), mots = s => new Set(sansAcc(s).split(/[^a-z0-9]+/).filter(m => m.length > 2)), commun = (a, b) => { const A = mots(a.lib), B = mots(b.lib); return (a.ref && a.ref === b.ref ? 100 : 0) + [...A].filter(m => B.has(m)).length; };
-  const mt = (a, b) => r2(a.deb) === b.deb && r2(a.cre) === b.cre, D = lignes.map(l => l.d).sort(), d0 = D[0], d1 = D.at(-1);
-  const passe = (sur, ok, tri) => { const P = []; lignes.forEach((l, i) => { if (!res.has(i) && !l.forcee) X.forEach((x, k) => { if (!pris.has(k) && mt(l, x) && ok(l, x)) P.push([tri(l, x), i, k]); }); });
+  const mt = (a, b) => r2(a.deb) === b.deb && r2(a.cre) === b.cre, D = lignes.map(l => l.d).sort(), d0 = du && du < D[0] ? du : D[0], d1 = D.at(-1);
+  const passe = (sur, ok, tri) => { const P = []; lignes.forEach((l, i) => { if (!res.has(i) && l.choix !== 'oui') X.forEach((x, k) => { if (!pris.has(k) && mt(l, x) && ok(l, x)) P.push([tri(l, x), i, k]); }); });
     for (const [, i, k] of P.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2])) if (!res.has(i) && !pris.has(k)) { res.set(i, { x: X[k], sur }); pris.add(k); } };
   if (niveau > 0) passe('meme', (l, x) => l.d === x.d && nu(l.lib) === nu(x.lib), commun);
   if (niveau > 1) { passe('libelle', (l, x) => l.d === x.d, commun);
-    // date déplacée par la banque : seulement si l'ancienne ligne aurait dû figurer à l'intérieur de ce relevé
-    passe('date', (l, x) => x.d > d0 && x.d <= d1 && Math.abs(jrs(l.d, x.d)) <= 5, (l, x) => commun(l, x) * 10 - Math.abs(jrs(l.d, x.d))); }
-  return { res, absentes: X.filter((x, k) => !pris.has(k) && !x.ign && x.d > d0 && x.d < d1) }; }
+    // date différente (extrait Excel puis relevé officiel, date d'opération ou de valeur) : l'une des deux manque là où elle devrait être,
+    // l'ancienne ligne dans ce relevé, ou la nouvelle dans l'extrait déjà importé
+    const devrait = (l, x) => (x.d > d0 && x.d <= d1) || (l.d >= x.r.debut && (x.r.controle === true ? l.d < x.r.fin : l.d <= x.r.fin)), pres = (l, x) => Math.abs(jrs(l.d, x.d)) <= 5, tri = (l, x) => commun(l, x) * 10 - Math.abs(jrs(l.d, x.d));
+    passe('date', (l, x) => pres(l, x) && (niveau > 2 || devrait(l, x)), tri);
+    // même montant à quelques jours près, sans certitude : ajoutée, mais signalée
+    const sur = new Map(res); passe('doute', (l, x) => pres(l, x) && r2(l.deb || l.cre) >= 100, tri);
+    for (const [i, m] of [...res]) if (!sur.has(i)) { if (lignes[i].choix === 'non') continue; doute.set(i, m.x); res.delete(i); } }
+  return { res, doute, absentes: X.filter((x, k) => !pris.has(k) && !x.ign && x.d > d0 && x.d < d1) }; }
 // le bon tri est celui que les soldes confirment ; sans soldes, le plus prudent
 function trierReleve(lignes, compte, info) {
   const R = ENR.releves.filter(r => r.compte === compte).map(bornesRel); let garde = null;
-  for (const niveau of lignes.some(l => l.forcee) ? [2] : [2, 1, 0]) { const t = dejaImportees(lignes, compte, niveau), moi = bornesRel({ ...info, lignes: lignes.filter((l, i) => !t.res.has(i)) });
+  for (const niveau of lignes.some(l => l.choix) ? [2] : [2, 3, 1, 0]) { const t = dejaImportees(lignes, compte, niveau, info.du), moi = bornesRel({ ...info, lignes: lignes.filter((l, i) => !t.res.has(i)) });
     moi.debut ||= lignes.map(l => l.d).sort()[0]; const g = groupesRel([...R, moi]).find(g => g.R.includes(moi)); t.ok = g.ok; t.ecart = g.ecart; t.suite = g.R.length > 1; garde ||= t; if (g.ok) return t; }
   return garde; }
 function calcBanque() {
@@ -1793,7 +1807,7 @@ V.banque = () => {
       ${[...s.R].reverse().map(r => { const Lr = r.lignes || [], nc = BQ.lignes.filter(l => l.doc === r.id && l.flags.length && !l.ign).length;
         return `<tr><td style="white-space:nowrap">${r.debut ? fd(r.debut) + ' → ' : ''}${fd(r.fin)}</td><td>${esc(r.fichier || 'Relevé')}<div class="mu" style="font-size:12px">importé le ${fd(String(r.le || '').slice(0, 10))}${r.claude ? ' · lu par Claude' : ''}</div></td><td class="n">${Lr.length}${nc ? ` <a class="flag" href="#operations" data-voirc="${esc(c.id)}">${nc} à classer</a>` : ''}</td>
         <td class="n">${dh(Lr.reduce((a, l) => a + (Number(l.deb) || 0), 0), 1)}</td><td class="n">${dh(Lr.reduce((a, l) => a + (Number(l.cre) || 0), 0), 1)}</td><td class="n">${r.nouveau != null ? sg(r.nouveau, 1) : '—'}</td>
-        <td>${r.controle === true ? '<span class="ok">✓ soldes équilibrés</span>' : r.controle === false ? `<span class="flag">écart ${dh(r.ecart || 0, 1)} DH</span>` : '<span class="mu">soldes absents</span>'}</td>
+        <td>${r.controle === true ? '<span class="ok">✓ soldes équilibrés</span>' : r.controle === false ? `<span class="flag">écart ${dh(r.ecart || 0, 1)} DH</span>` : `<span class="mu">${r.deduit ? 'extrait' : 'soldes absents'}</span>`}</td>
         <td class="n"><button class="btn s lien" data-delrel="${esc(r.id)}">Supprimer</button></td></tr>`; }).join('')}</tbody></table></div>`
       : `<p class="mu">Aucun relevé importé pour ce compte.${c.solde0 ? ` Solde de départ saisi : ${dh(c.solde0, 1)} DH${c.date0 ? ' au ' + fd(c.date0) : ''}.` : ''}</p>`}
     ${s.attente.length ? `<h2 style="font-size:14px;margin-top:22px">En attente du relevé</h2>${s.attente.map(o => `<div class="ln"><span>${fd(o.d)}</span><span>${esc(o.lib || 'Opération')}${o.num ? ` · chèque n° ${esc(o.num)}` : ''}</span><b>${o.deb ? '−' + dh(o.deb, 1) : '+' + dh(o.cre, 1)}</b></div>`).join('')}<p class="mu" style="font-size:13px">Quand le relevé arrive, la ligne correspondante reprend son classement et l’opération en attente disparaît.</p>` : ''}
@@ -1889,12 +1903,13 @@ function apercuReleve(r, fichier, compte0) {
   const trouve = id.numero && ENR.comptes.find(c => chiffres(c.numero) && (chiffres(c.numero).includes(id.numero) || id.numero.includes(chiffres(c.numero))));
   let compte = compte0 || trouve?.id || (id.banque && ENR.comptes.filter(c => c.banque === id.banque).length === 1 ? ENR.comptes.find(c => c.banque === id.banque).id : '') || (ENR.comptes.length ? '' : 'nouveau');
   const ctl = controleReleve(r), lignes = r.lignes.map(l => ({ ...l, deb: l.deb ? r2(l.deb) : null, cre: l.cre ? r2(l.cre) : null }));
-  const dates = lignes.map(l => l.d).sort(), du = r.du || dates[0], au = r.au || dates.at(-1);
+  // un extrait ne donne souvent que le solde de fin : celui de départ s'en déduit, et sert à vérifier les relevés suivants
+  const deduit = r.tableau && r.ancien == null && r.nouveau != null, ancien0 = deduit ? r2(r.nouveau - ctl.sc + ctl.sd) : r.ancien; const dates = lignes.map(l => l.d).sort(), du = r.du || dates[0], au = r.au || dates.at(-1);
   dlg.style.width = 'min(880px,calc(100vw - 32px))'; dlg.addEventListener('close', () => dlg.style.width = '', { once: true });
   const empreinte = () => ENR.releves.filter(x => x.compte === compte).map(x => x.id).sort().join(); let vus = '';
   const draw = () => { vus = empreinte();
     // lignes déjà importées sur ce compte : ignorées
-    const tri = trierReleve(lignes, compte, { du, au, ancien: ctl.ancien ?? r.ancien ?? null, nouveau: ctl.nouveau ?? r.nouveau ?? null }); lignes.forEach((l, i) => { l.doublon = tri.res.get(i) || null; });
+    const tri = trierReleve(lignes, compte, { du, au, ancien: ctl.ancien ?? ancien0 ?? null, nouveau: ctl.nouveau ?? r.nouveau ?? null }); lignes.forEach((l, i) => { l.doublon = tri.res.get(i) || null; l.doute = tri.doute.get(i) || null; });
     // le même relevé rangé sur un autre compte compterait tout deux fois
     const ailleurs = ENR.comptes.filter(c => c.id !== compte).map(c => ({ c, n: [...dejaImportees(lignes, c.id, 1).res].length })).sort((a, b) => b.n - a.n)[0], meprise = ailleurs && ailleurs.n >= 2 && ailleurs.n >= lignes.length / 3 && ailleurs.n > lignes.filter(l => l.doublon).length ? ailleurs : null;
     const pris = lignes.filter(l => !l.doublon), cl = pris.map(devinerClasse), nCl = cl.filter(c => c.t && (c.t !== 'depense' || (c.cat && c.aff)) && (c.t !== 'remise' || c.vers)).length;
@@ -1907,13 +1922,14 @@ function apercuReleve(r, fichier, compte0) {
       <p class="mu" style="margin:0">${[id.banque, id.numero && 'compte n° ' + id.numero].filter(Boolean).map(esc).join(' · ') || 'Banque non reconnue'}${du ? ` · du ${fd(du)} au ${fd(au)}` : ''}</p>
       <label>Compte<select id="r-c" required><option value="">Choisir le compte…</option>${ENR.comptes.map(c => `<option value="${esc(c.id)}" ${c.id === compte ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}<option value="nouveau" ${compte === 'nouveau' ? 'selected' : ''}>+ Nouveau compte${id.banque ? ' ' + esc(id.banque) : ''}${id.numero ? ' n° ' + esc(id.numero) : ''}</option></select></label>
       ${compte === 'nouveau' ? `<div class="row2"><label>Nom du compte<input id="r-n" required maxlength="60" value="${esc((id.banque || 'Banque') + ' · compte courant')}"></label><label>Banque<select id="r-b">${BANQUES.map(b => `<option ${b === (id.banque || 'Autre') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label></div>` : ''}
-      <div class="imp-fig"><div><span>Solde de départ</span><strong>${ctl.ancien != null ? sg(ctl.ancien, 1) : r.ancien != null ? sg(r.ancien, 1) : '—'}</strong><small>${du ? fd(du) : ''}</small></div>
+      <div class="imp-fig"><div><span>Solde de départ</span><strong>${ctl.ancien != null ? sg(ctl.ancien, 1) : ancien0 != null ? sg(ancien0, 1) : '—'}</strong><small>${du ? fd(du) : ''}</small></div>
         <div><span>Sorties</span><strong>${dh(sd, 1)}</strong><small>${pris.filter(l => l.deb).length} lignes</small></div><div><span>Entrées</span><strong>${dh(sc, 1)}</strong><small>${pris.filter(l => l.cre).length} lignes</small></div>
         <div><span>Solde de fin</span><strong>${ctl.nouveau != null ? sg(ctl.nouveau, 1) : r.nouveau != null ? sg(r.nouveau, 1) : '—'}</strong><small>${au ? fd(au) : ''}</small></div>
         ${dbl ? `<div><span>Déjà importées</span><strong>${dbl}</strong><small>ignorées</small></div>` : ''}</div>
       ${ctl.ok === true ? `<p class="ok" style="margin:0">✓ Contrôle réussi : solde de départ + entrées − sorties = solde de fin${ctl.totaux ? ', et les totaux imprimés correspondent' : ''}.</p>`
         : ctl.ok === false ? `<p class="warn" style="margin:0"><b>Le relevé ne s’équilibre pas${ctl.ecart != null ? ` : écart de ${dh(ctl.ecart, 1)} DH` : ''}.</b> Une ligne a peut-être été mal lue.${r.src ? ' Essayez « Faire lire par Claude », ou importez la version Excel.' : ''}</p>`
-        : '<p class="mu" style="margin:0">Les soldes de départ et de fin ne figurent pas sur ce fichier : le contrôle n’est pas possible.</p>'}
+        : deduit ? '<p class="mu" style="margin:0">Ce fichier donne seulement le solde de fin ; le solde de départ en est déduit.</p>' : '<p class="mu" style="margin:0">Les soldes de départ et de fin ne figurent pas sur ce fichier : le contrôle n’est pas possible.</p>'}
+      ${r.autres?.length ? `<p class="warn" style="margin:0"><b>Ce classeur contient ${r.autres.length > 1 ? r.autres.length + ' autres comptes' : 'un autre compte'}.</b> ${r.autres.map((o, i) => `<button type="button" class="btn s" data-feuille="${i}">${esc(o.feuille)} (${o.lignes.length})</button>`).join(' ')}</p>` : ''}
       ${meprise ? `<p class="warn" style="margin:0"><b>${meprise.n} de ces lignes sont déjà enregistrées sur le compte « ${esc(meprise.c.nom)} ».</b> Les importer ici les compterait deux fois. <button type="button" class="btn s" id="r-m">Choisir ce compte</button></p>` : ''}
       ${dbl ? `<p class="${tri.ok ? 'ok' : 'mu'}" style="margin:0">${tri.ok ? '✓ ' : ''}${dbl} ligne${dbl > 1 ? 's' : ''} déjà importée${dbl > 1 ? 's' : ''}, ${pris.length ? `${pris.length} nouvelle${pris.length > 1 ? 's' : ''} : seule${pris.length > 1 ? 's' : ''} ${pris.length > 1 ? 'celles-ci seront ajoutées' : 'celle-ci sera ajoutée'}` : 'rien de nouveau à ajouter'}.${tri.ok ? ' Les soldes le confirment : rien n’est compté deux fois.' : ''}</p>` : ''}
       ${tri.ok === false && ctl.ok && (dbl || tri.suite) ? `<p class="warn" style="margin:0"><b>Écart de ${dh(Math.abs(tri.ecart), 1)} DH avec les relevés déjà importés.</b> Une ligne est peut-être en double, ou a été mal lue la première fois : vérifiez la liste.</p>` : ''}
@@ -1923,13 +1939,14 @@ function apercuReleve(r, fichier, compte0) {
       <p class="mu" style="margin:0">${nCl} ligne${nCl > 1 ? 's' : ''} sur ${pris.length} classée${nCl > 1 ? 's' : ''} d’office (frais, CNSS, impôts, libellés déjà vus) ; les autres seront « à classer ».</p>
       <div class="scroll" style="max-height:300px;overflow:auto"><table class="t"><thead><tr><th>Date</th><th>Libellé</th><th>Classement proposé</th><th class="n">Montant</th></tr></thead><tbody>
       ${[...pris, ...lignes.filter(l => l.doublon)].slice(0, 300).map(l => { const c = l.doublon ? null : cl[pris.indexOf(l)];
-        return `<tr class="${l.doublon ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">(sans libellé)</span>'}${l.doublon ? ' <span class="tag">déjà importée</span>' : ''}${l.doublon && l.doublon.sur !== 'meme' ? `<div class="mu" style="font-size:13px">enregistrée le ${fd(l.doublon.x.d)} : ${esc(l.doublon.x.lib || '(sans libellé)')} <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ajouter quand même</button></div>` : l.forcee ? ` <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ne pas ajouter</button>` : ''}</td>
+        return `<tr class="${l.doublon ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">(sans libellé)</span>'}${l.doublon ? ' <span class="tag">déjà importée</span>' : ''}${l.doublon && l.doublon.sur !== 'meme' ? `<div class="mu" style="font-size:13px">enregistrée le ${fd(l.doublon.x.d)} : ${esc(l.doublon.x.lib || '(sans libellé)')} <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ajouter quand même</button></div>` : l.choix === 'oui' ? ` <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ne pas ajouter</button>` : l.doute ? `<div style="font-size:13px"><span class="acc">peut-être déjà enregistrée</span> <span class="mu">le ${fd(l.doute.d)} : ${esc(l.doute.lib || '(sans libellé)')}</span> <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">C’est la même</button></div>` : ''}</td>
         <td>${!c ? '' : c.t === 'depense' ? `${c.cat ? catLib(c.cat) : '<span class="acc">catégorie ?</span>'} · ${c.aff ? esc(libImput(c.aff, c.ch)) : '<span class="acc">imputation ?</span>'}` : c.t === 'remise' ? `Remise à ${c.vers ? esc(nomP(c.vers)) : '<span class="acc">?</span>'}` : c.t ? esc(TYB[c.t]) : '<span class="acc">à classer</span>'}</td>
         <td class="n">${l.deb ? `<span class="neg">−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="acts"><button type="button" class="btn" id="r-x">Annuler</button><button class="btn p" ${pris.length ? '' : 'disabled'}>Importer ${pris.length} ligne${pris.length > 1 ? 's' : ''}</button></div></form>`;
     $('#r-c').onchange = e => { compte = e.target.value; draw(); };
     $('#r-x').onclick = () => dlg.close(); if (meprise) $('#r-m').onclick = () => { compte = meprise.c.id; draw(); };
-    dlg.querySelectorAll('[data-forcer]').forEach(b => { b.onclick = () => { const l = lignes[Number(b.dataset.forcer)]; l.forcee = !l.forcee; draw(); }; });
+    dlg.querySelectorAll('[data-feuille]').forEach(b => { b.onclick = () => { const o = r.autres[Number(b.dataset.feuille)], { autres, ...moi } = r; apercuReleve({ ...o, autres: [moi, ...autres.filter(x => x !== o)] }, fichier, ''); }; });
+    dlg.querySelectorAll('[data-forcer]').forEach(b => { b.onclick = () => { const l = lignes[Number(b.dataset.forcer)]; l.choix = l.choix ? '' : l.doublon ? 'oui' : 'non'; draw(); }; });
     if (r.src) $('#r-cl').onclick = async () => { try { const r2_ = await releveClaude(r.src, fichier); if (!r2_.lignes.length) throw new Error('Claude n’a trouvé aucune opération'); apercuReleve(r2_, fichier, compte && compte !== 'nouveau' ? compte : compte0); } catch (e) { toast(e.message || 'Lecture impossible'); } };
     $('#fr').onsubmit = async e => { e.preventDefault(); if (!pris.length || !compte) return; if (pris.length > 2000) { toast('Relevé trop long : importez-le en plusieurs fichiers'); return; }
       if (compte !== 'nouveau') { const avant = pris.length; if (vus !== empreinte()) { draw(); toast(`Un relevé de ce compte vient d’être importé par quelqu’un d’autre : ${avant} ligne${avant > 1 ? 's' : ''} prévue${avant > 1 ? 's' : ''}, la liste est refaite. Vérifiez, puis importez.`, 8000); return; } }
@@ -1937,7 +1954,7 @@ function apercuReleve(r, fichier, compte0) {
       if (nouveau && ENR.comptes.some(c => sansAcc(c.nom) === sansAcc(nouveau.nom))) { toast('Un compte porte déjà ce nom'); return; }
       if (nouveau) cid = idFen() + 'c';
       const doc = { compte: cid, fichier: fichier.slice(0, 120), le: new Date().toISOString(), du: du || null, au: au || null,
-        ancien: ctl.ancien ?? r.ancien ?? null, nouveau: ctl.nouveau ?? r.nouveau ?? null, controle: ctl.ok, ecart: ctl.ok === false ? ctl.ecart ?? null : null, claude: !!r.claude,
+        ancien: ctl.ancien ?? ancien0 ?? null, ...(deduit ? { deduit: true } : {}), nouveau: ctl.nouveau ?? r.nouveau ?? null, controle: ctl.ok, ecart: ctl.ok === false ? ctl.ecart ?? null : null, claude: !!r.claude,
         lignes: pris.map((l, i) => { const c = cl[i], o = { d: l.d, lib: l.lib || '', ref: l.ref || '', deb: l.deb || null, cre: l.cre || null };
           if (c.t) o.t = c.t; for (const k of ['cat', 'aff', 'vers', 'cpt', 'note', 'ex']) if (c[k]) o[k] = c[k]; if (c.ch != null) o.ch = c.ch; if (c.parts?.length) o.parts = c.parts; if (c.dec) o.dec = c.dec; if (c.pj?.length) o.pj = c.pj; if (c.auto) o.auto = c.auto; return o; }) };
       const ok = await ecrire(async () => { if (nouveau) await db.collection('comptes').doc(cid).set(nouveau); await db.collection('releves').doc(idFen()).set(doc); for (const oid of lies.keys()) await db.collection('ops').doc(oid).delete(); },
