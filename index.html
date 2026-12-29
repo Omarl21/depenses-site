@@ -3,6 +3,11 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<script>
+if (location.protocol === 'http:' && location.hostname === 'depenses.erratel.com') { let reste = false;
+  try { reste = Object.keys(localStorage).some(k => k.startsWith('erratel-att:')); } catch { /* stockage bloqué */ }
+  if (!reste) fetch('https://' + location.host + '/robots.txt', { mode: 'no-cors', cache: 'no-store' }).then(() => location.replace('https:' + location.href.slice(5)), () => {}); }
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="only light">
 <title>ERRATEL suivi des dépenses</title>
