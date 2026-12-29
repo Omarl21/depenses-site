@@ -221,3 +221,9 @@ nav.cx-ong{position:static;display:flex;flex-direction:row;gap:4px;height:auto;p
 .pt-g .tot td{color:var(--mute);border-top:1px solid var(--line)}
 .pt-g th.auj button{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px var(--ink)}
 @media(max-width:600px){.pt-tab td:has(.nul){display:none}.pt-seg{display:flex}.pt-seg.mini .chip{flex:1 1 auto;padding:0 6px;font-size:13px}.pt-g th,.pt-g td{min-width:34px}}
+.pi-aide{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.pi-ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.pi-l{max-height:min(38vh,340px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px}.pi-l:empty{display:none}
+.pi-l table{width:100%}.pi-l table+table{margin-top:14px}.pi-l tr.off td{color:var(--mute)}.pi-l td{vertical-align:middle}.pi-l td:has(input){width:34px}.pi-l input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+#fpi .warn{margin:0}#fpi .warn .chk{margin-top:10px}
+#fpi .acts{flex-wrap:wrap}@media(max-width:600px){#fpi{padding:20px 16px}#fpi .acts .btn{flex:1 0 auto}#fpi #pi-mod{flex:1 0 100%;order:3;text-decoration:underline}}

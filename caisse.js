@@ -63,7 +63,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   const ranger = (k, v) => { try { if (v === null) localStorage.removeItem(PREF + k); else localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch { return false; } };
   function charger() { // l'appareil fait foi : un autre onglet a pu modifier ou envoyer des lignes
     const A = {}, F = {};
-    try { for (const k of Object.keys(localStorage)) { if (!k.startsWith(PREF)) continue; let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch { continue; } if (!v) continue;
+    try { for (const k of Object.keys(localStorage).sort()) { /* ordre de saisie : l'identifiant commence par l'heure */ if (!k.startsWith(PREF)) continue; let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch { continue; } if (!v) continue;
       const [t, a, b] = k.slice(PREF.length).split(':'); if (t === 'l' && b) (A[a] ||= {})[b] = v; else if (t === 'p' && a) F[a] = v; } } catch { /* stockage bloqué : tout reste en mémoire */ }
     for (const [m, X] of Object.entries(ATT)) { for (const [id, a] of Object.entries(X)) if (a.mem && (a.n || !A[m]?.[id])) (A[m] ||= {})[id] = a; delete ATT[m]; }
     for (const [id, p] of Object.entries(PH)) { if (p.mem) F[id] = p; delete PH[id]; }
