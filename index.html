@@ -338,7 +338,12 @@ function drawNav(v) {
 }
 
 // ---------- calculs ----------
-const marge = c => c.ht - c.dep;
+const marge = c => c.ht - c.dep, margeN = c => c.ht - c.dep - c.ff; // directe, puis après la part des frais fixes
+const manqueFF = c => [!c.debut && 'la date de début', !(c.montant > 0) && 'le montant du marché'].filter(Boolean).join(' et ');
+// bandeau de la page Chantiers : ce qui est réparti, ce qui ne l'est pas et pourquoi
+const bandeauFF = () => { if (FF.total < .005 && !chs.some(manqueFF)) return ''; const inc = chs.filter(manqueFF), rep = FF.total - FF.reste;
+  return `<div class="figs"><div class="fig"><span>Frais fixes</span><strong>${dh(FF.total)} DH</strong><small>loyer, bureau, frais bancaires…</small></div><div class="fig"><span>Répartis sur les chantiers</span><strong>${dh(rep)} DH</strong><small>selon le montant des marchés</small></div><div class="fig"><span>Non répartis</span><strong>${dh(FF.reste)} DH</strong><small>aucun chantier complet ouvert à ces dates</small></div></div>
+  ${inc.length ? `<div class="warn"><b>${inc.length > 1 ? 'Ces chantiers ne reçoivent' : 'Ce chantier ne reçoit'} pas encore de part des frais fixes</b>${inc.map(c => `<div>${esc(c.nom)} : ajoutez ${manqueFF(c)}</div>`).join('')}<div class="mu" style="font-size:13px">En attendant, la part des autres chantiers peut être trop élevée.</div></div>` : ''}`; };
 function alertes() {
   const a = [];
   if (dbEtat === 'ok' && !ENR.comptes.length) a.push(['w', 'Importez un premier relevé de banque : le compte sera créé tout seul', '', '#banque']);
@@ -358,7 +363,7 @@ function alertes() {
 const V = {};
 V.tableau = () => {
   const b = banques.reduce((s, c) => s + c.solde, 0), e = caisses.reduce((s, c) => s + c.solde, 0), cH = chs.filter(c => c.ht);
-  const dette = BQ.fins.reduce((s, f) => s + finRestant(f), 0), mg = cH.reduce((s, c) => s + marge(c), 0);
+  const dette = BQ.fins.reduce((s, f) => s + finRestant(f), 0), mg = cH.reduce((s, c) => s + marge(c), 0), mgN = cH.reduce((s, c) => s + margeN(c), 0);
   const pm = parMois().slice(-12), max = Math.max(1, ...pm.map(m => m.fixe + m.chantier + m.non_classe)), cur = pm.find(m => m.mois === AUJ.slice(0, 7)) || { mois: AUJ.slice(0, 7), fixe: 0, chantier: 0, non_classe: 0 };
   const al = alertes(), nomMois = m => new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long' });
   const aus = ENR.comptes.map(c => BQ.parC[c.id]?.au).filter(Boolean).sort();
@@ -371,7 +376,7 @@ V.tableau = () => {
   </div>
   <div class="figs">
     <a class="fig" href="#operations"><span>Dépenses de ${nomMois(cur.mois)}</span><strong>${dh(cur.fixe + cur.chantier + cur.non_classe)} DH</strong><small>banque et espèces${cur.non_classe ? ` · dont ${dh(cur.non_classe)} à classer` : ''}</small></a>
-    <a class="fig" href="#chantiers"><span>Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT` : chs.length ? 'saisissez le dernier décompte' : 'aucun chantier'}</small></a>
+    <a class="fig" href="#chantiers"><span>Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT${cH.some(c => c.ff > .005) && !cH.some(manqueFF) ? `<br>${sg(mgN)} DH après frais fixes` : ''}` : chs.length ? 'saisissez le dernier décompte' : 'aucun chantier'}</small></a>
     <a class="fig" href="#emprunts"><span>Emprunts & leasing restants</span><strong>${dh(dette)} DH</strong><small>${BQ.fins.length} financement${BQ.fins.length > 1 ? 's' : ''}</small></a>
   </div>
   <div class="grid2">
@@ -384,20 +389,21 @@ V.tableau = () => {
   </div>`;
 };
 
-V.chantiers = () => `<div class="top"><div><h1>Chantiers</h1><div class="sub">Marge = travaux du dernier décompte − dépenses imputées (banque et espèces)</div></div><button class="btn p" data-newch>Ajouter un chantier</button></div>
+V.chantiers = () => `<div class="top"><div><h1>Chantiers</h1><div class="sub">Marge directe = travaux du dernier décompte − dépenses du chantier. La marge après frais fixes retire aussi sa part des frais fixes.</div></div><button class="btn p" data-newch>Ajouter un chantier</button></div>
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
-  ${chs.length ? `<div class="cards">${chs.map(c => { const mx = Math.max(...c.cats.map(x => x[1]), 1), cau = ENR.cautions.filter(k => memeCh(k.ch, c.id)), pc = c.ht ? Math.round(c.dep / c.ht * 100) : null;
+  ${chs.length ? `${bandeauFF()}<div class="cards">${chs.map(c => { const mx = Math.max(...c.cats.map(x => x[1]), 1), cau = ENR.cautions.filter(k => memeCh(k.ch, c.id)), pc = c.ht ? Math.round(c.dep / c.ht * 100) : null;
     return `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><h3>${esc(c.nom)}</h3><button class="btn s" data-editch="${esc(c.id)}" style="flex:none">Modifier</button></div>
     <div class="mu">${[c.marche && 'Marché ' + c.marche, c.client].filter(Boolean).map(esc).join(' · ') || 'Marché non renseigné'}</div>
     <div class="meter" title="Dépenses / travaux"><span style="width:${pc == null ? 0 : Math.min(100, pc)}%"></span></div>
     <div class="mu" style="font-size:13px">${pc == null ? 'Aucun décompte saisi : la marge n’est pas encore calculable' : `Les dépenses représentent ${pc} % des travaux réalisés${c.montant ? ` · ${Math.round(c.ht * 1.2 / c.montant * 100)} % du marché exécuté` : ''}`}</div>
-    <div class="kv"><div><span>Travaux HT${c.num ? ` (déc. n° ${esc(c.num)})` : ''}</span><b>${c.ht ? dh(c.ht) : '—'}</b></div><div><span>Dépenses</span><b>${dh(c.dep)}</b></div><div><span>Marge</span><b class="${marge(c) < 0 ? 'neg' : ''}">${c.ht ? dh(marge(c)) : '—'}</b></div></div>
+    <div class="kv"><div><span>Travaux HT${c.num ? ` (déc. n° ${esc(c.num)})` : ''}</span><b>${c.ht ? dh(c.ht) : '—'}</b></div><div><span>Dépenses</span><b>${dh(c.dep)}</b></div><div><span>Marge directe</span><b class="${c.ht && marge(c) < 0 ? 'neg' : ''}">${c.ht ? dh(marge(c)) : '—'}</b></div></div>
+    <div class="kv"><div><span>Durée</span><b style="font-size:14px">${c.debut ? `${fd(c.debut)} → ${c.fin ? fd(c.fin) : 'en cours'}` : '—'}</b></div><div><span>Part frais fixes</span><b>${manqueFF(c) ? '—' : dh(c.ff)}</b></div><div><span>Marge après frais fixes</span><b class="${c.ht && margeN(c) < 0 ? 'neg' : ''}">${c.ht && !manqueFF(c) ? dh(margeN(c)) : '—'}</b></div></div>
     ${c.enc ? `<p class="mu" style="font-size:13px;margin:-6px 0 0">Encaissé sur le compte : ${dh(c.enc)} DH</p>` : ''}
     <h2 style="font-size:14px;margin-top:22px">Dépenses par catégorie</h2>
     ${c.cats.filter(x => x[1] > 0.005).map(([n, v]) => `<div class="cat"><span>${catLib(n)}</span><div class="tr"><span style="width:${v / mx * 100}%"></span></div><span>${dh(v)}</span></div>`).join('') || '<p class="mu" style="font-size:13px">Aucune dépense imputée pour l’instant.</p>'}
     ${cau.length ? `<h2 style="font-size:14px;margin-top:22px">Cautions</h2>${cau.map(k => `<div class="cat" style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(TYC[k.type] || k.type)} ${esc(k.ref || '')}<span class="mu">${k.echeance ? ' · libération ' + fd(k.echeance) : ''}</span></span><span class="tag">${k.statut === 'liberee' ? 'libérée' : 'en cours'}</span><span>${dh(k.montant)}</span></div>`).join('')}` : ''}
     </article>`; }).join('')}</div>
-  <p class="note">« Modifier » permet de renommer un chantier, de mettre à jour son dernier décompte ou de le supprimer. Les dépenses comptent celles payées par la banque (virements, chèques, leasing) et en espèces (feuilles, salaires).</p>`
+  <p class="note">« Modifier » permet de renommer un chantier, de mettre à jour son dernier décompte ou de le supprimer. Les dépenses comptent celles payées par la banque (virements, chèques, leasing) et en espèces (feuilles, salaires). Chaque frais fixe est partagé entre les chantiers ouverts à sa date, selon le montant de leur marché ; il n’est compté qu’une fois dans les totaux.</p>`
   : `<div class="vide"><h2>Aucun chantier</h2><p class="mu">Ajoutez vos chantiers en cours : ils seront proposés partout pour imputer les dépenses (relevés, feuilles d’espèces, salaires), et leur marge sera calculée à partir du dernier décompte.</p><button class="btn p" data-newch>Ajouter un chantier</button></div>`}`;
 
 V.direction = () => vueDirection();
@@ -589,14 +595,26 @@ function calculer() {
 }
 
 // --- report dans les données de la page : tout est recalculé à partir des données enregistrées ---
+const dateCh = d => dateOk(String(d || "")) ? String(d) : "";
 const memeCh = (a, b) => a != null && b != null && String(a) === String(b);
 function syncChantiers() {
   const propres = ENR.chantiers.filter(k => k.base == null && !k.supprime).sort((a, b) => String(a.cree || '').localeCompare(String(b.cree || '')) || String(a.nom).localeCompare(String(b.nom)));
   chs.length = 0;
-  for (const k of propres) chs.push({ id: k.id, dep: 0, cats: [], enc: 0, nom: String(k.nom || 'Chantier').slice(0, 120), marche: String(k.marche || ''), client: String(k.client || ''), montant: Number(k.montant) || 0, ht: Number(k.ht) || 0, num: String(k.num || '') });
+  for (const k of propres) chs.push({ id: k.id, dep: 0, cats: [], enc: 0, nom: String(k.nom || 'Chantier').slice(0, 120), marche: String(k.marche || ''), client: String(k.client || ''), montant: Number(k.montant) || 0, ht: Number(k.ht) || 0, num: String(k.num || ''), debut: dateCh(k.debut), fin: dateCh(k.fin), ff: 0 });
 }
 // ce qui est vraiment dépensé (banque et espèces), une ligne par imputation
 let CHG = [];
+// frais fixes répartis entre les chantiers ouverts à la date de la dépense, selon le montant de leur marché.
+// C'est un calcul d'affichage : les dépenses restent enregistrées en « Frais fixes » et les totaux ne changent pas.
+let FF = { total: 0, reste: 0 };
+const ouvertLe = (c, d) => c.debut && c.debut <= d && (!c.fin || d <= c.fin);
+function repartirFixes() {
+  FF = { total: 0, reste: 0 };
+  for (const c of chs) c.ff = 0;
+  for (const g of CHG) { if (g.aff !== 'fixe') continue; FF.total += g.m;
+    const O = chs.filter(c => c.montant > 0 && ouvertLe(c, g.d)), t = O.reduce((s, c) => s + c.montant, 0);
+    if (!t) FF.reste += g.m; else for (const c of O) c.ff += g.m * c.montant / t; }
+}
 function appliquer() {
   syncChantiers(); calcBanque(); calculer();
   C.length = 0; D.mv = []; CHG = [...BQ.charges];
@@ -626,6 +644,7 @@ function appliquer() {
     const k = g.cat || 'À classer', c = h.cats.find(x => x[0] === k); if (c) c[1] += g.m; else h.cats.push([k, g.m]); }
   for (const l of BQ.lignes) if (!l.ign && l.ty === 'entree' && l.ch != null) { const h = chs.find(x => memeCh(x.id, l.ch)); if (h) h.enc += l.cre || 0; }
   for (const h of chs) h.cats.sort((a, b) => b[1] - a[1]);
+  repartirFixes();
 }
 const parMois = () => { const M = {}; for (const g of CHG) { const k = g.d.slice(0, 7), o = M[k] ||= { mois: k, fixe: 0, chantier: 0, non_classe: 0 }; o[g.aff === 'fixe' ? 'fixe' : g.aff === 'chantier' && g.ch != null ? 'chantier' : 'non_classe'] += g.m; }
   return Object.values(M).sort((a, b) => a.mois.localeCompare(b.mois)); };
@@ -1190,13 +1209,16 @@ function chantierDialog(id) {
     <label>Nom du chantier<input id="ch-n" required maxlength="120" value="${esc(v.nom || '')}" placeholder="Route Taldounte - Ait Oubrahim"></label>
     <div class="row2"><label>N° de marché<input id="ch-m" maxlength="60" value="${esc(v.marche || '')}" placeholder="52/AREPDT/2025"></label><label>Maître d’ouvrage<input id="ch-c" maxlength="80" value="${esc(v.client || '')}" placeholder="DPETL, commune…"></label></div>
     <label>Montant du marché TTC (DH)<input id="ch-t" type="number" step="0.01" min="0" inputmode="decimal" value="${v.montant || ''}"></label>
+    <div class="row2"><label>Début (ordre de service)<input id="ch-deb" type="date" value="${esc(v.debut || '')}"></label><label>Fin (réception provisoire)<input id="ch-fin" type="date" value="${esc(v.fin || '')}"></label></div>
+    <p class="mu" style="font-size:13px;margin:-4px 0 0">Le montant et les dates servent à répartir les frais fixes. Laissez la fin vide tant que le chantier est en cours.</p>
     <div class="row2"><label>Travaux réalisés HT, dernier décompte (DH)<input id="ch-h" type="number" step="0.01" min="0" inputmode="decimal" value="${v.ht || ''}" placeholder="0 si aucun décompte"></label><label>N° du dernier décompte<input id="ch-d" maxlength="10" value="${esc(v.num || '')}"></label></div>
     <div class="acts" style="justify-content:space-between">${c ? `<button type="button" class="btn lien" id="ch-del">Supprimer le chantier</button>` : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn" id="ch-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
     $('#ch-x').onclick = () => dlg.close();
     if (c) $('#ch-del').onclick = suppr;
     $('#fch').onsubmit = async e => { e.preventDefault(); const nom = $('#ch-n').value.trim(); if (!nom) return;
       if (chs.some(x => x !== c && sansAcc(x.nom) === sansAcc(nom))) { toast('Un chantier porte déjà ce nom'); return; }
-      const doc = { nom, marche: $('#ch-m').value.trim(), client: $('#ch-c').value.trim(), montant: Math.max(0, Number($('#ch-t').value) || 0), ht: Math.max(0, Number($('#ch-h').value) || 0), num: $('#ch-d').value.trim(), cree: cree || new Date().toISOString() };
+      if ($('#ch-fin').value && $('#ch-deb').value && $('#ch-fin').value < $('#ch-deb').value) { toast('La date de fin est avant la date de début'); return; }
+      const doc = { nom, marche: $('#ch-m').value.trim(), client: $('#ch-c').value.trim(), montant: Math.max(0, Number($('#ch-t').value) || 0), ht: Math.max(0, Number($('#ch-h').value) || 0), num: $('#ch-d').value.trim(), debut: dateCh($('#ch-deb').value), fin: dateCh($('#ch-fin').value), cree: cree || new Date().toISOString() };
       if (await ecrire(() => db.collection('chantiers').doc(docId).set(doc), c ? 'Chantier modifié' : nom + ' ajouté')) dlg.close(); };
     $('#ch-n').focus(); };
   // suppression : les lignes imputées à ce chantier sont d'abord déplacées
