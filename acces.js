@@ -2,7 +2,7 @@
 // L'app attend window.claude.use('db' | 'user' | 'sample') : on lui donne Firestore une fois la personne connectée.
 (function () {
   const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
-  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'resume'];
+  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'pointages', 'resume'];
   // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
   window.gapi = { load: (_, o) => o.ontimeout() };
   firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -12,7 +12,7 @@
   if (window.EMULATEUR) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); fs.useEmulator('127.0.0.1', 8080); }
   // les personnes qui saisissent leur caisse sur le chantier : leur feuille reste sur le téléphone, lisible sans réseau
   const estCaisse = () => { try { return localStorage.getItem('erratel-caisse') === '1'; } catch { return false; } };
-  const HORS_LIGNE = estCaisse(); if (HORS_LIGNE) fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  const HORS_LIGNE = estCaisse(); if (HORS_LIGNE) fs.enablePersistence({ synchronizeTabs: true }).catch(() => { window.__sansCache = true; });
   // À l'ouverture, Google vérifie le compte ; avec un réseau qui ne laisse rien passer, cela bloquerait la page jusqu'à une minute.
   // Au bout de 5 s on n'attend plus : la personne reste connectée et sa feuille gardée sur le téléphone s'ouvre.
   let ouverture = HORS_LIGNE; const envoiReseau = window.fetch.bind(window);
@@ -25,7 +25,7 @@
   // Bureau : un enregistrement réussit ou échoue tout de suite. Sans cela, Firestore le garde en mémoire en attendant internet,
   // sans rien dire, et il est perdu si la page est fermée avant. « modifier » repart toujours de la version actuelle du document.
   const ecrit = f => fs.runTransaction(async tx => { f(tx); });
-  const docBureau = r => ({ id: r.id, get: () => r.get(), onSnapshot: (...a) => r.onSnapshot(...a), set: v => ecrit(tx => tx.set(r, v)), update: v => ecrit(tx => tx.update(r, v)), delete: () => ecrit(tx => tx.delete(r)),
+  const docBureau = r => ({ id: r.id, get: () => r.get(), onSnapshot: (...a) => r.onSnapshot(...a), set: v => ecrit(tx => tx.set(r, v)), update: v => ecrit(tx => tx.update(r, v)), delete: () => ecrit(tx => tx.delete(r)), fusion: v => ecrit(tx => tx.set(r, v, { merge: true })),
     modifier: f => fs.runTransaction(async tx => { tx.update(r, f(await tx.get(r))); }) });
   const BUREAU = { collection: c => ({ doc: i => docBureau(fs.collection(c).doc(i)), get: () => fs.collection(c).get(), onSnapshot: (...a) => fs.collection(c).onSnapshot(...a) }) };
   window.claude = { use: async nom => { await pret; if (nom === 'db') return BUREAU; if (nom === 'user') return { canEdit: async () => peutModifier() }; if (nom === 'sample') return peutModifier() ? SAMPLE : null; return null; } };

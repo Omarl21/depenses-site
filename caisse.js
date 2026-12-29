@@ -301,7 +301,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     const bureau = DOCS.filter(f => !f.saisie).flatMap(f => (f.lignes || []).filter(l => !l.ign && (l.d || '').startsWith(mois)));
     const recus = questions().filter(q => !q.auto).reverse();
     const Lm = [...L, ...bureau].filter(l => !l.ign && l.m > 0);
-    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>
+    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${window.PTG.onglets('caisse')}
     <main class="cx-main">
       <h1>${esc(INFO?.nom || MOI.nom || 'Ma caisse')}</h1>
       <div class="cx-fig"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>
@@ -439,7 +439,8 @@ window.ouvrirCaisse = function (fs, MOI) {
   addEventListener('beforeunload', ev => { if (enMemoire()) { sauver(); ev.preventDefault(); } });
 
   // ---------- données ----------
-  fs.collection('caisses').doc(P).onSnapshot(s => { INFO = s.exists ? s.data() : null; dessiner(); }, () => {});
+  const PT = window.PTG.chef(fs, MOI, racine, () => INFO);
+  fs.collection('caisses').doc(P).onSnapshot(s => { INFO = s.exists ? s.data() : null; dessiner(); PT?.maj(); }, () => {});
   const ecoute = (col, champ, f) => fs.collection(col).where(champ, '==', P).onSnapshot(s => { f(Object.fromEntries(s.docs.map(d => [col === 'avis' ? d.id : d.data().cle, d.data()])), !s.metadata.fromCache); dessiner(); }, () => { f(null, false); });
   ecoute('avis', 'a', o => { AVIS = o || {}; }); ecoute('avis', 'p', (o, srv) => { MES = o || {}; if (srv) mesSrv = true; synchro(); });
   ecoute('reponses', 'p', o => { REP = o || {}; }); ecoute('reponses', 'a', o => { REPA = o || {}; });

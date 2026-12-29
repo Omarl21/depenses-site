@@ -264,6 +264,7 @@ dialog .cx-qn{display:grid;gap:12px;margin-top:20px;padding:0}.cx-qn label{displ
 .hist tbody tr>td:nth-child(4){grid-area:3/1/4/3;font-size:13px;align-self:center}.hist tbody tr>td:nth-child(4) .cl{gap:5px}.hist tbody tr>td:nth-child(4) div{display:inline;margin-left:4px}.hist tbody tr>td:nth-child(6){grid-area:3/3/4/4;text-align:right!important}
 .hist .src2{display:none}.hist tbody tr.mh.pli{padding:0;display:block}.hist tr.mh.pli>td{display:block;padding:0}.hist tr.mh.pli button{flex-wrap:wrap;gap:2px 8px;padding:12px}.hist tr.mh.pli button span{flex-basis:100%;padding-left:21px}
 .tools select.haut{flex:1 1 100%;max-width:none}}
+@media(max-width:480px){nav a{font-size:10px;padding:6px 0}nav a span[data-c]{font-size:0}nav a span[data-c]::after{content:attr(data-c);font-size:10px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="acces.css">
 </head><body>
@@ -279,6 +280,7 @@ dialog .cx-qn{display:grid;gap:12px;margin-top:20px;padding:0}.cx-qn label{displ
 <script src="vendor/claude.js"></script>
 <script src="config.js"></script>
 <script src="acces.js"></script>
+<script src="pointage.js"></script>
 <script src="caisse.js"></script>
 <script>const DATA={"categories": ["Administratif", "CNSS", "Carburant", "Divers", "Frais bancaires", "Impôts & taxes", "Intérêts & frais financiers", "Leasing / crédit-bail", "Location engins", "Loyer", "Main d'œuvre", "Matériaux", "Pièces & entretien", "Restauration & hébergement", "Salaires", "Sous-traitance", "Transport", "Écart de caisse"]}</script>
 <script>{
@@ -359,21 +361,22 @@ function cselOuvrir(sel, b, maj) {
 }
 const cselObs = new MutationObserver(() => { if (cselFermer && !document.contains(cselFermer.b)) cselFermer(); document.querySelectorAll('select[data-ico]:not([data-enh])').forEach(cselEnrichir); });
 cselObs.observe(document.body, { childList: true, subtree: true });
-const VIEWS = [['tableau', 'Vue d’ensemble'], ['especes', 'Personnes'], ['operations', 'Opérations'], ['banque', 'Comptes & relevés'], ['chantiers', 'Chantiers'], ['decomptes', 'Décomptes'], ['flux', 'Flux d’argent'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions'], ['tresorerie', 'Trésorerie'], ['direction', 'Vue direction']];
-// cinq rubriques ; chacune regroupe une ou plusieurs pages, montrées en onglets
-const ICO = { accueil: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', especes: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>', banque: '<path d="M3 9.5L12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/>', chantiers: '<path d="M4 20L10 4h4l6 16M7.5 13h9M3 20h18"/>', fin: '<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>' };
+const VIEWS = [['tableau', 'Vue d’ensemble'], ['especes', 'Personnes'], ['operations', 'Opérations'], ['banque', 'Comptes & relevés'], ['chantiers', 'Chantiers'], ['decomptes', 'Décomptes'], ['pointage', 'Pointage'], ['flux', 'Flux d’argent'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions'], ['tresorerie', 'Trésorerie'], ['direction', 'Vue direction']];
+// les rubriques ; chacune regroupe une ou plusieurs pages, montrées en onglets
+const ICO = { accueil: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', especes: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>', banque: '<path d="M3 9.5L12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/>', chantiers: '<path d="M4 20L10 4h4l6 16M7.5 13h9M3 20h18"/>', pointage: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.8 13l2.3 2.3 4.3-4.6"/>', fin: '<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>' };
 const GROUPES = [
   ['accueil', 'Accueil', [['tableau', 'Vue d’ensemble'], ['flux', 'Flux d’argent'], ['direction', 'Vue direction']]],
   ['especes', 'Espèces', [['especes', 'Personnes'], ['especes/salaires', 'Salaires en espèces']]],
   ['banque', 'Banque', [['operations', 'Opérations'], ['banque', 'Comptes & relevés']]],
   ['chantiers', 'Chantiers', [['chantiers', 'Chantiers'], ['decomptes', 'Décomptes']]],
+  ...(window.PTG ? [['pointage', 'Pointage', [['pointage', 'Pointage']]]] : []), // écran partagé avec les chefs, fourni par le site
   ['fin', 'Financement', [['tresorerie', 'Trésorerie'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions']]]];
 const groupeDe = v => GROUPES.find(g => g[2].some(([k]) => k.split('/')[0] === v)) || GROUPES[0];
 const badges = () => ({ decomptes: DC.retard.length, especes: ES.aVerifier, operations: BQ.aClasser, banque: Object.values(BQ.parC).reduce((s, c) => s + c.trous.length + c.faux, 0), emprunts: BQ.fins.reduce((s, f) => s + f.ech.filter(e => e.retard).length, 0), cautions: ENR.cautions.filter(k => k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ).length });
 function drawNav(v) {
   const badge = badges(), g0 = groupeDe(v);
   $('#nav').innerHTML = `<div class="logo"><i></i>ERRATEL</div>` + GROUPES.map(([id, l, pages]) => { const n = pages.reduce((s, [k]) => s + (badge[k] || 0), 0);
-    return `<a href="#${pages[0][0]}" class="${g0[0] === id ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[id]}</svg><span>${l}</span>${n ? `<b>${n}</b>` : ''}</a>`; }).join('')
+    return `<a href="#${pages[0][0]}" class="${g0[0] === id ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[id]}</svg><span${id === 'fin' ? ' data-c="Finances"' : ''}>${l}</span>${n ? `<b>${n}</b>` : ''}</a>`; }).join('')
     + `<div class="foot">${esc(etatEnr() || 'Tout ce que vous saisissez ou importez est enregistré et partagé avec les autres utilisateurs.')}</div>`;
 }
 
@@ -580,7 +583,7 @@ document.addEventListener('change', e => { if (e.target.matches('[data-fms]')) {
 
 // ---------- Espèces : personnes, lignes de caisse et salaires en espèces (enregistrés) ----------
 let db = null, dbEtat = 'attente';
-const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [], reponses: [] };
+const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [], reponses: [], pointages: [] };
 const recu = Object.fromEntries(Object.keys(ENR).map(k => [k, 0]));
 // id de chantier : celui du document enregistré (les anciens chantiers d’exemple avaient un numéro)
 const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
@@ -754,7 +757,8 @@ function calcCaisse(id) {
   const donnes = ES.lignes.filter(l => l.t === 'entree' && l.de === id && l.p !== id && !l.ign && !l.match && l.d >= DEB_AVIS).map(l => ({ cle: l.key, d: l.d, m: l.m, de: l.p, deNom: nomP(l.p), lib: l.lib || '' })).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
   const vus = ES.lignes.filter(l => l.p === id && l.match && l.ecart == null && !l.ign && l.d >= addDays(AUJ, -60) && String(l.doc).startsWith('saisie-')).map(l => l.key).slice(-300);
   return { nom: nomP(id), depart: pers(id)?.depart || 0, paies: Math.round(ES.paies.filter(x => x.p === id && x.compte).reduce((t, x) => t + x.total, 0) * 100) / 100,
-    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom, ...(c.clos ? { fini: true } : {}) })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom, ...(x.parti ? { parti: true } : {}) })).sort((a, b) => a.nom.localeCompare(b.nom)), recus, donnes, vus };
+    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom, ...(c.clos ? { fini: true } : {}) })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom, ...(x.parti ? { parti: true } : {}) })).sort((a, b) => a.nom.localeCompare(b.nom)), recus, donnes, vus,
+    ouvriers: ENR.ouvriers.filter(o => o.actif !== false).map(o => ({ id: o.id, nom: o.nom, poste: o.poste || '', ch: o.ch == null ? '' : String(o.ch) })).sort((a, b) => a.nom.localeCompare(b.nom)) }; // pour le pointage, sans les salaires
 }
 async function ecrireCaisses() {
   if (!window.HEBERGE) return;
@@ -1415,6 +1419,7 @@ function chantierDialog(id) {
   // suppression : les lignes imputées à ce chantier sont d'abord déplacées
   const suppr = () => {
     if (c.dec) { toast(`Ce chantier a ${c.dec.length} décompte${c.dec.length > 1 ? 's' : ''} : cochez plutôt « Chantier terminé », ou supprimez-les d’abord`, 6000); return; }
+    if (ENR.pointages.some(f => memeCh(f.ch, c.id) && aPointe(f))) { toast('Ce chantier a des pointages : cochez plutôt « Chantier terminé »', 6000); return; }
     const nL = ES.lignes.filter(l => memeCh(l.ch, c.id)).length, nP = ENR.paies.reduce((s, p) => s + (p.lignes || []).filter(l => memeCh(l.ch, c.id)).length, 0), nO = ENR.ouvriers.filter(o => memeCh(o.ch, c.id)).length, nB = BQ.lignes.filter(l => memeCh(l.ch, c.id) || (l.parts || []).some(p => memeCh(p.ch, c.id))).length + BQ.ops.filter(l => memeCh(l.ch, c.id) || (l.parts || []).some(p => memeCh(p.ch, c.id))).length;
     const n = nL + nP + nO + nB, detail = [[nL, 'ligne d’espèces', 'lignes d’espèces'], [nP, 'ligne de paie', 'lignes de paie'], [nO, 'ouvrier', 'ouvriers'], [nB, 'opération bancaire', 'opérations bancaires']].filter(x => x[0]).map(([k, a, b]) => `${k} ${k > 1 ? b : a}`).join(', ');
     dlg.innerHTML = `<form id="fchs" data-garde><h2 style="font-size:22px;margin:0">Supprimer « ${esc(c.nom)} » ?</h2>
@@ -2452,6 +2457,66 @@ function exportDialog(p0 = '') {
   if (!dlg.open) dlg.showModal();
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-xls]'); if (!t) return; if (dbEtat !== 'ok') { toast(etatEnr() || 'Chargement…'); return; } exportDialog(t.dataset.xls); });
+
+// ---------- Pointage : personnel, gasoil, matériaux, chantier par chantier (des quantités, jamais des dépenses) ----------
+const aPointe = f => Object.values(f.j || {}).some(x => ['p', 'g', 'm'].some(k => Object.keys(x[k] || {}).length));
+let ptMois = AUJ.slice(0, 7), ptOng = 'jour', ptMemo = null;
+const ptDocs = () => { if (ptMemo?.src !== ENR.pointages) ptMemo = { src: ENR.pointages, L: window.PTG.aplatir(ENR.pointages) }; return ptMemo.L; };
+const NUL = '<span class="mu nul">—</span>';
+let ptGL = null; // défilement de la grille du mois : gardé, sinon amené sur aujourd'hui
+const ptGrille = () => { const g = $('.pt-gs'); if (!g) return; const a = g.querySelector('.auj'), nom = g.querySelector('th'); g.scrollLeft = ptGL ?? (a ? a.offsetLeft - g.clientWidth + a.offsetWidth * 2 : 0); g.onscroll = () => { ptGL = g.scrollLeft; }; };
+const maj1 = s => String(s || '').replace(/^./, c => c.toUpperCase());
+const ptPar = p => p === 'bureau' ? 'Bureau' : nomP(p);
+const ptJ = window.PTG?.jour({ par: 'bureau', bureau: true, docs: ptDocs, ouvriers: () => ENR.ouvriers.filter(o => o.actif !== false || ptDocs().some(f => f.p[o.id])).map(o => ({ id: o.id, nom: o.nom, poste: o.poste, ch: o.actif === false ? null : o.ch })), chantiers: () => chs.map(c => ({ id: String(c.id), nom: c.nom, fini: !!c.clos })),
+  ecrire: (id, o) => { if (!peutEnregistrer()) { toast(etatEnr() || 'Enregistrement indisponible'); return false; } return ecrire(() => db.collection('pointages').doc(id).fusion(o), ''); }, redessiner: f => { if (!location.hash.startsWith('#pointage/')) return; if (f) render(); else rafraichir(); }, surJour: d => { ptMois = d.slice(0, 7); } });
+// totaux d'un chantier sur un mois ; les restes comptent depuis le début
+function ptCalc(ch, m) { const T = ptDocs().filter(f => f.ch === String(ch)), L = T.filter(f => f.d.startsWith(m)), avant = T.filter(f => f.d.slice(0, 7) <= m), P = window.PTG.presences(L, ENR.ouvriers), som = (L, s) => r2(L.filter(x => x.s === s).reduce((a, x) => a + (Number(x.q) || 0), 0));
+  const g = window.PTG.entrees(L, 'g'), gT = window.PTG.entrees(avant, 'g'), mm = window.PTG.entrees(L, 'm'), M = new Map();
+  for (const x of window.PTG.entrees(avant, 'm')) { const k = window.PTG.sansA(x.mat) + '|' + x.u, y = M.get(k) || { mat: maj1(x.mat), u: x.u, e: 0, s: 0, reste: 0, n: 0 }; M.set(k, y); y.reste = r2(y.reste + (x.s === 'e' ? x.q : -x.q)); if (x.d.startsWith(m)) { y[x.s] = r2(y[x.s] + x.q); y.n++; } }
+  const E = new Map(); for (const x of g) if (x.s === 's') { const k = window.PTG.sansA(x.eng), y = E.get(k) || { eng: maj1(x.eng), q: 0, n: 0, cpt: [] }; E.set(k, y); y.q = r2(y.q + x.q); y.n++; const c = Number(String(x.cpt || '').replace(/\s/g, '').replace(',', '.')); if (x.cpt && isFinite(c)) y.cpt.push(c); }
+  return { L, P, jours: Object.values(P).reduce((s, x) => s + x.v, 0), hs: Object.values(P).reduce((s, x) => s + x.h, 0), nO: Object.values(P).filter(x => x.v > 0).length, g, ge: som(g, 'e'), gs: som(g, 's'), gr: r2(som(gT, 'e') - som(gT, 's')), mm, mats: [...M.values()].filter(x => x.n || x.reste).sort((a, b) => a.mat.localeCompare(b.mat)), eng: [...E.values()].sort((a, b) => b.q - a.q), auj: Object.values(window.PTG.presences(T.filter(f => f.d === AUJ), ENR.ouvriers)).filter(x => x.v > 0).length }; }
+const ptNav = () => `<div class="cx-mois pt-mois"><button class="btn s" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>${esc(MOIS_LONG(ptMois).replace(/^./, c => c.toUpperCase()))}</h2><button class="btn s" data-ptm="1" aria-label="Mois suivant" ${ptMois >= AUJ.slice(0, 7) ? 'disabled' : ''}>›</button></div>`;
+const ptFig = L => `<div class="imp-fig pt-fig">${L.map(([t, v, s]) => `<div><span>${t}</span><strong>${v}</strong>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`;
+V.pointage = (r = []) => { if (!window.PTG) return ''; const c = r[0] ? chs.find(k => String(k.id) === r[0]) : null; setTimeout(ptGrille, 0); return c ? vuePointageCh(c) : vuePointages(); };
+function vuePointages() { const qt = window.PTG.qt, L = chs.map(c => ({ c, x: ptCalc(c.id, ptMois) })).filter(({ c, x }) => !c.clos || x.L.some(f => ['p', 'g', 'm'].some(k => Object.keys(f[k]).length)));
+  return `<div class="top"><div><h1>Pointage</h1><div class="sub">Personnel, gasoil et matériaux, chantier par chantier</div></div>${L.length ? '<button class="btn" data-ptx="">Exporter le mois en Excel</button>' : ''}</div>
+  ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
+  ${L.length ? `${ptNav()}<div class="scroll"><table class="stack pt-tab"><thead><tr><th>Chantier</th><th class="n">Présents aujourd’hui</th><th class="n">Jours pointés</th><th class="n">Gasoil reçu</th><th class="n">Gasoil distribué</th><th class="n">Livraisons</th></tr></thead><tbody>
+    ${L.map(({ c, x }) => `<tr data-href="#pointage/${esc(c.id)}"><td><a href="#pointage/${esc(c.id)}"><b>${esc(c.nom)}</b></a>${c.clos ? ' <span class="tag">terminé</span>' : ''}</td><td class="n">${x.auj || NUL}</td><td class="n">${x.jours ? `${qt(x.jours)} <span class="mu">(${x.nO} ouvrier${x.nO > 1 ? 's' : ''})</span>` : NUL}</td><td class="n">${x.ge ? qt(x.ge) + ' L' : NUL}</td><td class="n">${x.gs ? qt(x.gs) + ' L' : NUL}</td><td class="n">${x.mm.filter(y => y.s === 'e').length || NUL}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Ouvrez un chantier pour pointer. Les chefs de chantier pointent aussi depuis leur téléphone, dans l’onglet « Pointage » de leur page. Le pointage compte des jours, des litres et des quantités : il n’ajoute aucune dépense.</p>`
+  : '<div class="vide"><h2>Aucun chantier</h2><p class="mu">Ajoutez d’abord un chantier : le pointage se fait chantier par chantier.</p><button class="btn p" data-newch>Ajouter un chantier</button></div>'}`; }
+function vuePointageCh(c) { const qt = window.PTG.qt, id = String(c.id); ptJ.st.ch = id;
+  const tete = `<a class="pt-ret" href="#pointage">‹ Tous les chantiers</a><div class="top"><div><h1>${esc(c.nom)}</h1><div class="sub">Pointage du chantier${c.clos ? ' · terminé' : ''}</div></div><button class="btn" data-ptx="${esc(id)}">Exporter le mois en Excel</button></div>${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
+    <div class="seg mini pt-seg">${[['jour', 'Pointer un jour'], ['p', 'Personnel'], ['g', 'Gasoil'], ['m', 'Matériaux']].map(([k, l]) => `<button class="chip ${ptOng === k ? 'on' : ''}" data-pto="${k}">${l}</button>`).join('')}</div>`;
+  if (ptOng === 'jour') return tete + `<div class="pt-jour">${ptJ.html()}</div>`;
+  const x = ptCalc(id, ptMois), lignes = (t, L) => L.length ? `<section class="sec"><h2>Détail</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>${t === 'g' ? 'Engin' : 'Matériau'}</th><th>Détail</th><th>Noté par</th><th class="n">Quantité</th></tr></thead><tbody>${L.map(y => `<tr><td><button class="lienb" data-ptj="${y.d}" data-t="${t}">${fd(y.d)}</button></td><td>${esc(window.PTG.titreE(t, y))}</td><td>${esc(window.PTG.detailE(t, y)) || '—'}</td><td>${esc(ptPar(y.f.par))}</td><td class="n ${y.s === 'e' ? 'pos' : ''}">${y.s === 'e' ? '+' : '−'}${qt(y.q)} ${esc(t === 'g' ? 'L' : y.u || '')}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  const rien = t => `<div class="vide"><p class="mu">${t}</p><button class="btn p" data-pto="jour">Pointer un jour</button></div>`;
+  if (ptOng === 'p') { const N = new Date(Number(ptMois.slice(0, 4)), Number(ptMois.slice(5)), 0).getDate(), J = Array.from({ length: N }, (_, i) => String(i + 1).padStart(2, '0')), O = Object.entries(x.P).sort((a, b) => a[1].nom.localeCompare(b[1].nom)), parJ = Object.fromEntries(J.map(j => [j, window.PTG.presences(x.L.filter(f => f.d.endsWith('-' + j)), ENR.ouvriers)])), tous = Object.fromEntries(J.map(j => [j, window.PTG.presences(ptDocs().filter(f => f.d === ptMois + '-' + j), ENR.ouvriers)]));
+    const dim = j => new Date(ptMois + '-' + j + 'T12:00:00').getDay() === 0, dbl = O.some(([k]) => J.some(j => parJ[j][k] && tous[j][k]?.v > 1)), hors = O.filter(([, o]) => o.hors);
+    return tete + ptNav() + (O.length ? ptFig([['Jours pointés', qt(x.jours)], ['Ouvriers', x.nO], ['Heures sup', qt(x.hs)]]) + `<div class="scroll pt-gs"><table class="pt-g"><thead><tr><th>Ouvrier</th><th class="n">Jours</th><th class="n">H. sup</th>${J.map(j => `<th class="${dim(j) ? 'dim' : ''}${ptMois + '-' + j === AUJ ? ' auj' : ''}"><button data-ptj="${ptMois}-${j}" data-t="p" ${ptMois + '-' + j > AUJ ? 'disabled' : ''} aria-label="Pointer le ${Number(j)}">${Number(j)}</button></th>`).join('')}</tr></thead><tbody>
+      ${O.map(([k, o]) => `<tr><td>${esc(o.nom)}${o.hors ? '<span class="acc">*</span>' : ''}</td><td class="n"><b>${qt(o.v)}</b></td><td class="n">${o.h ? qt(o.h) : ''}</td>${J.map(j => { const y = parJ[j][k]; return `<td class="${[dim(j) && 'dim', y && (y.v ? 'pr' : 'ab'), y && tous[j][k]?.v > 1 && 'dbl'].filter(Boolean).join(' ')}">${y ? y.v === .5 ? '½' : y.v ? '1' : 'A' : ''}</td>`; }).join('')}</tr>`).join('')}
+      <tr class="tot"><td>Présents</td><td></td><td></td>${J.map(j => `<td class="${dim(j) ? 'dim' : ''}">${Object.values(parJ[j]).filter(y => y.v > 0).length || ''}</td>`).join('')}</tr></tbody></table></div>
+      <p class="note">1 = journée, ½ = demi-journée, A = absent. Appuyez sur un jour pour le corriger.${dbl ? ' <span class="acc">En orange : pointé plus d’une journée le même jour, en comptant les autres chantiers.</span>' : ''}${hors.length ? ` <span class="acc">* Pas dans la liste des ouvriers :</span> ajoutez-le dans <a href="#especes/salaires">Salaires en espèces</a> avec le même nom, ses jours le suivront.` : ''}</p>` : rien('Personne n’a été pointé ce mois-ci.')); }
+  if (ptOng === 'g') return tete + ptNav() + (x.g.length || x.gr ? ptFig([['Reçu ce mois', qt(x.ge) + ' L'], ['Distribué ce mois', qt(x.gs) + ' L'], [`Reste ${ptMois < AUJ.slice(0, 7) ? 'à la fin du mois' : 'sur le chantier'}`, `<span class="${x.gr < 0 ? 'neg' : ''}">${qt(x.gr)} L</span>`, x.gr < 0 ? 'Distribué plus que reçu : une livraison manque sans doute' : 'reçu moins distribué, depuis le début']])
+      + (x.eng.length ? `<section class="sec"><h2>Par engin</h2><div class="scroll"><table class="stack"><thead><tr><th>Engin ou véhicule</th><th class="n">Pleins</th><th class="n">Compteur</th><th class="n">Litres</th></tr></thead><tbody>${x.eng.map(e => `<tr><td>${esc(e.eng)}</td><td class="n">${e.n}</td><td class="n">${e.cpt.length ? e.cpt.length > 1 ? `${qt(Math.min(...e.cpt))} → ${qt(Math.max(...e.cpt))}` : qt(e.cpt[0]) : '—'}</td><td class="n"><b>${qt(e.q)} L</b></td></tr>`).join('')}</tbody></table></div></section>` : '') + lignes('g', x.g) : rien('Aucun gasoil noté ce mois-ci.'));
+  return tete + ptNav() + (x.mats.length ? `<section class="sec"><h2>Par matériau</h2><div class="scroll"><table class="stack"><thead><tr><th>Matériau</th><th class="n">Reçu ce mois</th><th class="n">Utilisé ce mois</th><th class="n">Reste</th></tr></thead><tbody>${x.mats.map(y => `<tr><td>${esc(y.mat)}</td><td class="n">${y.e ? qt(y.e) + ' ' + esc(y.u) : '—'}</td><td class="n">${y.s ? qt(y.s) + ' ' + esc(y.u) : '—'}</td><td class="n"><b class="${y.reste < 0 ? 'neg' : ''}">${qt(y.reste)} ${esc(y.u)}</b></td></tr>`).join('')}</tbody></table></div><p class="note">Reste = reçu moins utilisé, depuis le début du chantier.</p></section>` + lignes('m', x.mm) : rien('Aucun matériau noté ce mois-ci.')); }
+async function exportPointage(ch) { const C = chs.filter(c => !ch || String(c.id) === ch), N = new Date(Number(ptMois.slice(0, 4)), Number(ptMois.slice(5)), 0).getDate(), J = Array.from({ length: N }, (_, i) => i + 1), P = [], G = [], M = [];
+  for (const c of C) { const x = ptCalc(c.id, ptMois), parJ = J.map(j => window.PTG.presences(x.L.filter(f => Number(f.d.slice(8)) === j), ENR.ouvriers));
+    for (const [k, o] of Object.entries(x.P).sort((a, b) => a[1].nom.localeCompare(b[1].nom))) P.push([c.nom, o.nom, ENR.ouvriers.find(w => w.id === k)?.poste || '', ...parJ.map(y => y[k] ? y[k].v || 'A' : ''), o.v, o.h]);
+    for (const y of [...x.g].reverse()) G.push([y.d, c.nom, y.s === 'e' ? 'Reçu' : 'Distribué', y.eng || '', y.cpt || '', y.fo || '', y.s === 'e' ? y.q : null, y.s === 's' ? y.q : null, ptPar(y.f.par), y.n || '']);
+    for (const y of [...x.mm].reverse()) M.push([y.d, c.nom, y.s === 'e' ? 'Reçu' : 'Utilisé', y.mat, y.q, y.u, y.fo || '', y.bl || '', ptPar(y.f.par), y.n || '']); }
+  const D = { t: 'Date', w: 12, f: 'd' }, F = []; const T = (t, w, f, s) => ({ t, w, f, s });
+  if (P.length) F.push({ nom: 'Personnel', cols: [T('Chantier', 30), T('Ouvrier', 28), T('Poste', 18), ...J.map(j => T(String(j), 5)), T('Total jours', 12, 'n', 1), T('Heures sup', 12, 'n', 1)], L: P });
+  if (G.length) F.push({ nom: 'Gasoil', cols: [D, T('Chantier', 30), T('Sens', 12), T('Engin', 26), T('Compteur', 12), T('Fournisseur', 24), T('Reçu (L)', 12, 'n', 1), T('Distribué (L)', 14, 'n', 1), T('Noté par', 22), T('Remarque', 34)], L: G });
+  if (M.length) F.push({ nom: 'Matériaux', cols: [D, T('Chantier', 30), T('Sens', 12), T('Matériau', 26), T('Quantité', 12, 'n'), T('Unité', 10), T('Fournisseur', 24), T('N° bon', 16), T('Noté par', 22), T('Remarque', 34)], L: M });
+  if (!F.length) { toast('Rien à exporter ce mois-ci'); return; }
+  const nom = `pointage-${ptMois}${ch ? '-' + sansAcc(nomCh(C[0]?.id)).replace(/ /g, '-').slice(0, 30) : ''}.xlsx`, a = document.createElement('a'); a.href = URL.createObjectURL(await classeurX(F)); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); toast(nom + ' téléchargé'); }
+// (sur la page d'un chef, le même code tourne derrière : seuls les clics dans #main sont pour le bureau)
+document.addEventListener('click', e => { if (!location.hash.startsWith('#pointage') || !e.target.closest('#main')) return; if (e.target.closest('.ptg')) { ptJ.clic(e); return; } const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (d.ptm) { ptGL = null; ptMois = addMois(ptMois + '-01', Number(d.ptm)).slice(0, 7); if (ptMois > AUJ.slice(0, 7)) ptMois = AUJ.slice(0, 7); render(); }
+  else if (d.pto) { ptGL = null; ptOng = d.pto; render(); } else if (d.ptj) { ptJ.st.d = d.ptj; ptJ.st.t = d.t; ptOng = 'jour'; render(); window.scrollTo(0, 0); }
+  else if (d.ptx !== undefined) { if (dbEtat !== 'ok') toast(etatEnr() || 'Chargement…'); else exportPointage(d.ptx); } });
+document.addEventListener('change', e => { if (location.hash.startsWith('#pointage') && e.target.closest('#main .ptg')) ptJ.change(e); });
 
 $('#dlg').addEventListener('close', () => render());
 
