@@ -110,6 +110,21 @@ service cloud.firestore {
       allow delete: if a(['caisse']) && resource.data.p == maP();
     }
 
+    // pointage (personnel, gasoil, matériaux) : un document par personne, chantier et mois ; ce mois-ci et le mois dernier seulement
+    function moisRecent(m) {
+      return m is string && m.matches('20[0-9]{2}-(0[1-9]|1[0-2])')
+        && request.time > timestamp.date(int(m[0:4]), int(m[5:7]), 1) - duration.value(1, 'd')
+        && request.time < timestamp.date(int(m[0:4]), int(m[5:7]), 1) + duration.value(64, 'd');
+    }
+    match /pointages/{id} {
+      allow read: if a(['caisse']) && (resource == null ? id.matches(maP() + '_.+') : resource.data.par == maP());
+      allow create, update: if a(['caisse']) && request.resource.data.par == maP()
+        && request.resource.data.ch is string && moisRecent(request.resource.data.mois)
+        && id == maP() + '_' + request.resource.data.ch + '_' + request.resource.data.mois
+        && request.resource.data.keys().hasOnly(['par', 'ch', 'mois', 'le', 'j'])
+        && request.resource.data.j is map && request.resource.data.j.size() <= 31;
+    }
+
     match /resume/{doc} {
       allow read: if a(['admin', 'editeur', 'direction']);
       allow write: if a(['admin', 'editeur']);
