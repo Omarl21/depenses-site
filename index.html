@@ -205,7 +205,7 @@ tbody tr.off>td{background:none}
 @media(max-width:600px){.stack tbody tr{padding:10px 12px;border-bottom:0}.stack tbody tr:nth-child(even){background:#f6f6f4}.stack tbody tr>td,.stack tbody tr:hover>td{background:none}.stack tbody tr.mh{background:#ebebe8}.stack tr.mh td{padding-inline-start:0}.stack tr.mh td::before{display:none}}
 .cl{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .ci{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.cat .cl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .cl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .csel{position:relative;display:block;min-width:0}.csel.petit{display:inline-block;max-width:180px;width:100%}
 .csel>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .csel-b{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px 0 12px;background:var(--bg);font-size:16px;color:var(--ink);cursor:pointer;text-align:left}
@@ -232,6 +232,35 @@ button.bar{border:0;background:none;width:100%;padding:3px 0;cursor:pointer;font
 .hero-s{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .bar{grid-template-columns:52px minmax(0,1fr) 84px}
 @media(max-width:600px){.part{grid-template-columns:minmax(0,1fr) 36px}.part>*:nth-child(2),.part>*:nth-child(3){grid-column:1}.part>button{grid-row:1;grid-column:2}}
+/* décomptes, justificatifs, recherche par mois, flux */
+select.in.haut{min-height:44px;border-radius:999px;padding:0 14px;font-size:15px;max-width:min(100%,260px)}
+.actl{white-space:nowrap}.pjb{color:var(--mute)}
+.flag+.flag{margin-left:4px}
+.dect td:nth-child(6){min-width:130px}
+tr.mh.pli>td{padding:0}tr.mh.pli button{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:none;padding:12px;cursor:pointer;font:inherit;color:inherit;text-align:left}
+tr.mh.pli button i{flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);align-self:center;margin:0 4px 0 2px}tr.mh.pli button i.o{transform:rotate(45deg) translate(-1px,-1px)}
+tr.mh.pli button span{color:var(--mute);font-size:13px}tr.mh.pli button b::first-letter{text-transform:uppercase}
+tr.suite td{text-align:center}
+.src{font-size:12px}.pc-m{flex-basis:100%;font-weight:500;color:var(--ink)}
+.tmois tr.sel>td{background:var(--mint)!important}.tmois .lienb{font-weight:500}
+.finis summary{font-size:15px;font-weight:500}.finis{max-width:none;font-size:inherit;color:inherit}.finis .card .mu{color:var(--mute)}
+.pjs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));max-height:56vh;overflow:auto}
+.pj{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:1fr auto}.pj-v{min-height:120px;display:grid;place-items:center;background:var(--soft);padding:8px}.pj-v p{margin:0;text-align:center;font-size:13px}.pj-v img{display:block;max-width:100%;max-height:260px;border-radius:6px}
+.pj-l{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;font-size:13px}.pj-l span{flex-basis:100%;overflow-wrap:anywhere}.pj-l .neg{color:var(--neg)}
+dialog label.pj-add{display:inline-flex;align-items:center;cursor:pointer;color:var(--bg);font-size:15px}
+.flux .nm,.flux .vl{stroke:none}.flux .nd text:nth-of-type(1),.flux .nd text:nth-of-type(2){pointer-events:none}
+.fluxl{display:none}.panel.bas{position:static;max-height:none;margin-top:28px;max-width:760px}
+.cat .cl svg{margin-right:7px;vertical-align:-3px}
+@media(max-width:600px){.cat{grid-template-columns:minmax(0,190px) minmax(0,1fr) auto}}
+@media(max-width:700px){.fluxg,.leg span:last-child{display:none}.fluxl{display:block}}
+.fluxl section{margin-bottom:26px}.fll{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.fll>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fll b{font-weight:600}.fll .tr{grid-column:1/-1;height:6px;border-radius:9px;background:var(--soft)}.fll .tr i{display:block;height:100%;border-radius:9px}.fll small{grid-column:1/-1;color:var(--mute);font-size:12px}.fll.on{background:var(--mint)}
+@media(max-width:600px){
+.hist tbody tr:not(.mh):not(.suite){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;padding:10px 12px}.hist tbody tr:not(.mh):not(.suite)>td{display:block;padding:0;border:0;text-align:left}.hist tbody tr:not(.mh):not(.suite)>td::before{display:none}
+.hist tbody tr>td:nth-child(2){grid-area:1/1/2/3;font-weight:500;overflow-wrap:anywhere}.hist tbody tr>td:nth-child(2)>*{font-weight:400}.hist tbody tr>td:nth-child(5){grid-area:1/3/2/4;text-align:right!important;font-weight:600}
+.hist tbody tr>td:nth-child(1){grid-area:2/1/3/2;font-size:13px;color:var(--mute)}.hist tbody tr>td:nth-child(3){grid-area:2/2/3/4;font-size:13px;color:var(--mute)}
+.hist tbody tr>td:nth-child(4){grid-area:3/1/4/3;font-size:13px;align-self:center}.hist tbody tr>td:nth-child(4) .cl{gap:5px}.hist tbody tr>td:nth-child(4) div{display:inline;margin-left:4px}.hist tbody tr>td:nth-child(6){grid-area:3/3/4/4;text-align:right!important}
+.hist .src2{display:none}.hist tbody tr.mh.pli{padding:0;display:block}.hist tr.mh.pli>td{display:block;padding:0}.hist tr.mh.pli button{flex-wrap:wrap;gap:2px 8px;padding:12px}.hist tr.mh.pli button span{flex-basis:100%;padding-left:21px}
+.tools select.haut{flex:1 1 100%;max-width:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="acces.css">
 </head><body>
@@ -327,17 +356,17 @@ function cselOuvrir(sel, b, maj) {
 }
 const cselObs = new MutationObserver(() => { if (cselFermer && !document.contains(cselFermer.b)) cselFermer(); document.querySelectorAll('select[data-ico]:not([data-enh])').forEach(cselEnrichir); });
 cselObs.observe(document.body, { childList: true, subtree: true });
-const VIEWS = [['tableau', 'Vue d’ensemble'], ['especes', 'Personnes'], ['operations', 'Opérations'], ['banque', 'Comptes & relevés'], ['chantiers', 'Chantiers'], ['flux', 'Flux d’argent'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions'], ['tresorerie', 'Trésorerie'], ['direction', 'Vue direction']];
+const VIEWS = [['tableau', 'Vue d’ensemble'], ['especes', 'Personnes'], ['operations', 'Opérations'], ['banque', 'Comptes & relevés'], ['chantiers', 'Chantiers'], ['decomptes', 'Décomptes'], ['flux', 'Flux d’argent'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions'], ['tresorerie', 'Trésorerie'], ['direction', 'Vue direction']];
 // cinq rubriques ; chacune regroupe une ou plusieurs pages, montrées en onglets
 const ICO = { accueil: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', especes: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>', banque: '<path d="M3 9.5L12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/>', chantiers: '<path d="M4 20L10 4h4l6 16M7.5 13h9M3 20h18"/>', fin: '<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>' };
 const GROUPES = [
   ['accueil', 'Accueil', [['tableau', 'Vue d’ensemble'], ['flux', 'Flux d’argent'], ['direction', 'Vue direction']]],
   ['especes', 'Espèces', [['especes', 'Personnes'], ['especes/salaires', 'Salaires en espèces']]],
   ['banque', 'Banque', [['operations', 'Opérations'], ['banque', 'Comptes & relevés']]],
-  ['chantiers', 'Chantiers', [['chantiers', 'Chantiers']]],
+  ['chantiers', 'Chantiers', [['chantiers', 'Chantiers'], ['decomptes', 'Décomptes']]],
   ['fin', 'Financement', [['tresorerie', 'Trésorerie'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions']]]];
 const groupeDe = v => GROUPES.find(g => g[2].some(([k]) => k.split('/')[0] === v)) || GROUPES[0];
-const badges = () => ({ especes: ES.aVerifier, operations: BQ.aClasser, banque: Object.values(BQ.parC).reduce((s, c) => s + c.trous.length + c.faux, 0), emprunts: BQ.fins.reduce((s, f) => s + f.ech.filter(e => e.retard).length, 0), cautions: ENR.cautions.filter(k => k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ).length });
+const badges = () => ({ decomptes: DC.retard.length, especes: ES.aVerifier, operations: BQ.aClasser, banque: Object.values(BQ.parC).reduce((s, c) => s + c.trous.length + c.faux, 0), emprunts: BQ.fins.reduce((s, f) => s + f.ech.filter(e => e.retard).length, 0), cautions: ENR.cautions.filter(k => k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ).length });
 function drawNav(v) {
   const badge = badges(), g0 = groupeDe(v);
   $('#nav').innerHTML = `<div class="logo"><i></i>ERRATEL</div>` + GROUPES.map(([id, l, pages]) => { const n = pages.reduce((s, [k]) => s + (badge[k] || 0), 0);
@@ -359,6 +388,8 @@ function alertes() {
   a.push(...BQ.alertes);
   const rb = BQ.remises.filter(r => !r.match && !r.ign); if (rb.length) a.push(['', `${rb.length} retrait${rb.length > 1 ? 's' : ''} ou remise${rb.length > 1 ? 's' : ''} d’espèces depuis la banque absent${rb.length > 1 ? 's' : ''} des feuilles`, dh(rb.reduce((s, r) => s + (r.deb || r.cre), 0)) + ' DH', '#especes']);
   for (const k of ENR.cautions.filter(k => k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ)) a.push(['w', `Caution ${TYC[k.type] ? TYC[k.type].toLowerCase() : ''} ${k.ref || ''} échue : demander la mainlevée`, dh(k.montant) + ' DH', '#cautions']);
+  if (DC.retard.length > 2) a.push(['w', `${DC.retard.length} décomptes pas encore payés, date dépassée`, dh(DC.retard.reduce((s, k) => s + k.reste, 0)) + ' DH', '#decomptes']);
+  else for (const k of DC.retard) a.push(['w', `${nomDec(k)} de ${nomCh(k.ch)} : paiement attendu depuis le ${fd(k.pv)}`, dh(k.reste) + ' DH', '#decomptes']);
   const ret = BQ.fins.flatMap(f => f.ech.filter(e => e.retard)); if (ret.length) a.push(['w', `${ret.length} échéance${ret.length > 1 ? 's' : ''} d’emprunt ou de leasing pas trouvée${ret.length > 1 ? 's' : ''} sur les relevés`, dh(ret.reduce((s, e) => s + e.m, 0)) + ' DH', '#emprunts']);
   const proch = BQ.fins.flatMap(f => f.ech.filter(e => !e.paye && !e.retard && e.d <= addDays(AUJ, 15)));
   if (proch.length) a.push(['', `${proch.length} échéance${proch.length > 1 ? 's' : ''} d’emprunt et de leasing d’ici le ${fd(addDays(AUJ, 15))}`, dh(proch.reduce((s, e) => s + e.m, 0)) + ' DH', '#emprunts']);
@@ -370,21 +401,21 @@ function alertes() {
 // ---------- vues ----------
 const V = {};
 V.tableau = () => {
-  const b = banques.reduce((s, c) => s + c.solde, 0), e = caisses.reduce((s, c) => s + c.solde, 0), cH = chs.filter(c => c.ht);
+  const b = banques.reduce((s, c) => s + c.solde, 0), e = caisses.reduce((s, c) => s + c.solde, 0), cH = chs.filter(c => c.ht), nbC = caisses.filter(c => !pers(c.perso)?.parti || Math.abs(c.solde) > .5).length;
   const dette = BQ.fins.reduce((s, f) => s + finRestant(f), 0), mg = cH.reduce((s, c) => s + marge(c), 0), mgN = cH.reduce((s, c) => s + margeN(c), 0);
   const pm = parMois().slice(-12), max = Math.max(1, ...pm.map(m => m.fixe + m.chantier + m.non_classe)), cur = pm.find(m => m.mois === AUJ.slice(0, 7)) || { mois: AUJ.slice(0, 7), fixe: 0, chantier: 0, non_classe: 0 };
   const al = alertes(), nomMois = m => new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long' });
   const aus = ENR.comptes.map(c => BQ.parC[c.id]?.au).filter(Boolean).sort();
-  return `<div class="top"><div><h1>Vue d’ensemble</h1><div class="sub">Situation au ${fd(AUJ)}</div></div><button class="btn p" data-add>Nouvelle opération</button></div>
+  return `<div class="top"><div><h1>Vue d’ensemble</h1><div class="sub">Situation au ${fd(AUJ)}</div></div><div class="acts-top"><button class="btn" data-xls="">Exporter en Excel</button><button class="btn p" data-add>Nouvelle opération</button></div></div>
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
   <div class="hero">
     <div class="hero-m"><span>Argent disponible</span><strong class="${b + e < 0 ? 'neg' : ''}">${sg(b + e)} DH</strong>
-      <div class="hero-s"><a href="#banque"><span>${banques.length ? `${banques.length > 1 ? banques.length + ' banques' : esc(banques[0].nom)}${aus.length ? ' · au ' + fd(aus[0]) : ''}` : 'Aucun compte bancaire'}</span><b>${sg(b)} DH</b></a><a href="#especes"><span>Espèces chez ${caisses.length} personne${caisses.length > 1 ? 's' : ''}</span><b>${sg(e)} DH</b></a></div></div>
+      <div class="hero-s"><a href="#banque"><span>${banques.length ? `${banques.length > 1 ? banques.length + ' banques' : esc(banques[0].nom)}${aus.length ? ' · au ' + fd(aus[0]) : ''}` : 'Aucun compte bancaire'}</span><b>${sg(b)} DH</b></a><a href="#especes"><span>Espèces chez ${nbC} personne${nbC > 1 ? 's' : ''}</span><b>${sg(e)} DH</b></a></div></div>
     <div class="todo"><h2>À faire</h2>${al.length ? al.slice(0, 8).map(([n, t, m, l]) => `<a class="alert ${n}" href="${l}"><i></i><span>${esc(t)}${m ? `<em>${m}</em>` : ''}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`).join('') + (al.length > 8 ? `<p class="mu" style="font-size:13px">… et ${al.length - 8} autres</p>` : '') : '<p class="mu">Rien à traiter pour l’instant.</p>'}</div>
   </div>
   <div class="figs">
     <a class="fig" href="#operations"><span>Dépenses de ${nomMois(cur.mois)}</span><strong>${dh(cur.fixe + cur.chantier + cur.non_classe)} DH</strong><small>banque et espèces${cur.non_classe ? ` · dont ${dh(cur.non_classe)} à classer` : ''}</small></a>
-    <a class="fig" href="#chantiers"><span>Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT${cH.some(c => c.ff > .005) && !cH.some(manqueFF) ? `<br>${sg(mgN)} DH après frais fixes` : ''}` : chs.length ? 'saisissez le dernier décompte' : 'aucun chantier'}</small></a>
+    <a class="fig" href="#chantiers"><span>Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT${cH.some(c => c.ff > .005) && !cH.some(manqueFF) ? `<br>${sg(mgN)} DH après frais fixes` : ''}` : chs.length ? 'ajoutez un décompte' : 'aucun chantier'}</small></a>
     <a class="fig" href="#emprunts"><span>Emprunts & leasing restants</span><strong>${dh(dette)} DH</strong><small>${BQ.fins.length} financement${BQ.fins.length > 1 ? 's' : ''}</small></a>
   </div>
   <div class="grid2">
@@ -393,25 +424,27 @@ V.tableau = () => {
       <div class="bars">${pm.map(m => { const t = m.fixe + m.chantier + m.non_classe; return `<div class="bar"><span>${moisA(m.mois, pm.map(x => x.mois))}</span><div class="tr" title="${esc(`${mois(m.mois)} : chantiers ${dh(m.chantier)} · fixes ${dh(m.fixe)} · à classer ${dh(m.non_classe)} DH`)}">
         ${[[m.chantier, 'var(--ink)'], [m.fixe, 'var(--mid)'], [m.non_classe, 'var(--acc)']].filter(x => x[0] > 0).map(([v, c]) => `<span style="width:${v / max * 100}%;background:${c}"></span>`).join('')}</div><span>${dh(t / 1000)} k</span></div>`; }).join('')}</div>`
       : '<p class="mu">Les dépenses apparaîtront ici dès qu’un relevé ou une feuille d’espèces sera importé.</p>'}</section>
-    <section><h2>Chantiers</h2>${chs.map(c => { const pc = c.ht ? Math.round(marge(c) / c.ht * 100) : 0; return `<a class="chl" href="#chantiers"><b>${esc(c.nom)}</b><span class="mu">${c.ht ? `Marge ${sg(marge(c))} DH · ${pc} %` : 'Aucun décompte saisi'}</span><div class="meter"><span style="width:${Math.max(0, Math.min(100, c.ht ? c.dep / c.ht * 100 : 0))}%"></span></div><small class="mu">Dépensé ${dh(c.dep)}${c.ht ? ` sur ${dh(c.ht)} DH de travaux` : ' DH'}</small></a>`; }).join('') || '<p class="mu">Aucun chantier. <a href="#chantiers">Ajoutez vos chantiers</a> pour y imputer les dépenses.</p>'}</section>
+    <section><h2>Chantiers</h2>${chs.filter(c => !c.clos).map(c => { const pc = c.ht ? Math.round(marge(c) / c.ht * 100) : 0; return `<a class="chl" href="#chantiers"><b>${esc(c.nom)}</b><span class="mu">${c.ht ? `Marge ${sg(marge(c))} DH · ${pc} %` : 'Aucun décompte saisi'}</span><div class="meter"><span style="width:${Math.max(0, Math.min(100, c.ht ? c.dep / c.ht * 100 : 0))}%"></span></div><small class="mu">Dépensé ${dh(c.dep)}${c.ht ? ` sur ${dh(c.ht)} DH de travaux` : ' DH'}${c.aEnc > 1 ? ` · ${dh(c.aEnc)} DH à encaisser` : ''}</small></a>`; }).join('') || (chs.length ? '<p class="mu">Tous vos chantiers sont terminés. <a href="#chantiers">Les voir</a></p>' : '') || '<p class="mu">Aucun chantier. <a href="#chantiers">Ajoutez vos chantiers</a> pour y imputer les dépenses.</p>'}</section>
   </div>`;
 };
 
-V.chantiers = () => `<div class="top"><div><h1>Chantiers</h1><div class="sub">Marge directe = travaux du dernier décompte − dépenses du chantier. La marge après frais fixes retire aussi sa part des frais fixes.</div></div><button class="btn p" data-newch>Ajouter un chantier</button></div>
-  ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
-  ${chs.length ? `${bandeauFF()}<div class="cards">${chs.map(c => { const mx = Math.max(...c.cats.map(x => x[1]), 1), cau = ENR.cautions.filter(k => memeCh(k.ch, c.id)), pc = c.ht ? Math.round(c.dep / c.ht * 100) : null;
-    return `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><h3>${esc(c.nom)}</h3><button class="btn s" data-editch="${esc(c.id)}" style="flex:none">Modifier</button></div>
+const carteCh = c => { const mx = Math.max(...c.cats.map(x => x[1]), 1), cau = ENR.cautions.filter(k => memeCh(k.ch, c.id)), pc = c.ht ? Math.round(c.dep / c.ht * 100) : null;
+    return `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><h3>${esc(c.nom)}${c.clos ? ' <span class="tag">terminé</span>' : ''}</h3><button class="btn s" data-editch="${esc(c.id)}" style="flex:none">Modifier</button></div>
     <div class="mu">${[c.marche && 'Marché ' + c.marche, c.client].filter(Boolean).map(esc).join(' · ') || 'Marché non renseigné'}</div>
     <div class="meter" title="Dépenses / travaux"><span style="width:${pc == null ? 0 : Math.min(100, pc)}%"></span></div>
-    <div class="mu" style="font-size:13px">${pc == null ? 'Aucun décompte saisi : la marge n’est pas encore calculable' : `Les dépenses représentent ${pc} % des travaux réalisés${c.montant ? ` · ${Math.round(c.ht * 1.2 / c.montant * 100)} % du marché exécuté` : ''}`}</div>
+    <div class="mu" style="font-size:13px">${pc == null ? 'Aucun décompte saisi : la marge n’est pas encore calculable' : `Les dépenses représentent ${pc} % des travaux réalisés${c.montant ? ` · ${Math.round((c.ttc || c.ht * 1.2) / c.montant * 100)} % du marché exécuté` : ''}`}</div>
     <div class="kv"><div><span>Travaux HT${c.num ? ` (déc. n° ${esc(c.num)})` : ''}</span><b>${c.ht ? dh(c.ht) : '—'}</b></div><div><span>Dépenses</span><b>${dh(c.dep)}</b></div><div><span>Marge directe</span><b class="${c.ht && marge(c) < 0 ? 'neg' : ''}">${c.ht ? dh(marge(c)) : '—'}</b></div></div>
     <div class="kv"><div><span>Durée</span><b style="font-size:14px">${c.debut ? `${fd(c.debut)} → ${c.fin ? fd(c.fin) : 'en cours'}` : '—'}</b></div><div><span>Part frais fixes</span><b>${manqueFF(c) ? '—' : dh(c.ff)}</b></div><div><span>Marge après frais fixes</span><b class="${c.ht && margeN(c) < 0 ? 'neg' : ''}">${c.ht && !manqueFF(c) ? dh(margeN(c)) : '—'}</b></div></div>
-    ${c.enc ? `<p class="mu" style="font-size:13px;margin:-6px 0 0">Encaissé sur le compte : ${dh(c.enc)} DH</p>` : ''}
+    ${c.enc || c.dec ? `<p class="mu" style="font-size:13px;margin:-6px 0 0">${[c.enc && `Encaissé sur le compte : ${dh(c.enc)} DH`, c.dec && (c.aEnc > 1 ? `<a href="#decomptes">À encaisser : ${dh(c.aEnc)} DH</a>` : '<a href="#decomptes">Décomptes tous payés</a>')].filter(Boolean).join(' · ')}</p>` : ''}
     <h2 style="font-size:14px;margin-top:22px">Dépenses par catégorie</h2>
     ${c.cats.filter(x => x[1] > 0.005).map(([n, v]) => `<div class="cat"><span>${catLib(n)}</span><div class="tr"><span style="width:${v / mx * 100}%"></span></div><span>${dh(v)}</span></div>`).join('') || '<p class="mu" style="font-size:13px">Aucune dépense imputée pour l’instant.</p>'}
     ${cau.length ? `<h2 style="font-size:14px;margin-top:22px">Cautions</h2>${cau.map(k => `<div class="cat" style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(TYC[k.type] || k.type)} ${esc(k.ref || '')}<span class="mu">${k.echeance ? ' · libération ' + fd(k.echeance) : ''}</span></span><span class="tag">${k.statut === 'liberee' ? 'libérée' : 'en cours'}</span><span>${dh(k.montant)}</span></div>`).join('')}` : ''}
-    </article>`; }).join('')}</div>
-  <p class="note">« Modifier » permet de renommer un chantier, de mettre à jour son dernier décompte ou de le supprimer. Les dépenses comptent celles payées par la banque (virements, chèques, leasing) et en espèces (feuilles, salaires). Chaque frais fixe est partagé entre les chantiers ouverts à sa date, selon le montant de leur marché ; il n’est compté qu’une fois dans les totaux.</p>`
+    </article>`; };
+V.chantiers = () => `<div class="top"><div><h1>Chantiers</h1><div class="sub">Marge directe = travaux du dernier décompte − dépenses du chantier. La marge après frais fixes retire aussi sa part des frais fixes.</div></div><button class="btn p" data-newch>Ajouter un chantier</button></div>
+  ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
+  ${chs.length ? `${bandeauFF()}<div class="cards">${chs.filter(c => !c.clos).map(carteCh).join('') || '<p class="mu">Aucun chantier en cours.</p>'}</div>
+  ${chs.some(c => c.clos) ? `<details class="aide finis" data-det="finis"${detOuv.has('finis') ? ' open' : ''}><summary>Chantiers terminés (${chs.filter(c => c.clos).length})</summary><div class="cards" style="margin-top:18px">${chs.filter(c => c.clos).map(carteCh).join('')}</div></details>` : ''}
+  <p class="note">« Modifier » permet de renommer un chantier, de le marquer terminé ou de le supprimer. Les travaux viennent du dernier décompte enregistré dans <a href="#decomptes">Décomptes</a>. Les dépenses comptent celles payées par la banque (virements, chèques, leasing) et en espèces (feuilles, salaires). Chaque frais fixe est partagé entre les chantiers ouverts à sa date, selon le montant de leur marché ; il n’est compté qu’une fois dans les totaux.</p>`
   : `<div class="vide"><h2>Aucun chantier</h2><p class="mu">Ajoutez vos chantiers en cours : ils seront proposés partout pour imputer les dépenses (relevés, feuilles d’espèces, salaires), et leur marge sera calculée à partir du dernier décompte.</p><button class="btn p" data-newch>Ajouter un chantier</button></div>`}`;
 
 V.direction = () => vueDirection();
@@ -441,7 +474,7 @@ const chartObs = new ResizeObserver(dessinerCourbe);
 
 // ---------- Flux d'argent ----------
 let fluxSel = null, fluxMois = '';
-const moisFlux = () => [...new Set(D.mv.map(m => m.d.slice(0, 7)))].sort().slice(-4);
+const moisFlux = () => [...new Set(D.mv.map(m => m.d.slice(0, 7)))].sort().reverse();
 function fluxData() {
   const L = D.mv.filter(m => !fluxMois || m.d.startsWith(fluxMois));
   const nodes = new Map(), edges = new Map();
@@ -463,26 +496,35 @@ function fluxData() {
   // colonnes : sources, puis profondeur dans la chaîne des remises, puis catégories
   const N = [...nodes.values()], E = [...edges.values()], depth = {};
   N.forEach(n => depth[n.id] = n.kind === 'source' ? 0 : 1);
-  for (let it = 0; it < 8; it++) for (const e of E) if (e.kind === 'remise' && depth[e.b] < depth[e.a] + 1 && depth[e.a] < 6) depth[e.b] = depth[e.a] + 1;
+  // les plus grosses remises donnent l'ordre ; une petite remise en sens inverse (argent rendu) ne déplace personne
+  const suite = {}, mene = (a, b, vu = new Set()) => a === b || (suite[a] || []).some(x => !vu.has(x) && (vu.add(x), mene(x, b, vu)));
+  for (const e of E.filter(e => e.kind === 'remise').sort((a, b) => b.m - a.m)) if (!mene(e.b, e.a)) (suite[e.a] ||= []).push(e.b);
+  for (let it = 0, bouge = true; bouge && it < 50; it++) { bouge = false; for (const a in suite) for (const b of suite[a]) if (depth[b] < depth[a] + 1) { depth[b] = depth[a] + 1; bouge = true; } }
+  N.forEach(n => { depth[n.id] = Math.min(depth[n.id], 4); }); // au plus : banque et trois étages de remises
   const maxD = Math.max(1, ...N.filter(n => n.kind !== 'cat').map(n => depth[n.id]));
   N.forEach(n => { if (n.kind === 'cat') depth[n.id] = maxD + 1; });
   const total = L.filter(m => m.t === 'depense').reduce((s, m) => s + m.m, 0), remises = L.filter(m => m.t === 'transfert').reduce((s, m) => s + m.m, 0);
   return { N, E, depth, cols: maxD + 2, total, remises, L };
 }
-V.flux = () => { const f = fluxData();
+V.flux = () => { const f = fluxData(), M = moisFlux();
   return `<div class="top"><div><h1>Flux d’argent</h1><div class="sub">Qui reçoit l’argent, à qui il le remet, et à quoi il sert</div></div>
-    <div class="seg" style="min-width:min(100%,380px)"><button data-fm="" class="${!fluxMois ? 'on' : ''}">Tout</button>${moisFlux().map(m => `<button data-fm="${m}" class="${fluxMois === m ? 'on' : ''}">${moisA(m, moisFlux())}</button>`).join('')}</div></div>
+    <select class="in haut" data-fms aria-label="Mois">${optMois(M, fluxMois)}</select></div>
   <div class="figs">
     <div class="fig"><span>Dépenses réelles d’ERRATEL</span><strong>${dh(f.total)} DH</strong><small>comptées une seule fois, quand l’argent sort</small></div>
     <div class="fig"><span>Remises d’espèces</span><strong style="color:var(--acc)">${dh(f.remises)} DH</strong><small>l’argent change de main : pas une dépense</small></div>
-    <div class="fig"><span>Total si on additionnait tout</span><strong class="mu" style="text-decoration:line-through;text-decoration-thickness:2px">${dh(f.total + f.remises)} DH</strong><small>le double comptage évité</small></div>
   </div>
-  <div class="leg"><span><i style="background:var(--mid)"></i>Entrée d’argent</span><span><i style="background:var(--acc)"></i>Remise à une autre personne</span><span><i style="background:var(--ink)"></i>Dépense</span><span>Cliquez sur une personne ou une catégorie</span></div>
-  <div class="fluxw"><div class="scroll"><div class="cw" style="min-width:760px"><svg id="flux" class="flux" role="img" aria-label="Graphe des flux d’argent entre les personnes et les catégories de dépenses"></svg><div class="tip" id="ftip"></div></div></div>
-  <aside class="panel" id="panel">${panneau(f)}</aside></div>`; };
+  ${f.N.length ? `<div class="leg"><span><i style="background:var(--mid)"></i>Entrée d’argent</span><span><i style="background:var(--acc)"></i>Remise à une autre personne</span><span><i style="background:var(--ink)"></i>Dépense</span><span>Touchez une case pour voir le détail</span></div>
+  <div class="fluxg cw"><svg id="flux" class="flux" role="img" aria-label="Schéma des flux d’argent entre les comptes, les personnes et les catégories de dépenses"></svg><div class="tip" id="ftip"></div></div>
+  <div class="fluxl">${fluxListe(f)}</div>
+  <aside class="panel bas" id="panel">${panneau(f)}</aside>` : '<p class="mu">Rien à montrer pour l’instant : importez un relevé ou une feuille d’espèces.</p>'}`; };
+// sur téléphone : des listes, plus lisibles qu'un schéma
+function fluxListe(f) {
+  const bloc = (t, L, val, coul, sous) => { L = L.filter(n => val(n) > .005).sort((a, b) => val(b) - val(a)); const mx = Math.max(1, ...L.map(val)); return L.length ? `<section><h2>${t}</h2>${L.map(n => `<button class="fll ${fluxSel === n.id ? 'on' : ''}" data-node="${esc(n.id)}"><span>${n.kind === 'cat' ? catLib(n.nom) : esc(n.nom)}</span><b>${dh(val(n))}</b><div class="tr"><i style="width:${val(n) / mx * 100}%;background:${coul}"></i></div>${sous ? `<small>${sous(n)}</small>` : ''}</button>`).join('')}</section>` : ''; };
+  return bloc('D’où vient l’argent', f.N.filter(n => n.kind === 'source'), n => n.entrees, 'var(--mid)') + bloc('Qui le tient', f.N.filter(n => n.kind !== 'source' && n.kind !== 'cat'), n => Math.max(n.recu, n.remis + n.depense), 'var(--acc)', n => `reçu ${dh(n.recu)} · remis ${dh(n.remis)} · dépensé ${dh(n.depense)}`) + bloc('À quoi il sert', f.N.filter(n => n.kind === 'cat'), n => n.depense, 'var(--ink)');
+}
 function panneau(f) {
   const n = f.N.find(x => x.id === fluxSel);
-  if (!n) return `<h2>Comment lire ce graphe</h2><p class="mu">Chaque rond est une personne ou un compte, sa taille suit l’argent qui passe par lui. Les traits orange sont des remises : quand vous donnez 10 000 DH à quelqu’un qui les dépense, seuls les 10 000 DH dépensés comptent dans les dépenses d’ERRATEL.</p>
+  if (!n) return `<h2>Comment lire ce graphe</h2><p class="mu">Chaque case est une personne, un compte ou une catégorie ; plus un trait est épais, plus la somme est grande. Les traits orange sont des remises : quand vous donnez 10 000 DH à quelqu’un qui les dépense, seuls les 10 000 DH dépensés comptent dans les dépenses d’ERRATEL.</p>
     <h2 style="margin-top:22px">Qui dépense</h2>${f.N.filter(x => x.depense && x.kind !== 'cat').sort((a, b) => b.depense - a.depense).map(x => `<button class="who" data-node="${x.id}"><span>${esc(x.nom)}</span><b>${dh(x.depense)}</b></button>`).join('')}`;
   if (n.kind === 'cat') { const par = f.E.filter(e => e.b === n.id).sort((a, b) => b.m - a.m); const mx = Math.max(...par.map(e => e.m));
     return `<button class="btn s" data-node="">← Tout</button><h2 style="font-size:24px;margin:14px 0 4px">${esc(n.nom)}</h2><p class="mu" style="margin:0 0 16px">${dh(n.depense)} DH dépensés</p>
@@ -499,44 +541,41 @@ function panneau(f) {
   ${dep.length ? `<h2 style="font-size:14px;margin-top:20px">Dépenses (${dep.length})</h2>${dep.slice(0, 40).map(m => `<div class="ln"><span>${fd(m.d)}</span><span>${esc(m.lib || '—')}<em>${esc(m.cat || 'à classer')}</em></span><b>${dh(m.m)}</b></div>`).join('')}${dep.length > 40 ? `<p class="mu">… et ${dep.length - 40} autres</p>` : ''}` : ''}`;
 }
 function dessinerFlux() {
-  const svg = $('#flux'); if (!svg) return; const f = fluxData();
-  const W = svg.clientWidth, cols = f.cols, padL = W < 600 ? 46 : 84, padR = Math.min(190, Math.max(110, W * .26)), colW = (W - padL - padR) / (cols - 1);
-  const court = (t, k) => t.length > k ? t.slice(0, k - 1) + '…' : t, kCat = Math.floor((padR - 40) / 7);
+  const svg = $('#flux'); if (!svg || svg.clientWidth < 300) return; const f = fluxData();
+  // des cases posées par-dessus les traits : aucun montant n'est caché, et tout tient dans la largeur
+  const W = svg.clientWidth, cols = f.cols, LC = Math.min(180, Math.floor(W / (cols + (cols - 1) * .42))), pas = cols > 1 ? (W - LC) / (cols - 1) : 0, HC = 48, GAP = 14;
+  const mes = dessinerFlux.x ||= document.createElement('canvas').getContext('2d'), coupe = (t, max, police) => { mes.font = police; if (mes.measureText(t).width <= max) return t; while (t.length > 1 && mes.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
   const byCol = {}; f.N.forEach(n => (byCol[f.depth[n.id]] ||= []).push(n));
-  const vol = n => Math.max(n.depense + n.remis, n.recu, n.entrees);
-  const H = Math.max(420, Math.max(...Object.values(byCol).map(c => c.length)) * 64 + 40); svg.style.height = H + 'px';
-  const maxV = Math.max(...f.N.map(vol), 1), rad = n => 7 + 22 * Math.sqrt(vol(n) / maxV), P = {};
-  Object.entries(byCol).forEach(([d, l]) => { l.sort((a, b) => vol(b) - vol(a)); const gap = H / (l.length + 1); l.forEach((n, i) => P[n.id] = { x: padL + Number(d) * colW, y: gap * (i + 1) + (d > 0 && n.kind !== 'cat' && l.length < 3 ? (d % 2 ? -14 : 14) : 0), r: rad(n), n }); });
-  const maxE = Math.max(...f.E.map(e => e.m), 1), sel = fluxSel;
-  const lie = e => !sel || e.a === sel || e.b === sel;
-  const col = { entree: 'var(--mid)', remise: 'var(--acc)', depense: 'var(--ink)' };
-  svg.innerHTML = f.E.sort((a, b) => b.m - a.m).map((e, i) => { const a = P[e.a], b = P[e.b]; if (!a || !b) return '';
-    const x1 = a.x + a.r, x2 = b.x - b.r, mx = (x1 + x2) / 2, w = Math.max(1.2, 16 * Math.sqrt(e.m / maxE));
-    const d = `M${x1},${a.y} C${mx},${a.y} ${mx},${b.y} ${x2},${b.y}`;
-    return `<g class="ed ${lie(e) ? '' : 'dim'}" data-e="${i}"><path d="${d}" stroke="${col[e.kind]}" stroke-width="${w}" fill="none" opacity="${e.kind === 'depense' ? .18 : .3}"/>
-      <path class="flow" d="${d}" stroke="${col[e.kind]}" stroke-width="${Math.max(1.5, w * .45)}" fill="none" style="animation-duration:${(2.6 - Math.min(1.6, w / 10)).toFixed(2)}s"/><path d="${d}" stroke="transparent" stroke-width="${Math.max(12, w)}" fill="none"/></g>`; }).join('')
-    + Object.values(P).map(({ x, y, r, n }) => { const on = sel === n.id, faded = sel && !on && !f.E.some(e => lie(e) && (e.a === n.id || e.b === n.id));
-      const right = n.kind === 'cat', bord = !right && f.depth[n.id] === 0, val = n.kind === 'source' ? n.entrees : n.kind === 'cat' ? n.depense : n.depense;
-      return `<g class="nd ${faded ? 'dim' : ''}" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.nom)}"><circle cx="${x}" cy="${y}" r="${r + 10}" fill="transparent"/>
-        <circle cx="${x}" cy="${y}" r="${r}" fill="${n.kind === 'cat' ? 'var(--bg)' : n.kind === 'source' ? 'var(--soft)' : 'var(--ink)'}" stroke="${on ? 'var(--acc)' : n.kind === 'cat' ? 'var(--ink)' : 'var(--mid)'}" stroke-width="${on ? 3 : 1.5}"/>
-        <text x="${right ? x + r + 8 : bord ? x - r : x}" y="${right ? y - 2 : bord ? y - r - 22 : y + r + 18}" text-anchor="${right || bord ? 'start' : 'middle'}" class="nm">${esc(right ? court(n.nom, kCat) : n.nom)}</text>
-        <text x="${right ? x + r + 8 : bord ? x - r : x}" y="${right ? y + 14 : bord ? y - r - 7 : y + r + 33}" text-anchor="${right || bord ? 'start' : 'middle'}" class="vl">${n.kind === 'source' ? 'entré ' : n.kind === 'cat' ? '' : 'dépensé '}${dh(val)}</text></g>`; }).join('');
-  const tip = $('#ftip');
-  svg.querySelectorAll('.ed').forEach(g => { g.onpointermove = ev => { const e = f.E[g.dataset.e], r = svg.getBoundingClientRect();
+  const vol = n => Math.max(n.depense + n.remis, n.recu, n.entrees), H = Math.max(...Object.values(byCol).map(c => c.length)) * (HC + GAP) + 4; svg.style.height = Math.max(H, 200) + 'px';
+  const P = {}, HT = Math.max(H, 200); Object.entries(byCol).forEach(([d, l]) => { l.sort((a, b) => vol(b) - vol(a)); const h = l.length * (HC + GAP) - GAP; l.forEach((n, i) => { P[n.id] = { x: Number(d) * pas, y: (HT - h) / 2 + i * (HC + GAP), n }; }); });
+  const maxE = Math.max(...f.E.map(e => e.m), 1), sel = fluxSel, lie = e => !sel || e.a === sel || e.b === sel, col = { entree: 'var(--mid)', remise: 'var(--acc)', depense: 'var(--ink)' }, ep = e => Math.max(1.5, 14 * Math.sqrt(e.m / maxE));
+  const E = [...f.E].filter(e => P[e.a] && P[e.b]).sort((a, b) => b.m - a.m), voisin = id => E.some(e => lie(e) && (e.a === id || e.b === id));
+  // les traits partent et arrivent à des hauteurs différentes de la case, dans l'ordre de leurs destinations
+  const port = (id, cle, autre) => { const L = E.filter(e => e[cle] === id).sort((a, b) => P[a[autre]].y - P[b[autre]].y); L.forEach((e, i) => { e['y' + cle] = P[id].y + HC / 2 + (L.length > 1 ? (i / (L.length - 1) - .5) * (HC - 16) : 0); }); };
+  for (const id of Object.keys(P)) { port(id, 'a', 'b'); port(id, 'b', 'a'); }
+  svg.innerHTML = E.map((e, i) => { const a = P[e.a], b = P[e.b], x1 = a.x + LC, avant = b.x > a.x, x2 = avant ? b.x : b.x + LC, c = avant ? (x2 - x1) / 2 : 34, d = avant ? `M${x1},${e.ya} C${x1 + c},${e.ya} ${x2 - c},${e.yb} ${x2},${e.yb}` : `M${x1},${e.ya} C${Math.min(x1 + c, W)},${e.ya} ${Math.min(x2 + c, W)},${e.yb} ${x2},${e.yb}`;
+    return `<g class="ed ${lie(e) ? '' : 'dim'}" data-e="${i}"><path d="${d}" stroke="${col[e.kind]}" stroke-width="${ep(e)}" fill="none" opacity="${sel && lie(e) ? .7 : e.kind === 'depense' ? .16 : .34}"/><path d="${d}" stroke="transparent" stroke-width="${Math.max(12, ep(e))}" fill="none"/></g>`; }).join('')
+    + Object.values(P).map(({ x, y, n }) => { const on = sel === n.id, faded = sel && !on && !voisin(n.id), src = n.kind === 'source', cat = n.kind === 'cat', fond = src ? 'var(--soft)' : cat ? 'var(--bg)' : 'var(--ink)', enc = src || cat ? 'var(--ink)' : '#fff';
+      const v = src ? n.entrees : cat || n.depense > .005 ? n.depense : n.remis > .005 ? n.remis : n.recu, mot = src ? 'entré ' : cat ? '' : n.depense > .005 ? 'dépensé ' : n.remis > .005 ? 'remis ' : 'reçu ', L = LC - 20, txt = coupe(mot + dh(v), L, '12px Inter') === mot + dh(v) ? mot + dh(v) : dh(v);
+      return `<g class="nd ${faded ? 'dim' : ''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.nom)} : ${esc(mot)}${dh(v)} DH"><title>${esc(n.nom)}</title><rect x="${x + .75}" y="${y + .75}" width="${LC - 1.5}" height="${HC - 1.5}" rx="11" fill="${fond}" stroke="${on ? 'var(--acc)' : cat ? 'var(--mid)' : src ? 'var(--line)' : 'var(--ink)'}" stroke-width="${on ? 3 : 1.5}"/>
+        <text x="${x + 10}" y="${y + 20}" class="nm" style="fill:${enc}">${esc(coupe(n.nom, L, '500 13px Inter'))}</text><text x="${x + 10}" y="${y + 37}" class="vl" style="fill:${enc}">${txt}</text></g>`; }).join('');
+  const tip = $('#ftip'); tip.style.display = 'none';
+  svg.querySelectorAll('.ed').forEach(g => { g.onpointermove = ev => { const e = E[g.dataset.e], r = svg.getBoundingClientRect();
       tip.innerHTML = `<b>${esc(f.N.find(x => x.id === e.a)?.nom)} → ${esc(f.N.find(x => x.id === e.b)?.nom)}</b><br>${dh(e.m)} DH · ${e.n} opération${e.n > 1 ? 's' : ''}<br><span class="mu">${{ entree: 'Entrée d’argent', remise: 'Remise : pas une dépense', depense: 'Dépense' }[e.kind]}</span>`;
-      tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX - r.left + 14, W - tip.offsetWidth - 4) + 'px'; tip.style.top = (ev.clientY - r.top + 14) + 'px'; };
+      tip.style.display = 'block'; tip.style.left = Math.max(0, Math.min(ev.clientX - r.left + 14, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = (ev.clientY - r.top + 14) + 'px'; };
     g.onpointerleave = () => tip.style.display = 'none'; });
   svg.querySelectorAll('.nd').forEach(g => g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 }
 const fluxObs = new ResizeObserver(dessinerFlux);
-document.addEventListener('click', e => {
-  const nd = e.target.closest('[data-node]'); if (nd) { fluxSel = nd.dataset.node === fluxSel ? null : nd.dataset.node || null; $('#panel').innerHTML = panneau(fluxData()); dessinerFlux(); return; }
-  const fm = e.target.closest('[data-fm]'); if (fm) { fluxMois = fm.dataset.fm; fluxSel = null; render(); }
+document.addEventListener('click', e => { const lien = e.target.closest('#dlg a[href^="#"]'); if (lien) $('#dlg').close(); // un lien vers une autre page ferme la fenêtre
+  const nd = e.target.closest('[data-node]'); if (!nd) return; const y0 = nd.dataset.node; fluxSel = y0 === fluxSel ? null : y0 || null; const f = fluxData(), p = $('#panel');
+  p.innerHTML = panneau(f); $('.fluxl').innerHTML = fluxListe(f); dessinerFlux(); if (fluxSel) { const r = p.getBoundingClientRect(); if (r.top > innerHeight - 160 || r.top < 0) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else if (!y0) $('.leg')?.scrollIntoView({ block: 'nearest' });
 });
+document.addEventListener('change', e => { if (e.target.matches('[data-fms]')) { fluxMois = e.target.value; fluxSel = null; render(); } });
 
 // ---------- Espèces : personnes, lignes de caisse et salaires en espèces (enregistrés) ----------
 let db = null, dbEtat = 'attente';
-const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [] };
+const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [] };
 const recu = Object.fromEntries(Object.keys(ENR).map(k => [k, 0]));
 // id de chantier : celui du document enregistré (les anciens chantiers d’exemple avaient un numéro)
 const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
@@ -613,7 +652,7 @@ const memeCh = (a, b) => a != null && b != null && String(a) === String(b);
 function syncChantiers() {
   const propres = ENR.chantiers.filter(k => k.base == null && !k.supprime).sort((a, b) => String(a.cree || '').localeCompare(String(b.cree || '')) || String(a.nom).localeCompare(String(b.nom)));
   chs.length = 0;
-  for (const k of propres) chs.push({ id: k.id, dep: 0, cats: [], enc: 0, nom: String(k.nom || 'Chantier').slice(0, 120), marche: String(k.marche || ''), client: String(k.client || ''), montant: Number(k.montant) || 0, ht: Number(k.ht) || 0, num: String(k.num || ''), debut: dateCh(k.debut), fin: dateCh(k.fin), ff: 0 });
+  for (const k of propres) chs.push({ id: k.id, dep: 0, cats: [], enc: 0, nom: String(k.nom || 'Chantier').slice(0, 120), marche: String(k.marche || ''), client: String(k.client || ''), montant: Number(k.montant) || 0, ht: Number(k.ht) || 0, num: String(k.num || ''), debut: dateCh(k.debut), fin: dateCh(k.fin), clos: !!k.clos, ff: 0 });
 }
 // ce qui est vraiment dépensé (banque et espèces), une ligne par imputation
 let CHG = [];
@@ -629,7 +668,7 @@ function repartirFixes() {
     if (!t) FF.reste += g.m; else for (const c of O) c.ff += g.m * c.montant / t; }
 }
 function appliquer() {
-  syncChantiers(); calcBanque(); calculer();
+  syncChantiers(); calcBanque(); calcDecomptes(); calculer();
   C.length = 0; D.mv = []; CHG = [...BQ.charges];
   for (const c of ENR.comptes) C.push({ id: 'b' + c.id, nom: c.nom, type: 'banque', det: c.banque || '', solde: BQ.parC[c.id]?.solde || 0 });
   for (const p of [...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom))) C.push({ id: pid(p.id), nom: 'Caisse ' + p.nom, type: 'caisse', det: p.role || '', solde: ES.parP[p.id].solde, perso: p.id });
@@ -645,12 +684,12 @@ function appliquer() {
   if (D.mv.some(m => m.cd === 'fin')) C.push({ id: 'fin', nom: 'Capital remboursé', type: 'dette', det: 'emprunts : pas une dépense', solde: 0 });
   // espèces
   for (const l of ES.lignes) { if (l.ign) continue; const c = pid(l.p);
-    if (l.t === 'depense') { D.mv.push({ id: 'e_' + l.key, d: l.d, t: 'depense', m: l.m, c, lib: l.lib, cat: l.cat || null }); CHG.push({ d: l.d, m: l.m, cat: l.cat || null, aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'especes', p: l.p }); }
+    if (l.t === 'depense') { D.mv.push({ id: 'e_' + l.key, d: l.d, t: 'depense', m: l.m, c, lib: l.lib, cat: l.cat || null }); CHG.push({ d: l.d, m: l.m, cat: l.cat || null, aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'especes', p: l.p, l }); }
     else if (l.t === 'transfert' && l.vers && pers(l.vers) && l.vers !== l.p) D.mv.push({ id: 'e_' + l.key, d: l.d, t: 'transfert', m: l.m, c, cd: pid(l.vers), lib: l.lib });
     else if (l.t === 'entree' && !l.match) D.mv.push({ id: 'e_' + l.key, d: l.d, t: 'recette', m: l.m, c, lib: l.lib }); }
   for (const x of ES.paies.filter(x => x.compte)) {
     D.mv.push({ id: 'pa_' + x.id, d: x.date, t: 'depense', m: x.total, c: pid(x.p), lib: `Salaires en espèces · ${MOIS_LONG(x.mois)} · ${x.lignes.length} ouvriers`, cat: 'Salaires' });
-    for (const l of x.lignes) CHG.push({ d: x.date, m: l.m, cat: 'Salaires', aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'especes', p: x.p }); }
+    for (const l of x.lignes) CHG.push({ d: x.date, m: l.m, cat: 'Salaires', aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'especes', p: x.p, x, nom: l.nom }); }
   D.mv.sort((p, q) => q.d.localeCompare(p.d)); banques = C.filter(c => c.type === 'banque'); caisses = C.filter(c => c.type === 'caisse');
   // chantiers : dépenses par catégorie, encaissements
   for (const g of CHG) { if (g.ch == null) continue; const h = chs.find(x => memeCh(x.id, g.ch)); if (!h) continue; h.dep += g.m;
@@ -696,7 +735,7 @@ function calcResume() {
   for (const o of Object.values(M)) { for (const k of ['t', 'sal', 'bq', 'esp']) o[k] = R2(o[k]); o.cat = rr(o.cat); o.ch = rr(o.ch); o.p = rr(o.p); }
   const mois = Object.keys(M).sort().slice(-24), garde = Object.fromEntries(mois.map(k => [k, M[k]]));
   return { v: 2, mois: garde,
-    personnes: [...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => { const s = ES.parP[p.id]; return { nom: p.nom, role: p.role || '', enMain: R2(s.solde) }; }),
+    personnes: [...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => { const s = ES.parP[p.id]; return { nom: p.nom, role: p.role || '', enMain: R2(s.solde), ...(p.parti ? { parti: true } : {}) }; }),
     banques: ENR.comptes.map(c => ({ nom: c.nom, solde: R2(BQ.parC[c.id]?.solde || 0), au: BQ.parC[c.id]?.au || '' })),
     chantiers: chs.map(c => ({ nom: c.nom, ht: c.ht || 0, num: c.num || '' })), aVerifier: ES.aVerifier + BQ.aClasser, maj: '' };
 }
@@ -706,7 +745,7 @@ function calcCaisse(id) {
   const recus = [...ES.lignes.filter(l => l.t === 'transfert' && l.vers === id && !l.ign && !l.match).map(l => ({ cle: l.key, d: l.d, m: l.m, de: l.p, deNom: nomP(l.p), lib: l.lib || '' })),
     ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ cle: 'b:' + r.key, ...(r.ex ? { ex: 'b:o:' + r.ex } : {}), d: r.d, m: r.deb || r.cre, de: null, deNom: 'Banque · ' + nomCpt(r.c), lib: r.lib || '' }))].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
   return { nom: nomP(id), depart: pers(id)?.depart || 0, paies: Math.round(ES.paies.filter(x => x.p === id && x.compte).reduce((t, x) => t + x.total, 0) * 100) / 100,
-    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom })).sort((a, b) => a.nom.localeCompare(b.nom)), recus };
+    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom, ...(c.clos ? { fini: true } : {}) })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom, ...(x.parti ? { parti: true } : {}) })).sort((a, b) => a.nom.localeCompare(b.nom)), recus };
 }
 async function ecrireCaisses() {
   if (!window.HEBERGE) return;
@@ -771,82 +810,104 @@ function fusionLigne(x, v, v0) {
   if (o.t !== 'entree') delete o.cle;
   return o; }
 const etatEnr = () => ({ attente: 'Chargement des données enregistrées…', lent: 'Les données enregistrées ne répondent pas encore : ce qui s’affiche peut être incomplet.', absent: 'Les données ne sont pas disponibles : vérifiez la connexion internet puis rechargez la page.', erreur: 'Les données enregistrées n’ont pas pu être lues.' }[dbEtat] || '');
-const optImput = sel => `<option value="">Chantier ou frais fixes…</option><option value="fixe" ${sel === 'fixe' ? 'selected' : ''}>Frais fixes</option>${chs.map(c => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}`;
+// listes de choix : un chantier terminé ou une personne partie n'y est plus, sauf si la ligne l'utilise déjà
+const optC = (c, sel) => `<option value="${esc(c.id)}" ${sel != null && sel !== '' && String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`;
+const optImput = (sel, finis) => { const F = finis ? chs.filter(c => c.clos && String(sel) !== String(c.id)) : [];
+  return `<option value="">Chantier ou frais fixes…</option><option value="fixe" ${sel === 'fixe' ? 'selected' : ''}>Frais fixes</option>${chs.filter(c => !c.clos || String(sel) === String(c.id)).map(c => optC(c, sel)).join('')}${F.length ? `<optgroup label="Terminés">${F.map(c => optC(c, sel)).join('')}</optgroup>` : ''}`; };
+const optCh = sel => { const F = chs.filter(c => c.clos); return chs.filter(c => !c.clos).map(c => optC(c, sel)).join('') + (F.length ? `<optgroup label="Terminés">${F.map(c => optC(c, sel)).join('')}</optgroup>` : ''); };
 const optCat = sel => `<option value="">Catégorie…</option>${D.categories.filter(c => c !== 'Écart de caisse' || sel === c).map(c => `<option ${sel === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
-const optPers = (sel, sauf, vide = 'Choisir…') => `<option value="">${vide}</option>${[...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom)).filter(p => p.id !== sauf).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
+const optPers = (sel, sauf, vide = 'Choisir…') => `<option value="">${vide}</option>${[...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom)).filter(p => p.id !== sauf && (!p.parti || p.id === sel)).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
 const lireImput = v => v === 'fixe' ? { aff: 'fixe', ch: null } : v ? { aff: 'chantier', ch: idCh(v) } : { aff: null, ch: null };
 
 // ---------- vues ----------
 const ongletsEsp = () => ''; // les onglets Personnes / Salaires sont dessinés par render()
 V.especes = (r = []) => r[0] === 'salaires' ? vueSalaires() : r[0] === 'p' ? vuePersonne(r[1]) : vuePersonnes();
+// une liste de lignes d'espèces, rangée par mois : seul le dernier mois est ouvert, on ouvre les autres en touchant leur titre
+let esF = { p: null, q: '', m: '' }, esG = { q: '', m: '', tousMois: false }, filtreP = ''; const pli = new Map(), plus = new Set();
+const typeEsp = l => l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? `Remis à ${l.vers ? `<a href="#especes/p/${esc(l.vers)}">${esc(nomP(l.vers))}</a>` : '<span class="acc">?</span>'}` : `Reçu${l.de ? ` de <a href="#especes/p/${esc(l.de)}">${esc(nomP(l.de))}</a>` : ''}`;
+const cherche = (l, q) => { const t = sansAcc([l.lib, l.cat, l.t === 'depense' ? imputation(l) : '', l.t === 'transfert' ? 'remis a ' + nomP(l.vers) : l.t === 'entree' ? 'recu ' + (l.de ? nomP(l.de) : '') : '', nomP(l.p), l.m, dh(l.m), fd(l.d)].join(' ')) + ' ' + String(l.m); return sansAcc(q).split(' ').every(w => t.includes(w)); };
+const chercheP = (x, q) => { const t = sansAcc(['salaires en especes', MOIS_LONG(x.mois), x.fichier, nomP(x.p), dh(x.total), fd(x.date), ...x.lignes.flatMap(l => [l.nom, imputation(l)])].join(' ')); return sansAcc(q).split(' ').every(w => t.includes(w)); };
+function trEsp({ l, x }, qui) {
+  if (x) return `<tr><td>${fd(x.date)}</td><td>Salaires en espèces · ${esc(MOIS_LONG(x.mois))}<div class="mu src">${qui ? `<a href="#especes/p/${esc(x.p)}">${esc(nomP(x.p))}</a> · ` : ''}${x.fichier ? esc(x.fichier) : 'paie saisie'} · ${x.lignes.length} ouvrier${x.lignes.length > 1 ? 's' : ''}</div></td><td>Dépense</td><td>${catLib('Salaires')}<div class="mu" style="font-size:12px">${esc([...new Set(x.lignes.map(imputation).filter(Boolean))].join(', '))}</div></td><td class="n"><span class="neg">−${dh(x.total, 1)}</span></td><td class="n actl"><button class="btn s" data-popen="${esc(x.id)}">Détail</button></td></tr>`;
+  const F = l.flags.length && !l.ign;
+  return `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu src">${qui ? `<a href="#especes/p/${esc(l.p)}">${esc(nomP(l.p))}</a> · ` : ''}<span class="src2">${esc(l.src)}</span>${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign && l.ecart == null ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
+      <td>${typeEsp(l)}</td><td>${l.t === 'depense' ? `${l.cat ? catLib(l.cat) : `<span class="acc cl">${catIco('?')}catégorie ?</span>`}<div class="mu" style="font-size:12px">${l.aff ? esc(imputation(l)) : '<span class="acc">chantier ou frais fixes ?</span>'}</div>` : '<span class="mu">—</span>'}</td>
+      <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span style="color:var(--acc)">−${dh(l.m, 1)}</span>` : `<span class="neg">−${dh(l.m, 1)}</span>`}</td>
+      <td class="n actl">${btnPj(l, 'e:' + l.key)} <button class="btn s ${F ? 'p' : ''}" data-edit="${esc(l.key)}">${F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }
+function tableEsp(rows, { ctx, qui, ouvert, vide }) {
+  const M = [...new Set(rows.map(r => r.d.slice(0, 7)))].sort().reverse(), LIM = innerWidth <= 600 ? 30 : 100;
+  return `<div class="scroll"><table class="stack hist"><thead><tr><th>Date</th><th>Libellé</th><th>Type</th><th>Catégorie · imputation</th><th class="n">Montant</th><th></th></tr></thead><tbody>
+  ${M.map((m, i) => { const R = rows.filter(r => r.d.startsWith(m)), k = ctx + m, ouv = pli.get(k) ?? (ouvert || i === 0), A = R.filter(r => r.x || !r.l.ign), s = t => A.reduce((a, r) => a + (r.x ? t === 'depense' ? r.x.total : 0 : r.l.t === t ? r.l.m : 0), 0), n = plus.has(k) ? R.length : LIM;
+    const tt = [['dépensé', s('depense')], ['remis', s('transfert')], ['reçu', s('entree')]].filter((y, j) => y[1] || !j).map(([a, v]) => `${a} ${dh(v)}`).join(' · ');
+    return `<tr class="mh pli"><td colspan="6" data-l=""><button type="button" data-pli="${esc(k)}" data-o="${ouv ? 1 : ''}" aria-expanded="${!!ouv}"><i class="${ouv ? 'o' : ''}"></i><b>${esc(MOIS_LONG(m))}</b><span>${R.length} ligne${R.length > 1 ? 's' : ''} · ${tt} DH</span></button></td></tr>`
+      + (ouv ? R.slice(0, n).map(r => trEsp(r, qui)).join('') + (R.length > n ? `<tr class="suite"><td colspan="6" data-l=""><button class="btn s" data-plusl="${esc(k)}">Afficher les ${R.length - n} autres lignes</button></td></tr>` : '') : ''); }).join('') || `<tr><td colspan="6" class="mu" data-l="">${vide}</td></tr>`}</tbody></table></div>`; }
+const optMois = (M, sel) => `<option value="">Tous les mois</option>${M.map(m => `<option value="${m}" ${m === sel ? 'selected' : ''}>${esc(MOIS_LONG(m))}</option>`).join('')}`;
+const lignesEsp = f => [...ES.lignes.filter(l => !f || l.p === f).map(l => ({ l, d: l.d })), ...ES.paies.filter(x => x.compte && (!f || x.p === f)).map(x => ({ x, d: x.date }))].sort((a, b) => b.d.localeCompare(a.d));
+// totaux d'une personne (ou de tous) sur un mois ; sans mois : depuis le début
+function totEsp(p, m) { const o = { recu: 0, remis: 0, dep: 0, sal: 0, ext: 0, n: 0 };
+  for (const l of ES.lignes) { if (l.ign || (p && l.p !== p) || (m && !l.d.startsWith(m))) continue; o.n++; if (l.t === 'depense') { o.dep += l.m; if (RE_SAL.test(l.cat || '')) o.sal += l.m; } else if (l.t === 'transfert') o.remis += l.m; else { o.recu += l.m; if (!l.match || l.banque) o.ext += l.m; } }
+  for (const x of ES.paies) if (x.compte && (!p || x.p === p) && (!m || x.date.startsWith(m))) { o.dep += x.total; o.sal += x.total; o.n++; } return o; }
 function vuePersonnes() {
-  const P = [...ENR.personnes].sort((a, b) => (ES.parP[b.id].depense + ES.parP[b.id].paies) - (ES.parP[a.id].depense + ES.parP[a.id].paies) || a.nom.localeCompare(b.nom));
-  const enMain = P.reduce((s, p) => s + ES.parP[p.id].solde, 0), paies = ES.paies.filter(x => x.compte).reduce((s, x) => s + x.total, 0) + ES.lignes.filter(l => !l.ign && l.t === 'depense' && RE_SAL.test(l.cat || '')).reduce((s, l) => s + l.m, 0);
-  return `<div class="top"><div><h1>Espèces</h1><div class="sub">Qui a l’argent liquide, et à quoi il a servi</div></div><button class="btn p" data-newp>Ajouter une personne</button></div>
+  const m = esG.m, tm = Object.fromEntries(ENR.personnes.map(p => [p.id, totEsp(p.id, m)])), tri = p => tm[p.id].dep, tousP = [...ENR.personnes].sort((a, b) => tri(b) - tri(a) || a.nom.localeCompare(b.nom)), P = tousP.filter(p => !p.parti), X = tousP.filter(p => p.parti);
+  const enMain = tousP.reduce((s, p) => s + ES.parP[p.id].solde, 0), avec = P.length + X.filter(p => Math.abs(ES.parP[p.id].solde) > .5).length, tot = totEsp('', m), R = lignesEsp(), mois_ = [...new Set(R.map(r => r.d.slice(0, 7)))].sort().reverse();
+  const carte = p => { const s = ES.parP[p.id], t = tm[p.id]; return `<a class="pcard" href="#especes/p/${esc(p.id)}">
+    <div class="pc-h"><span class="av">${esc(p.nom.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</span><div><b>${esc(p.nom)}</b><small>${esc(p.role || 'Caisse en espèces')}</small></div>${p.parti ? '<span class="tag">parti</span>' : ''}${s.flags ? `<span class="flag">${s.flags} à vérifier</span>` : ''}</div>
+    <span class="pc-l">En main</span><strong class="${s.solde < 0 ? 'neg' : ''}">${sg(s.solde)} DH</strong>
+    <div class="pc-k">${m ? `<span class="pc-m">${esc(MOIS_LONG(m))}</span>` : ''}<span>Reçu <b>${dh(t.recu)}</b></span><span>Remis <b>${dh(t.remis)}</b></span><span>Dépensé <b>${dh(t.dep)}</b></span></div></a>`; };
+  const Rq = esG.q.trim() ? R.filter(r => (!m || r.d.startsWith(m)) && (r.l ? cherche(r.l, esG.q) : chercheP(r.x, esG.q))) : null, vus = esG.tousMois ? mois_ : mois_.slice(0, 6);
+  return `<div class="top"><div><h1>Espèces</h1><div class="sub">Qui a l’argent liquide, et à quoi il a servi</div></div><div class="acts-top">${R.length ? '<button class="btn" data-xls="">Exporter en Excel</button>' : ''}<button class="btn p" data-newp>Ajouter une personne</button></div></div>
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}${ongletsEsp('p')}
   <div class="figs">
-    <div class="fig"><span>Argent en main</span><strong>${sg(enMain)} DH</strong><small>chez ${P.length} personne${P.length > 1 ? 's' : ''}</small></div>
-    <div class="fig"><span>Dépensé en espèces</span><strong>${dh(ES.total)} DH</strong><small>dont ${dh(paies)} DH de salaires</small></div>
+    <div class="fig"><span>Argent en main</span><strong>${sg(enMain)} DH</strong><small>chez ${avec} personne${avec > 1 ? 's' : ''}${m ? ', aujourd’hui' : ''}</small></div>
+    <div class="fig"><span>Dépensé en espèces${m ? ' · ' + esc(MOIS_LONG(m)) : ''}</span><strong>${dh(tot.dep)} DH</strong><small>dont ${dh(tot.sal)} DH de salaires</small></div>
     <div class="fig"><span>À vérifier</span><strong class="${ES.aVerifier ? 'acc' : ''}">${ES.aVerifier}</strong><small>${ES.nonConf ? `dont ${ES.nonConf} remise${ES.nonConf > 1 ? 's' : ''} non confirmée${ES.nonConf > 1 ? 's' : ''}` : 'lignes incomplètes ou douteuses'}</small></div>
   </div>
-  ${P.length ? `<div class="pcards">${P.map(p => { const s = ES.parP[p.id]; return `<a class="pcard" href="#especes/p/${esc(p.id)}">
-    <div class="pc-h"><span class="av">${esc(p.nom.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</span><div><b>${esc(p.nom)}</b><small>${esc(p.role || 'Caisse en espèces')}</small></div>${s.flags ? `<span class="flag">${s.flags} à vérifier</span>` : ''}</div>
-    <span class="pc-l">En main</span><strong class="${s.solde < 0 ? 'neg' : ''}">${sg(s.solde)} DH</strong>
-    <div class="pc-k"><span>Reçu <b>${dh(s.recu)}</b></span><span>Remis <b>${dh(s.remis)}</b></span><span>Dépensé <b>${dh(s.depense + s.paies)}</b></span></div></a>`; }).join('')}
-    <button class="pcard add" data-newp><span>+</span>Ajouter une personne</button></div>`
+  ${R.length ? `<div class="tools"><input id="q-esg" type="search" placeholder="Rechercher dans toutes les feuilles : libellé, chantier, montant…" value="${esc(esG.q)}"><select class="in haut" data-esg aria-label="Mois">${optMois(mois_, m)}</select></div>` : ''}
+  ${Rq ? `<p class="mu" style="margin:-4px 0 12px">${Rq.length} ligne${Rq.length > 1 ? 's' : ''} trouvée${Rq.length > 1 ? 's' : ''} · dépensé ${dh(Rq.reduce((s, r) => s + (r.x ? r.x.total : r.l.t === 'depense' && !r.l.ign ? r.l.m : 0), 0))} DH</p>${tableEsp(Rq, { ctx: 'g:', qui: 1, ouvert: 1, vide: 'Aucune ligne ne correspond.' })}`
+    : `${tousP.length ? `<div class="pcards">${P.map(carte).join('')}
+    <button class="pcard add" data-newp><span>+</span>Ajouter une personne</button></div>${X.length ? `<details class="aide finis" data-det="partis"${detOuv.has('partis') ? ' open' : ''}><summary>Personnes parties (${X.length})</summary><div class="pcards" style="margin-top:14px">${X.map(carte).join('')}</div></details>` : ''}`
     : `<div class="vide"><h2>Personne pour l’instant</h2><p class="mu">Ajoutez les personnes à qui vous remettez des espèces. Chacune aura sa page avec tout son historique.</p><button class="btn p" data-newp>Ajouter une personne</button></div>`}
+  ${mois_.length ? `<section class="sec"><h2>Totaux par mois</h2><div class="scroll"><table class="stack tmois"><thead><tr><th>Mois</th><th class="n">Dépensé</th><th class="n">dont salaires</th><th class="n">Reçu de la banque et d’ailleurs</th><th class="n">Remis entre personnes</th></tr></thead><tbody>${vus.map(k => { const t = totEsp('', k); return `<tr class="${k === m ? 'sel' : ''}"><td><button class="lienb" data-esm="${k === m ? '' : k}">${esc(MOIS_LONG(k))}</button></td><td class="n"><b style="font-weight:600">${dh(t.dep)}</b></td><td class="n">${dh(t.sal)}</td><td class="n">${dh(t.ext)}</td><td class="n">${dh(t.remis)}</td></tr>`; }).join('')}</tbody></table></div>${mois_.length > vus.length ? `<p><button class="btn s" data-tousmois>Voir les ${mois_.length - vus.length} mois précédents</button></p>` : ''}</section>` : ''}`}
   <details class="aide"><summary>Quel fichier demander à chacun ?</summary><p>Excel ou CSV de préférence ; un PDF, une photo ou un scan de sa feuille marchent aussi (lus par Claude). Une ligne par opération, avec ces colonnes : <b>Date · Libellé · Catégorie · Chantier · Montant</b>. Pour une remise à quelqu’un, mettez « Transfert » en catégorie et son nom dans le libellé (« Remis à Karim Alaoui »). Pour l’argent reçu, écrivez « Reçu de … ». Chaque dépense doit avoir une catégorie et un chantier, ou « Frais fixes ».</p></details>`;
 }
-let filtreP = '';
 function vuePersonne(id) {
   const p = pers(id);
   if (!p) return `<a href="#especes" class="btn s">← Espèces</a><p class="mu" style="margin-top:24px">${dbEtat === 'ok' ? 'Cette personne n’existe plus.' : esc(etatEnr() || 'Chargement…')}</p>`;
-  const s = ES.parP[id], mes = ES.lignes.filter(l => l.p === id), recus = [...ES.lignes.filter(l => l.t === 'transfert' && l.vers === id && !l.ign && !l.match), ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ d: r.d, m: r.deb || r.cre, banque: r.c }))];
-  const paiesP = ES.paies.filter(x => x.p === id && x.compte);
-  const rows = [...mes.map(l => ({ l, d: l.d })), ...paiesP.map(x => ({ x, d: x.date }))]
-    .filter(({ l, x }) => !filtreP || (l ? (filtreP === 'v' ? l.flags.length && !l.ign : filtreP === l.t) : filtreP === 'depense'))
-    .sort((a, b) => b.d.localeCompare(a.d));
-  const chip = (k, t) => `<button class="chip ${filtreP === k ? 'on' : ''}" data-fp="${k}">${t}</button>`;
-  const nv = mes.filter(l => l.flags.length && !l.ign).length;
-  const type = l => l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? `Remis à ${l.vers ? `<a href="#especes/p/${esc(l.vers)}">${esc(nomP(l.vers))}</a>` : '<span class="acc">?</span>'}` : `Reçu${l.de ? ` de <a href="#especes/p/${esc(l.de)}">${esc(nomP(l.de))}</a>` : ''}`;
+  if (esF.p !== id) { if (esF.p) filtreP = ''; esF = { p: id, q: '', m: '' }; pli.clear(); plus.clear(); }
+  const s = ES.parP[id], T = lignesEsp(id), mois_ = [...new Set(T.map(r => r.d.slice(0, 7)))].sort().reverse(); if (esF.m && !mois_.includes(esF.m)) esF.m = '';
+  const m = esF.m, t = totEsp(id, m), q = esF.q.trim(), recus = [...ES.lignes.filter(l => l.t === 'transfert' && l.vers === id && !l.ign && !l.match), ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ d: r.d, m: r.deb || r.cre, banque: r.c }))];
+  const rows = T.filter(({ l, x, d }) => (!m || d.startsWith(m)) && (!filtreP || (l ? (filtreP === 'v' ? l.flags.length && !l.ign : filtreP === l.t) : filtreP === 'depense')) && (!q || (l ? cherche(l, q) : chercheP(x, q))));
+  const chip = (k, t) => `<button class="chip ${filtreP === k ? 'on' : ''}" data-fp="${k}">${t}</button>`, nv = T.filter(r => r.l && r.l.flags.length && !r.l.ign && (!m || r.d.startsWith(m))).length, de = m ? ' · ' + esc(MOIS_LONG(m)) : '';
   const fichiers = ENR.imports.filter(f => f.compte === 'p:' + id && f.fichier).sort((a, b) => String(b.le).localeCompare(String(a.le)));
   return `<a href="#especes" class="btn s">← Espèces</a>
-  <div class="top" style="margin-top:18px"><div><h1>${esc(p.nom)}</h1><div class="sub">${esc(p.role || 'Caisse en espèces')}</div></div>
-    <div class="acts-top"><button class="btn" data-imp="${esc(id)}">Importer sa feuille</button><button class="btn p" data-ligne="${esc(id)}">Ajouter une ligne</button></div></div>
+  <div class="top" style="margin-top:18px"><div><h1>${esc(p.nom)}</h1><div class="sub">${esc(p.role || 'Caisse en espèces')}${p.parti ? ' · <span class="tag">parti</span>' : ''}</div></div>
+    <div class="acts-top"><button class="btn" data-editp="${esc(id)}">Modifier</button><button class="btn" data-imp="${esc(id)}">Importer sa feuille</button><button class="btn p" data-ligne="${esc(id)}">Ajouter une ligne</button></div></div>
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
   <div class="figs">
-    <div class="fig"><span>En main</span><strong>${sg(s.solde, 1)} DH</strong><small>${s.depart ? `dont ${dh(s.depart)} DH au départ` : 'selon ses propres lignes'}</small></div>
-    <div class="fig"><span>Reçu</span><strong>${dh(s.recu)} DH</strong><small>entrées notées dans sa feuille</small></div>
-    <div class="fig"><span>Remis à d’autres</span><strong style="color:var(--acc)">${dh(s.remis)} DH</strong><small>pas une dépense</small></div>
-    <div class="fig"><span>Dépensé</span><strong>${dh(s.depense + s.paies)} DH</strong><small>${s.paies ? `dont ${dh(s.paies)} DH de salaires` : 'compté dans les dépenses d’ERRATEL'}</small></div>
+    <div class="fig"><span>En main${m ? ' aujourd’hui' : ''}</span><strong>${sg(s.solde, 1)} DH</strong><small>${s.depart ? `dont ${dh(s.depart)} DH au départ` : 'selon ses propres lignes'}</small></div>
+    <div class="fig"><span>Reçu${de}</span><strong>${dh(t.recu)} DH</strong><small>entrées notées dans sa feuille</small></div>
+    <div class="fig"><span>Remis à d’autres${de}</span><strong style="color:var(--acc)">${dh(t.remis)} DH</strong><small>pas une dépense</small></div>
+    <div class="fig"><span>Dépensé${de}</span><strong>${dh(t.dep)} DH</strong><small>${t.sal ? `dont ${dh(t.sal)} DH de salaires` : 'compté dans les dépenses d’ERRATEL'}</small></div>
   </div>
   ${recus.length ? `<div class="warn"><b>${recus.length} remise${recus.length > 1 ? 's' : ''} faite${recus.length > 1 ? 's' : ''} à ${esc(p.nom)} n’apparai${recus.length > 1 ? 'ssent' : 't'} pas dans sa feuille</b>${recus.slice(0, 6).map(l => `<div>${fd(l.d)} · ${dh(l.m)} DH remis ${l.banque ? 'depuis le compte ' + esc(nomCpt(l.banque)) : 'par ' + esc(nomP(l.p))}</div>`).join('')}</div>` : ''}
-  <div class="tools">${chip('', 'Tout')}${chip('v', `À vérifier (${nv})`)}${chip('depense', 'Dépenses')}${chip('transfert', 'Remises')}${chip('entree', 'Entrées')}</div>
-  <div class="scroll"><table class="stack hist"><thead><tr><th>Date</th><th>Libellé</th><th>Type</th><th>Catégorie · imputation</th><th class="n">Montant</th><th></th></tr></thead><tbody>
-  ${rows.map(({ l, x }) => x ? `<tr><td>${fd(x.date)}</td><td>Salaires en espèces · ${esc(MOIS_LONG(x.mois))}<div class="mu" style="font-size:12px">${x.fichier ? esc(x.fichier) : 'paie saisie'} · ${x.lignes.length} ouvrier${x.lignes.length > 1 ? 's' : ''}</div></td><td>Dépense</td><td>${catLib('Salaires')}<div class="mu" style="font-size:12px">${esc([...new Set(x.lignes.map(imputation).filter(Boolean))].join(', '))}</div></td><td class="n"><span class="neg">−${dh(x.total, 1)}</span></td><td class="n"><button class="btn s" data-popen="${esc(x.id)}">Détail</button></td></tr>`
-    : `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu" style="font-size:12px">${esc(l.src)}${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign && l.ecart == null ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
-      <td>${type(l)}</td><td>${l.t === 'depense' ? `${l.cat ? catLib(l.cat) : `<span class="acc cl">${catIco('?')}catégorie ?</span>`}<div class="mu" style="font-size:12px">${l.aff ? esc(imputation(l)) : '<span class="acc">chantier ou frais fixes ?</span>'}</div>` : '<span class="mu">—</span>'}</td>
-      <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span style="color:var(--acc)">−${dh(l.m, 1)}</span>` : `<span class="neg">−${dh(l.m, 1)}</span>`}</td>
-      <td class="n">${l.bon ? `<button class="btn s" data-bon="${esc(l.p + '-' + l.id)}" title="Photo du bon envoyée par ${esc(nomP(l.p))}">📎 Bon</button> ` : ''}<button class="btn s ${l.flags.length && !l.ign ? 'p' : ''}" data-edit="${esc(l.key)}">${l.flags.length && !l.ign ? 'Compléter' : 'Modifier'}</button></td></tr>`).join('') || `<tr><td colspan="6" class="mu">${filtreP ? 'Aucune ligne pour ce filtre.' : 'Aucune ligne. Importez son fichier Excel ou ajoutez une ligne.'}</td></tr>`}</tbody></table></div>
+  ${T.length ? `<div class="tools"><input id="q-esp" type="search" placeholder="Rechercher un libellé, un chantier, un montant…" value="${esc(esF.q)}"><select class="in haut" data-esmp aria-label="Mois">${optMois(mois_, m)}</select>
+    <div class="seg mini">${chip('', 'Tout')}${chip('v', `À vérifier${nv ? ` <b>${nv}</b>` : ''}`)}${chip('depense', 'Dépenses')}${chip('transfert', 'Remises')}${chip('entree', 'Entrées')}</div></div>` : ''}
+  ${tableEsp(rows, { ctx: 'p:', ouvert: !!(q || filtreP || m), vide: q || filtreP || m ? 'Aucune ligne pour cette recherche.' : 'Aucune ligne. Importez son fichier Excel ou ajoutez une ligne.' })}
+  ${T.length ? `<p><button class="btn s" data-xls="${esc(id)}">Exporter ses lignes en Excel</button></p>` : ''}
   ${fichiers.length ? `<section class="sec" style="margin-top:40px"><h2>Fichiers importés</h2><div class="scroll"><table class="t"><thead><tr><th>Importé le</th><th>Fichier</th><th class="n">Lignes</th><th></th></tr></thead><tbody>
     ${fichiers.map(f => `<tr><td>${fd(String(f.le).slice(0, 10))}</td><td>${esc(f.fichier)}</td><td class="n">${(f.lignes || []).length}</td><td class="n"><button class="btn s" data-delimp="${esc(f.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div></section>` : ''}
-  ${saisiesP(id)}
-  <p style="margin-top:28px"><button class="btn s lien" data-delp="${esc(id)}">Retirer ${esc(p.nom)}</button></p>`;
+  ${saisiesP(id)}`;
 }
+const detOuv = new Set(); // sections repliables laissées ouvertes quand la page se redessine
+document.addEventListener('toggle', e => { const k = e.target.dataset?.det; if (k) e.target.open ? detOuv.add(k) : detOuv.delete(k); }, true);
+document.addEventListener('input', e => { if (e.target.id === 'q-esp') { esF.q = e.target.value; pli.clear(); render(); } else if (e.target.id === 'q-esg') { esG.q = e.target.value; pli.clear(); render(); } });
+document.addEventListener('change', e => { if (e.target.matches('[data-esmp]')) { esF.m = e.target.value; pli.clear(); render(); } else if (e.target.matches('[data-esg]')) { esG.m = e.target.value; pli.clear(); render(); } });
+document.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (d.pli) { pli.set(d.pli, !d.o); render(); document.querySelector(`[data-pli="${CSS.escape(d.pli)}"]`)?.focus({ preventScroll: true }); }
+  else if (d.plusl) { plus.add(d.plusl); render(); }
+  else if ('esm' in d) { esG.m = d.esm; render(); scrollTo(0, 0); }
+  else if ('tousmois' in d) { esG.tousMois = true; render(); } });
 
-// photo d'un bon jointe par un chef de chantier depuis sa page de saisie
-async function voirBon(id) {
-  const dlg = $('#dlg');
-  dlg.innerHTML = `<form id="fbon" method="dialog"><h2 style="font-size:22px;margin:0">Photo du bon</h2><div id="b-v"><p class="mu">Chargement…</p></div><div class="acts"><button type="button" class="btn" id="b-x">Fermer</button></div></form>`;
-  $('#b-x').onclick = () => dlg.close(); dlg.showModal();
-  let h;
-  try { const s = await db.collection('bons').doc(id).get(), img = s.exists ? s.data().img : null;
-    h = typeof img === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)
-      ? `<a href="${img}" download="bon-${esc(id)}.jpg" title="Télécharger"><img src="${img}" alt="Photo du bon" style="display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px;border:1px solid var(--line)"></a><p class="mu" style="font-size:12px;margin-top:8px">Envoyée le ${esc(fd(String(s.data().le || '').slice(0, 10)))} · cliquez sur la photo pour la télécharger.</p>`
-      : '<p class="mu">Photo pas encore arrivée : le téléphone l’enverra dès qu’il aura du réseau.</p>';
-  } catch { h = '<p class="mu">Impossible de charger la photo. Vérifiez la connexion internet.</p>'; }
-  if (dlg.open && $('#b-v')) $('#b-v').innerHTML = h;
-}
 function saisiesP(id) {
   const S = ENR.imports.filter(f => f.compte === 'p:' + id && f.saisie).sort((a, b) => String(b.mois).localeCompare(String(a.mois)));
   if (!S.length) return '';
@@ -864,7 +925,8 @@ function devinerMois(txt) {
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 }
 const trouveOuvrier = nom => { const n = sansAcc(nom); return ENR.ouvriers.find(o => sansAcc(o.nom) === n) || ENR.ouvriers.find(o => { const w = sansAcc(o.nom).split(' ').filter(x => x.length >= 3); return w.length >= 2 && w.every(x => (' ' + n + ' ').includes(' ' + x + ' ')); }); };
-const avecOuvrier = l => { const o = trouveOuvrier(l.nom); return o ? { ...l, o: o.id, aff: l.aff || o.aff || null, ch: l.ch || o.ch || null } : l; };
+const impOuv = o => o.ch != null && chs.find(c => memeCh(c.id, o.ch))?.clos ? { aff: null, ch: null } : { aff: o.aff || null, ch: o.ch || null }; // son chantier est terminé : à choisir de nouveau
+const avecOuvrier = l => { const o = trouveOuvrier(l.nom); return o ? { ...l, o: o.id, ...(l.aff ? {} : impOuv(o)) } : l; };
 // lecteur PDF (pdf.js, sans worker séparé)
 let pdfjsP = null;
 const chargerScript = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('Le lecteur de PDF n’a pas pu être chargé.')); document.head.append(s); });
@@ -936,7 +998,7 @@ function importerListe() {
 }
 function saisirPaie() {
   const O = ENR.ouvriers.filter(o => o.actif !== false).sort((a, b) => a.nom.localeCompare(b.nom));
-  paieDialog({ mois: moisSal, payeur: '', date: '', fichier: null, lignes: O.map(o => ({ nom: o.nom, m: o.salaire || 0, aff: o.aff || null, ch: o.ch || null, o: o.id })) });
+  paieDialog({ mois: moisSal, payeur: '', date: '', fichier: null, lignes: O.map(o => ({ nom: o.nom, m: o.salaire || 0, ...impOuv(o), o: o.id })) });
 }
 // fenêtre commune : liste importée, saisie à la main, ou paie existante
 function paieDialog(st) {
@@ -1046,10 +1108,25 @@ function ajouterPersonne() {
     if (await ecrire(() => db.collection('personnes').doc(idFen()).set({ nom, role: $('#p-r').value.trim(), depart: Number($('#p-d').value) || 0, cree: new Date().toISOString() }), nom + ' ajouté')) dlg.close(); };
   dlg.showModal(); $('#p-n').focus();
 }
+function modifierPersonne(id) {
+  const p = pers(id), dlg = $('#dlg'); if (!p) return; const s = ES.parP[id].solde;
+  dlg.innerHTML = `<form id="fmp" data-garde><h2 style="font-size:22px;margin:0">Modifier ${esc(p.nom)}</h2>
+    <div class="row2"><label>Nom et prénom<input id="m-n" required maxlength="60" value="${esc(p.nom)}"></label><label>Rôle<input id="m-r" maxlength="80" value="${esc(p.role || '')}"></label></div>
+    <label>Argent en main au départ (DH)<input id="m-d" type="number" step="0.01" inputmode="decimal" value="${p.depart || 0}"></label>
+    <label class="chk"><input type="checkbox" id="m-p" ${p.parti ? 'checked' : ''}><span>Ne travaille plus chez nous<small>Son nom n’est plus proposé dans les listes. Son historique et ses totaux restent.</small></span></label>
+    <p class="warn" id="m-w" style="margin:0" ${p.parti ? '' : 'hidden'}>${Math.abs(s) > .5 ? `D’après ses lignes, il lui reste <b>${dh(s, 1)} DH</b> en main. ` : ''}${window.HEBERGE ? 'S’il se connecte à la page de saisie, retirez aussi son accès : cliquez sur votre nom, puis « Utilisateurs ».' : ''}</p>
+    <div class="acts" style="justify-content:space-between"><button type="button" class="btn lien" data-delp="${esc(id)}">Supprimer</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="m-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
+  $('#m-p').onchange = e => { $('#m-w').hidden = !e.target.checked; }; $('#m-x').onclick = () => dlg.close();
+  $('#fmp').onsubmit = async e => { e.preventDefault(); const nom = $('#m-n').value.trim(); if (!nom) return;
+    if (ENR.personnes.some(q => q.id !== id && sansAcc(q.nom) === sansAcc(nom))) { toast('Une autre personne porte déjà ce nom'); return; }
+    const w = { nom, role: $('#m-r').value.trim(), depart: Number($('#m-d').value) || 0, parti: $('#m-p').checked };
+    if (await ecrire(() => surDoc('personnes', id, () => w), 'Personne modifiée')) dlg.close(); };
+  if (!dlg.open) dlg.showModal();
+}
 async function supprimerPersonne(id) {
-  if (ENR.imports.some(f => f.compte === 'p:' + id) || ES.lignes.some(l => l.vers === id || l.de === id) || ENR.paies.some(x => x.payeur === 'p:' + id)) { toast('Ses lignes, ses remises ou ses paies existent encore : supprimez-les d’abord'); return; }
-  if (!await confirmer(`Retirer ${nomP(id)} ?`)) return;
-  if (await ecrire(() => db.collection('personnes').doc(id).delete(), 'Personne retirée')) location.hash = '#especes';
+  if (ENR.imports.some(f => f.compte === 'p:' + id) || ES.lignes.some(l => l.vers === id || l.de === id) || ENR.paies.some(x => x.payeur === 'p:' + id)) { toast('Ses lignes, ses remises ou ses paies existent encore : cochez plutôt « Ne travaille plus chez nous »', 6000); return; }
+  if (!await confirmer(`Supprimer ${nomP(id)} ?`)) return;
+  if (await ecrire(() => db.collection('personnes').doc(id).delete(), 'Personne supprimée')) { if ($('#dlg').open) $('#dlg').close(); location.hash = '#especes'; }
 }
 
 // ---------- une ligne : ajouter ou compléter ----------
@@ -1060,7 +1137,7 @@ function editerLigne(personne, key) {
     <div class="seg">${[['depense', 'Dépense'], ['transfert', 'Remise à quelqu’un'], ['entree', 'Argent reçu']].map(([k, n]) => `<button type="button" data-lt="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="row2"><label>Date<input id="l-d" type="date" value="${esc(l.d)}" required></label><label>Montant (DH)<input id="l-m" type="number" step="0.01" inputmode="decimal" value="${l.m || ''}" required></label></div>
     <label>Libellé<input id="l-l" maxlength="160" value="${esc(l.lib || '')}"></label>
-    ${t === 'depense' ? `<div class="row2"><label>Catégorie<select id="l-c" data-ico required>${optCat(l.cat)}</select></label><label>Chantier ou frais fixes<select id="l-i" required>${optImput(l.aff === 'fixe' ? 'fixe' : l.ch)}</select></label></div>` : ''}
+    ${t === 'depense' ? `<div class="row2"><label>Catégorie<select id="l-c" data-ico required>${optCat(l.cat)}</select></label><label>Chantier ou frais fixes<select id="l-i" required>${optImput(l.aff === 'fixe' ? 'fixe' : l.ch, 1)}</select></label></div>` : ''}
     ${t === 'transfert' ? `<label>Remis à<select id="l-v" required>${optPers(l.vers, l.p)}</select></label><p class="mu" style="margin:0;font-size:13px">Une remise n’est pas une dépense. Elle doit apparaître comme argent reçu dans la feuille de l’autre personne.</p>` : ''}
     ${t === 'entree' ? `<label>Reçu de<select id="l-de">${optPers(l.de, l.p, 'Autre : banque, client, gérant…')}</select></label>` : ''}
     ${key ? `<label class="chk"><input type="checkbox" id="l-ign" ${l.ign ? 'checked' : ''}><span>Ne pas compter cette ligne<small>Doublon, erreur de saisie ou paie déjà enregistrée.</small></span></label>` : ''}
@@ -1125,7 +1202,7 @@ const enDate = v => { if (typeof v === 'number' && v > 20000 && v < 80000) retur
 // retrouve une personne citée dans un texte (« Remis à Karim », « Reçu de Youssef »)
 function trouvePersonne(txt, sauf) {
   const t = ' ' + sansAcc(txt) + ' '; let best = null, score = 0;
-  for (const p of ENR.personnes) { if (p.id === sauf) continue; const n = sansAcc(p.nom);
+  for (const p of [...ENR.personnes].sort((a, b) => !!a.parti - !!b.parti)) { if (p.id === sauf) continue; const n = sansAcc(p.nom);
     const s = t.includes(' ' + n + ' ') ? 10 : n.split(' ').filter(w => w.length >= 3 && t.includes(' ' + w + ' ')).length;
     if (s > score) { score = s; best = p.id; } }
   return best;
@@ -1154,7 +1231,7 @@ function analyser(rows, personne) {
       l.cat = D.categories.find(k => sansAcc(k) === cat0) || null;
       const ch0 = sansAcc(x.ch0);
       if (/^(frais fixes?|fixe|siege|bureau|general)$/.test(ch0)) l.aff = 'fixe';
-      else if (ch0) { const ch = chs.find(k => [k.nom, k.marche, k.nom.split(' -')[0]].some(v => v && sansAcc(v) === ch0)) || chs.find(k => sansAcc(k.nom).includes(ch0)); if (ch) { l.aff = 'chantier'; l.ch = ch.id; } }
+      else if (ch0) { const CH = [...chs].sort((a, b) => a.clos - b.clos), ch = CH.find(k => [k.nom, k.marche, k.nom.split(' -')[0]].some(v => v && sansAcc(v) === ch0)) || CH.find(k => sansAcc(k.nom).includes(ch0)); if (ch) { l.aff = 'chantier'; l.ch = ch.id; } }
       if (x.fo && x.lib) l.lib = (l.lib + ` [${x.fo}]`).slice(0, 160);
       if (x.cat0 && !l.cat) l.lib = (l.lib + ` [${x.cat0}]`).slice(0, 160);
       if (x.ch0 && !l.aff) l.lib = (l.lib + ` [chantier : ${x.ch0}]`).slice(0, 160);
@@ -1200,7 +1277,7 @@ async function lireCaisseClaude(personne, nom, src) {
   if (src.images && src.images.length > max) throw new Error(`Au plus ${max} photos à la fois`);
   toast('Lecture par Claude de « ' + nom + ' »…');
   const images = src.images ? await Promise.all(src.images.map(x => reduireImage(x, lim.images.mediaTypes))) : await pdfImages(src.doc, max);
-  const P = ENR.personnes.filter(p => p.id !== personne).map(p => p.nom), CH = chs.map(c => c.nom);
+  const P = ENR.personnes.filter(p => p.id !== personne).map(p => p.nom), CH = chs.filter(c => !c.clos).map(c => c.nom);
   const r = await sample.json(`Ces images sont la feuille de caisse en espèces de ${nomP(personne)}, employé d’une entreprise de travaux routiers au Maroc (montants en dirhams). Relève chaque opération, une par ligne, sans les totaux ni les reports.
 Pour chacune donne : "date" (AAAA-MM-JJ ; si seul le jour est écrit, complète avec le mois et l’année de la feuille ; null si introuvable), "libelle" (tel qu’écrit), "sens" ("depense" pour un achat ou un paiement, "remise" pour de l’argent donné à une autre personne de l’entreprise, "entree" pour de l’argent reçu), "montant" (nombre positif), "categorie" (une de : ${D.categories.join(', ')} ; null si incertain), "chantier" (un de : ${CH.join(', ')}, ou "Frais fixes" ; null si incertain), "personne" (pour une remise ou une entrée, le nom de l’autre personne, de préférence parmi : ${P.join(', ') || 'aucune'}).
 Réponds uniquement par un JSON : {"date_feuille":"2026-12-31","lignes":[{"date":"2026-12-03","libelle":"Gasoil","sens":"depense","montant":1800,"categorie":"Carburant","chantier":"${CH[0] || 'Frais fixes'}","personne":null}]}`, { images, modelTier: 'default' });
@@ -1254,17 +1331,18 @@ function vueDirection() {
   const fus = cle => { const o = {}; for (const k of P) for (const [n, v] of Object.entries(R.mois[k][cle] || {})) o[n] = (o[n] || 0) + v; return Object.entries(o).filter(x => x[1] > 0.005).sort((a, b) => b[1] - a[1]); };
   const tot = som(o => o.t), sal = som(o => o.sal), bq = som(o => o.bq || 0), esp = som(o => o.esp ?? o.t), enMain = (R.personnes || []).reduce((s, p) => s + p.enMain, 0), lib = sel === 'tout' ? (der.length > 1 ? `${MOIS_LONG(der[0])} à ${MOIS_LONG(der.at(-1))}` : der.length ? MOIS_LONG(der[0]) : 'aucune période') : MOIS_LONG(sel);
   const mx = Math.max(1, ...der.map(k => R.mois[k].t)), barres = (L, ico) => { const m = Math.max(1, ...L.map(x => x[1])); return L.map(([n, v]) => `<div class="drow"><span>${ico ? catLib(n) : esc(n)}</span><div class="tr"><span style="width:${v / m * 100}%"></span></div><b>${dh(v)}</b><small>${tot ? Math.round(v / tot * 100) : 0} %</small></div>`).join('') || '<p class="mu">Aucune dépense sur cette période.</p>'; };
+  const depP = p => P.reduce((s, k) => s + (R.mois[k].p?.[p.nom] || 0), 0), RP = (R.personnes || []).filter(p => !p.parti || Math.abs(p.enMain) > .5 || depP(p) > .005);
   const chP = fus('ch'), htDe = n => (R.chantiers || []).find(c => c.nom === n), B = R.banques || [];
   return `${apercu}<div class="top"><div><h1>Dépenses ERRATEL</h1><div class="sub">${R.maj ? `Mis à jour le ${new Date(R.maj).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ')}` : 'Pas encore enregistré'}</div></div></div>
   <div class="mois-chips"><button class="chip ${sel === 'tout' ? 'on' : ''}" data-dmois="tout">12 derniers mois</button>${[...der].reverse().map(k => `<button class="chip ${sel === k ? 'on' : ''}" data-dmois="${k}">${esc(MOIS_LONG(k))}</button>`).join('')}</div>
   <div class="hero"><div class="hero-m"><span>Dépensé · ${esc(lib)}</span><strong>${dh(tot)} DH</strong>
     <div class="hero-s"><div><span>par virement et chèque</span><b>${dh(bq)} DH</b></div><div><span>en espèces</span><b>${dh(esp)} DH</b></div><div><span>dont salaires</span><b>${dh(sal)} DH</b></div></div></div>
     <section><h2>Dépenses par mois</h2><div class="bars">${der.map(k => `<button class="bar dbar ${k === sel ? 'on' : ''}" data-dmois="${k}"><span>${moisA(k, der)}</span><div class="tr"><span style="width:${R.mois[k].t / mx * 100}%;background:${k === sel ? 'var(--ink)' : 'var(--mid)'}"></span></div><span>${dh(R.mois[k].t / 1000)} k</span></button>`).join('') || '<p class="mu">Aucune donnée.</p>'}</div></section></div>
-  <div class="figs">${B.map(b => `<div class="fig"><span>${esc(b.nom)}</span><strong>${sg(b.solde)} DH</strong><small>${b.au ? 'solde au ' + fd(b.au) : 'solde'}</small></div>`).join('')}<div class="fig"><span>Espèces en main</span><strong>${sg(enMain)} DH</strong><small>chez ${(R.personnes || []).length} personne${(R.personnes || []).length > 1 ? 's' : ''}, aujourd’hui</small></div></div>
+  <div class="figs">${B.map(b => `<div class="fig"><span>${esc(b.nom)}</span><strong>${sg(b.solde)} DH</strong><small>${b.au ? 'solde au ' + fd(b.au) : 'solde'}</small></div>`).join('')}<div class="fig"><span>Espèces en main</span><strong>${sg(enMain)} DH</strong><small>chez ${RP.length} personne${RP.length > 1 ? 's' : ''}, aujourd’hui</small></div></div>
   <div class="grid2"><section><h2>Par chantier</h2>${barres(chP)}${chP.some(([n]) => htDe(n)?.ht) ? `<p class="mu" style="font-size:13px;margin-top:10px">Travaux réalisés HT : ${chP.filter(([n]) => htDe(n)?.ht).map(([n]) => `${esc(n.split(' -')[0])} ${dh(htDe(n).ht)} DH${htDe(n).num ? ` (décompte n° ${esc(htDe(n).num)})` : ''}`).join(' · ')}</p>` : ''}</section>
     <section><h2>Par catégorie</h2>${barres(fus('cat'), 1)}</section></div>
-  <div class="grid2"><section><h2>Espèces, par personne</h2>${(R.personnes || []).length ? `<div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th class="n">Dépensé · ${esc(sel === 'tout' ? '12 mois' : mois(sel))}</th><th class="n">En main aujourd’hui</th></tr></thead><tbody>
-    ${(R.personnes || []).map(p => { const v = P.reduce((s, k) => s + (R.mois[k].p?.[p.nom] || 0), 0); return `<tr><td>${esc(p.nom)}<div class="mu" style="font-size:13px">${esc(p.role)}</div></td><td class="n">${dh(v)}</td><td class="n">${sg(p.enMain)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mu">Aucune personne.</p>'}</section>
+  <div class="grid2"><section><h2>Espèces, par personne</h2>${RP.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th class="n">Dépensé · ${esc(sel === 'tout' ? '12 mois' : mois(sel))}</th><th class="n">En main aujourd’hui</th></tr></thead><tbody>
+    ${RP.map(p => { const v = depP(p); return `<tr><td>${esc(p.nom)}<div class="mu" style="font-size:13px">${esc(p.role)}</div></td><td class="n">${dh(v)}</td><td class="n">${sg(p.enMain)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mu">Aucune personne.</p>'}</section>
     <section><h2>À savoir</h2><p class="mu">Ces chiffres comprennent les paiements par virement et par chèque lus sur les relevés de banque, les dépenses en espèces et les salaires payés en espèces. L’argent remis en espèces à quelqu’un n’est compté qu’une fois, quand il est dépensé. Pour un emprunt, seuls les intérêts sont une dépense ; un loyer de leasing l’est en entier.</p>${R.aVerifier ? `<p class="mu">${R.aVerifier} ligne${R.aVerifier > 1 ? 's sont' : ' est'} encore en cours de vérification ou de classement par l’équipe.</p>` : ''}</section></div>`;
 }
 
@@ -1278,23 +1356,28 @@ function chantierDialog(id) {
     <label>Montant du marché TTC (DH)<input id="ch-t" type="number" step="0.01" min="0" inputmode="decimal" value="${v.montant || ''}"></label>
     <div class="row2"><label>Début (ordre de service)<input id="ch-deb" type="date" value="${esc(v.debut || '')}"></label><label>Fin (réception provisoire)<input id="ch-fin" type="date" value="${esc(v.fin || '')}"></label></div>
     <p class="mu" style="font-size:13px;margin:-4px 0 0">Le montant et les dates servent à répartir les frais fixes. Laissez la fin vide tant que le chantier est en cours.</p>
-    <div class="row2"><label>Travaux réalisés HT, dernier décompte (DH)<input id="ch-h" type="number" step="0.01" min="0" inputmode="decimal" value="${v.ht || ''}" placeholder="0 si aucun décompte"></label><label>N° du dernier décompte<input id="ch-d" maxlength="10" value="${esc(v.num || '')}"></label></div>
+    <label class="chk"><input type="checkbox" id="ch-clos" ${v.clos ? 'checked' : ''}><span>Chantier terminé<small>Il n’est plus proposé dans les listes, ni aux chefs de chantier. Ses dépenses, sa marge et ses décomptes restent.</small></span></label>
+    ${v.dec ? `<p class="kline" style="margin:0"><span>Travaux HT, repris du ${esc(nomDec(v.dec.at(-1)).toLowerCase())}</span><strong>${dh(v.ht)} DH</strong></p>` : `<div class="row2"><label>Travaux réalisés HT, dernier décompte (DH)<input id="ch-h" type="number" step="0.01" min="0" inputmode="decimal" value="${v.ht || ''}" placeholder="0 si aucun décompte"></label><label>N° du dernier décompte<input id="ch-d" maxlength="10" value="${esc(v.num || '')}"></label></div>`}
     <div class="acts" style="justify-content:space-between">${c ? `<button type="button" class="btn lien" id="ch-del">Supprimer le chantier</button>` : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn" id="ch-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
     $('#ch-x').onclick = () => dlg.close();
+    $('#ch-clos').onchange = e => { if (e.target.checked && !$('#ch-fin').value) { $('#ch-fin').value = AUJ; toast('Vérifiez la date de fin : les frais fixes s’arrêtent à cette date', 5000); } };
     if (c) $('#ch-del').onclick = suppr;
     $('#fch').onsubmit = async e => { e.preventDefault(); const nom = $('#ch-n').value.trim(); if (!nom) return;
       if (chs.some(x => x !== c && sansAcc(x.nom) === sansAcc(nom))) { toast('Un chantier porte déjà ce nom'); return; }
       if ($('#ch-fin').value && $('#ch-deb').value && $('#ch-fin').value < $('#ch-deb').value) { toast('La date de fin est avant la date de début'); return; }
-      const doc = { nom, marche: $('#ch-m').value.trim(), client: $('#ch-c').value.trim(), montant: Math.max(0, Number($('#ch-t').value) || 0), ht: Math.max(0, Number($('#ch-h').value) || 0), num: $('#ch-d').value.trim(), debut: dateCh($('#ch-deb').value), fin: dateCh($('#ch-fin').value), cree: cree || new Date().toISOString() };
+      if ($('#ch-clos').checked && !$('#ch-fin').value) { toast('Indiquez la date de fin du chantier : sans elle, il continue de recevoir des frais fixes', 5000); return; }
+      const brut = ENR.chantiers.find(k => k.id === docId);
+      const doc = { nom, marche: $('#ch-m').value.trim(), client: $('#ch-c').value.trim(), montant: Math.max(0, Number($('#ch-t').value) || 0), ht: $('#ch-h') ? Math.max(0, Number($('#ch-h').value) || 0) : Number(brut?.ht) || 0, num: $('#ch-d') ? $('#ch-d').value.trim() : String(brut?.num || ''), clos: $('#ch-clos').checked, debut: dateCh($('#ch-deb').value), fin: dateCh($('#ch-fin').value), cree: cree || new Date().toISOString() };
       if (await ecrire(() => db.collection('chantiers').doc(docId).set(doc), c ? 'Chantier modifié' : nom + ' ajouté')) dlg.close(); };
     $('#ch-n').focus(); };
   // suppression : les lignes imputées à ce chantier sont d'abord déplacées
   const suppr = () => {
+    if (c.dec) { toast(`Ce chantier a ${c.dec.length} décompte${c.dec.length > 1 ? 's' : ''} : cochez plutôt « Chantier terminé », ou supprimez-les d’abord`, 6000); return; }
     const nL = ES.lignes.filter(l => memeCh(l.ch, c.id)).length, nP = ENR.paies.reduce((s, p) => s + (p.lignes || []).filter(l => memeCh(l.ch, c.id)).length, 0), nO = ENR.ouvriers.filter(o => memeCh(o.ch, c.id)).length, nB = BQ.lignes.filter(l => memeCh(l.ch, c.id) || (l.parts || []).some(p => memeCh(p.ch, c.id))).length + BQ.ops.filter(l => memeCh(l.ch, c.id) || (l.parts || []).some(p => memeCh(p.ch, c.id))).length;
     const n = nL + nP + nO + nB, detail = [[nL, 'ligne d’espèces', 'lignes d’espèces'], [nP, 'ligne de paie', 'lignes de paie'], [nO, 'ouvrier', 'ouvriers'], [nB, 'opération bancaire', 'opérations bancaires']].filter(x => x[0]).map(([k, a, b]) => `${k} ${k > 1 ? b : a}`).join(', ');
     dlg.innerHTML = `<form id="fchs" data-garde><h2 style="font-size:22px;margin:0">Supprimer « ${esc(c.nom)} » ?</h2>
       ${n ? `<p style="margin:0">Ce chantier a ${detail}. Où les mettre ?</p>
-        <label>Imputer à la place à<select id="ch-vers"><option value="">À classer plus tard</option><option value="fixe">Frais fixes</option>${chs.filter(x => x !== c).map(x => `<option value="${esc(x.id)}">${esc(x.nom.split(' -')[0])}</option>`).join('')}</select></label>` : '<p class="mu" style="margin:0">Aucune dépense n’y est imputée.</p>'}
+        <label>Imputer à la place à<select id="ch-vers"><option value="">À classer plus tard</option><option value="fixe">Frais fixes</option>${chs.filter(x => x !== c).sort((a, b) => a.clos - b.clos).map(x => `<option value="${esc(x.id)}">${esc(x.nom.split(' -')[0])}${x.clos ? ' (terminé)' : ''}</option>`).join('')}</select></label>` : '<p class="mu" style="margin:0">Aucune dépense n’y est imputée.</p>'}
       <div class="acts"><button type="button" class="btn" id="chs-x">Retour</button><button class="btn p" style="background:var(--neg);border-color:var(--neg)">Supprimer</button></div></form>`;
     $('#chs-x').onclick = form;
     $('#fchs').onsubmit = async e => { e.preventDefault(); const vers = $('#ch-vers')?.value || '', imp = lireImput(vers), sans = ({ id, ...r }) => r;
@@ -1329,10 +1412,10 @@ document.addEventListener('click', e => {
   else if (d.imp) { if (!bloque()) importer(d.imp); }
   else if (d.ligne) { if (!bloque()) editerLigne(d.ligne); }
   else if (d.edit) { if (!bloque()) editerLigne(null, d.edit); }
-  else if (d.bon) voirBon(d.bon);
+  else if (d.editp) { if (!bloque()) modifierPersonne(d.editp); }
   else if (d.fp != null) { filtreP = d.fp; render(); }
   else if (d.valsai) { if (e.detail < 2 && !bloque()) { const f = ENR.imports.find(x => x.id === d.valsai); if (f) ecrire(() => db.collection('imports').doc(f.id).update({ valide: !f.valide }), f.valide ? 'Mois rouvert' : 'Mois validé'); } }
-  else if (d.delimp) { if (!bloque()) confirmer('Supprimer ce fichier importé et toutes ses lignes ?').then(ok => ok && ecrire(() => db.collection('imports').doc(d.delimp).delete(), 'Fichier supprimé')); }
+  else if (d.delimp) { if (!bloque()) { const f = ENR.imports.find(x => x.id === d.delimp); confirmer('Supprimer ce fichier importé et toutes ses lignes ?').then(ok => ok && ecrire(async () => { await db.collection('imports').doc(d.delimp).delete(); await effacerPieces(pjDe(f?.lignes)); }, 'Fichier supprimé')); } }
   else if (d.delp) { if (!bloque()) supprimerPersonne(d.delp); }
   else if ('newo' in d) { if (!bloque()) editerOuvrier(); }
   else if (d.edito) { if (!bloque()) editerOuvrier(d.edito); }
@@ -1500,8 +1583,8 @@ const REGLES_BASE = [
 function devinerClasse(l) {
   const sens = l.deb ? 'D' : 'C', k = cleLib(l.lib), r = k.length >= 4 && ENR.regles.find(x => x.cle === k && x.sens === sens);
   if (r) { const o = { t: r.t || null, cat: r.cat || null, aff: r.aff || null, ch: r.ch ?? null, vers: r.vers || null, cpt: r.cpt || null, auto: 'regle' };
-    if (o.ch != null && !chs.some(c => memeCh(c.id, o.ch))) { o.ch = null; if (o.aff === 'chantier') o.aff = null; }
-    if (o.vers && !pers(o.vers)) o.vers = null; if (o.cpt && !cptB(o.cpt)) o.cpt = null; return o; }
+    if (o.ch != null && !chs.some(c => memeCh(c.id, o.ch) && (!c.clos || r.t === 'entree'))) { o.ch = null; if (o.aff === 'chantier') o.aff = null; }
+    if (o.vers && (!pers(o.vers) || pers(o.vers).parti)) o.vers = null; if (o.cpt && !cptB(o.cpt)) o.cpt = null; return o; }
   if (!l.deb) return { t: 'entree' };
   const t = sansAcc(l.lib); for (const [re, o] of REGLES_BASE) if (re.test(t)) return { ...o, auto: 'base' };
   return { t: null };
@@ -1547,17 +1630,17 @@ function calcBanque() {
       const parts = Array.isArray(l.parts) && l.parts.length ? l.parts : null;
       if (parts) { const s = r2(parts.reduce((a, p) => a + (Number(p.m) || 0), 0)); if (Math.abs(s - m) > .01) l.flags.push(`Répartition : ${dh(s, 1)} sur ${dh(m, 1)} DH`);
         if (parts.some(p => !p.cat || !p.aff || (p.aff === 'chantier' && !chOk(p.ch)))) l.flags.push('Répartition incomplète');
-        for (const p of parts) charges.push({ d: l.d, m: r2(p.m), cat: p.cat || null, aff: p.aff || null, ch: p.aff === 'chantier' ? p.ch : null, src: 'banque', c: l.c }); }
+        for (const p of parts) charges.push({ d: l.d, m: r2(p.m), cat: p.cat || null, aff: p.aff || null, ch: p.aff === 'chantier' ? p.ch : null, src: 'banque', c: l.c, l }); }
       else { if (!l.cat) l.flags.push('Catégorie manquante'); if (!l.aff) l.flags.push('Chantier ou frais fixes manquant'); else if (l.aff === 'chantier' && !chOk(l.ch)) l.flags.push('Chantier introuvable');
-        charges.push({ d: l.d, m, cat: l.cat || null, aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'banque', c: l.c }); }
+        charges.push({ d: l.d, m, cat: l.cat || null, aff: l.aff || null, ch: l.aff === 'chantier' ? l.ch : null, src: 'banque', c: l.c, l }); }
     } else if (l.ty === 'remise') { if (!l.vers || !pers(l.vers)) l.flags.push('Remis à qui ?'); else remises.push(l); }
     else if (l.ty === 'interne') { if (!l.cpt || !cptB(l.cpt) || l.cpt === l.c) l.flags.push(l.deb ? 'Vers quel compte ?' : 'Depuis quel compte ?'); }
     else if (l.ty === 'echeance') {
       if (!l.f) l.flags.push('Quel emprunt ou leasing ?');
-      else if (l.f.type === 'leasing') charges.push({ d: l.d, m, cat: 'Leasing / crédit-bail', aff: l.f.aff || 'fixe', ch: l.f.aff === 'chantier' ? l.f.ch : null, src: 'banque', c: l.c });
-      else if (l.e?.int > 0) charges.push({ d: l.d, m: Math.min(m, l.e.int), cat: 'Intérêts & frais financiers', aff: 'fixe', ch: null, src: 'banque', c: l.c });
+      else if (l.f.type === 'leasing') charges.push({ d: l.d, m, cat: 'Leasing / crédit-bail', aff: l.f.aff || 'fixe', ch: l.f.aff === 'chantier' ? l.f.ch : null, src: 'banque', c: l.c, l });
+      else if (l.e?.int > 0) charges.push({ d: l.d, m: Math.min(m, l.e.int), cat: 'Intérêts & frais financiers', aff: 'fixe', ch: null, src: 'banque', c: l.c, l });
     } else if (l.ty === 'entree') { if (l.ch != null && !chOk(l.ch)) l.flags.push('Chantier introuvable'); }
-    else { l.flags.push('À classer'); charges.push({ d: l.d, m, cat: null, aff: null, ch: null, src: 'banque', c: l.c, inconnu: 1 }); }
+    else { l.flags.push('À classer'); charges.push({ d: l.d, m, cat: null, aff: null, ch: null, src: 'banque', c: l.c, l, inconnu: 1 }); }
     if (l.flags.length) aClasser++;
   }
   // avant le premier relevé importé, on ne peut rien vérifier : l'échéance est supposée payée ; après le dernier, elle attend le relevé
@@ -1595,7 +1678,7 @@ const htmlType = l => {
   if (t === 'remise') return `Remise à ${l.vers && pers(l.vers) ? `<a href="#especes/p/${esc(l.vers)}">${esc(nomP(l.vers))}</a>` : '<span class="acc">?</span>'}<div class="mu" style="font-size:13px">espèces : pas une dépense</div>`;
   if (t === 'interne') return `${l.deb ? 'Vers' : 'Depuis'} ${l.cpt && cptB(l.cpt) ? esc(nomCpt(l.cpt)) : '<span class="acc">?</span>'}<div class="mu" style="font-size:13px">entre comptes d’ERRATEL</div>`;
   if (t === 'echeance') return l.f ? `${esc(l.f.nom)}<div class="mu" style="font-size:13px">échéance ${l.e.n}/${l.f.ech.length}${l.autoFin ? ' · pointée automatiquement' : ''}</div>` : '<span class="acc">Emprunt ou leasing ?</span>';
-  if (t === 'entree') return `${l.ch != null ? 'Encaissement · ' + esc(nomCh(l.ch)) : 'Entrée'}<div class="mu" style="font-size:13px">${l.ch != null ? 'décompte ou paiement client' : 'pas une dépense'}</div>`;
+  if (t === 'entree') return l.dc ? `<a href="#decomptes">${esc(nomDec(l.dc))}</a> · ${esc(nomCh(l.dc.ch))}<div class="mu" style="font-size:13px">${l.autoDec ? 'reconnu automatiquement' : 'encaissement'}</div>` : `${l.ch != null ? 'Encaissement · ' + esc(nomCh(l.ch)) : 'Entrée'}<div class="mu" style="font-size:13px">${l.ch != null ? 'décompte ou paiement client' : 'pas une dépense'}</div>`;
   return F ? '' : '<span class="mu">—</span>';
 };
 let filtre = { q: '', t: '', lim: 80, frais: false, c: '' };
@@ -1626,7 +1709,7 @@ V.operations = () => {
       ${F && !rapide ? l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('') : ''}${l.ty === 'remise' && l.match && !l.ign ? l.ecart == null ? `<span class="ok">✓ reçu dans la feuille de ${esc(nomP(l.vers))}</span>` : `<span class="flag">Montant différent : ${dh(l.ecart, 1)} DH dans la feuille de ${esc(nomP(l.vers))}</span>` : ''}</td>
     <td>${rapide ? `<div class="classer"><select class="in" data-aff="${esc(l.key)}">${optImput(h.aff === 'fixe' ? 'fixe' : h.ch)}</select><select class="in" data-ico data-cat="${esc(l.key)}">${optCat(h.cat)}</select><button class="btn s" data-ok="${esc(l.key)}">Classer</button></div>` : htmlType(l)}</td>
     <td class="n">${l.deb ? `<span class="neg">−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td>
-    <td class="n"><button class="btn s" data-cl="${esc(l.key)}">${rapide ? 'Autre…' : F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="mu">${filtre.t === 'classer' ? 'Tout est classé.' : 'Aucune opération.'}</td></tr>`}</tbody></table></div>
+    <td class="n actl">${btnPj(l, 'b:' + l.key)} <button class="btn s" data-cl="${esc(l.key)}">${rapide ? 'Autre…' : F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="mu">${filtre.t === 'classer' ? 'Tout est classé.' : 'Aucune opération.'}</td></tr>`}</tbody></table></div>
   ${Lv.length > filtre.lim ? `<p><button class="btn" data-more>Afficher plus (${Lv.length - filtre.lim})</button></p>` : ''}${filtre.frais ? `<p><button class="btn" data-frais>Regrouper les frais bancaires</button></p>` : ''}`;
 };
 
@@ -1692,7 +1775,11 @@ function serie() {
   const dep = ENR.comptes.reduce((s, c) => s + (BQ.parC[c.id]?.solde || 0), 0), fin = addDays(AUJ, horizon), it = [];
   for (const o of BQ.ops) if (!o.ign) it.push({ d: o.d > AUJ ? o.d : AUJ, lib: `${o.lib || 'Opération'}${o.num ? ' · chèque n° ' + o.num : ''}`, m: (o.cre || 0) - (o.deb || 0), s: 'cheque' });
   for (const f of BQ.fins) for (const e of f.ech) if (!e.paye && e.d <= fin) it.push({ d: e.d < AUJ ? AUJ : e.d, lib: `${f.nom} · échéance ${e.n}/${f.ech.length}${e.retard ? ' (pas trouvée sur le relevé)' : e.d < AUJ ? ' (après le dernier relevé)' : ''}`, m: -e.m, s: 'financement' });
-  for (const p of ENR.previsions) { const m = (p.sens === 'entree' ? 1 : -1) * Math.abs(Number(p.m) || 0); if (!m || !p.d) continue;
+  for (const k of DC.liste) { // décompte à encaisser à sa date prévue ; en retard : pas compté tant qu'il n'a pas une nouvelle date (prudence)
+    if (k.etat === 'attente' && k.pv <= fin) it.push({ d: k.pv, lib: `${nomDec(k)} · ${nomCh(k.ch)}${k.recu > 0 ? ' (reste)' : ''}`, m: k.reste, s: 'decompte', dec: k.id }); }
+  const der = ENR.comptes.map(c => BQ.parC[c.id]?.au).filter(Boolean).sort().at(-1); // payé après le dernier relevé : pas encore dans le solde de la banque
+  if (der) for (const k of DC.liste) for (const p of k.paiements) if (!p.l && p.d > der) it.push({ d: p.d > AUJ ? p.d : AUJ, lib: `${nomDec(k)} · ${nomCh(k.ch)} (payé, après le dernier relevé)`, m: p.m, s: 'decompte', dec: k.id });
+  for (const p of ENR.previsions) { if (prevDouble(p)) continue; const m = (p.sens === 'entree' ? 1 : -1) * Math.abs(Number(p.m) || 0); if (!m || !p.d) continue;
     const dates = p.mensuel ? Array.from({ length: 40 }, (_, k) => addMois(p.d, k)).filter(d => d <= (p.jusqu || fin)) : [p.d];
     for (const d of dates) if (d >= AUJ && d <= fin) it.push({ d, lib: `${p.lib || 'Prévision'}${p.ch != null && chOk(p.ch) ? ' · ' + nomCh(p.ch) : ''}`, m, s: p.ch != null && p.sens === 'entree' ? 'decompte' : 'prevision', id: p.id }); }
   it.sort((a, b) => a.d.localeCompare(b.d) || a.m - b.m);
@@ -1702,7 +1789,7 @@ function serie() {
 }
 V.tresorerie = () => {
   if (!ENR.comptes.length) return `<div class="top"><div><h1>Trésorerie prévisionnelle</h1><div class="sub">Solde des banques prévu jour par jour</div></div></div><div class="vide"><h2>Pas encore de compte bancaire</h2><p class="mu">La prévision part du solde de vos comptes. Importez d’abord un relevé.</p><button class="btn p" data-impr>Importer un relevé</button></div>`;
-  const { dep, it, pts } = serie(), bas = pts.reduce((a, p) => p.s < a.s ? p : a, pts[0]);
+  const { dep, it, pts } = serie(), dbl = ENR.previsions.filter(prevDouble), bas = pts.reduce((a, p) => p.s < a.s ? p : a, pts[0]);
   const ent = it.filter(i => i.m > 0).reduce((s, i) => s + i.m, 0), sor = it.filter(i => i.m < 0).reduce((s, i) => s + i.m, 0);
   const SRC = { financement: 'Emprunt / leasing', decompte: 'Décompte à encaisser', prevision: 'Prévision', cheque: 'Chèque ou virement en attente' };
   const aus = ENR.comptes.map(c => BQ.parC[c.id]?.au).filter(Boolean).sort();
@@ -1710,10 +1797,12 @@ V.tresorerie = () => {
     <div class="acts-top"><div class="seg" style="min-width:240px">${[30, 60, 90].map(h => `<button data-h="${h}" class="${h === horizon ? 'on' : ''}">${h} jours</button>`).join('')}</div><button class="btn p" data-newprev>Ajouter une prévision</button></div></div>
   <div class="figs"><div class="fig"><span>Aujourd’hui</span><strong>${sg(dep)} DH</strong><small>${ENR.comptes.length} compte${ENR.comptes.length > 1 ? 's' : ''}</small></div><div class="fig"><span>Entrées prévues</span><strong>${dh(ent)} DH</strong></div>
   <div class="fig"><span>Sorties prévues</span><strong>${dh(-sor)} DH</strong></div><div class="fig"><span>Point le plus bas</span><strong>${sg(bas.s)} DH</strong><small>le ${fd(bas.d)}</small></div></div>
+  ${DC.retard.length ? `<div class="warn"><b>${DC.retard.length > 1 ? `${DC.retard.length} décomptes en retard ne sont pas comptés` : 'Un décompte en retard n’est pas compté'} dans cette prévision</b>${DC.retard.map(k => `<div>${esc(nomDec(k))} · ${esc(nomCh(k.ch))} : ${dh(k.reste)} DH, prévu le ${fd(k.pv)} <button class="btn s" data-editdec="${esc(k.id)}">Changer la date</button></div>`).join('')}</div>` : ''}
+  ${dbl.length ? `<div class="warn"><b>${dbl.length > 1 ? 'Ces prévisions sont déjà des décomptes : elles ne sont pas comptées' : 'Cette prévision est déjà un décompte : elle n’est pas comptée'}</b>${dbl.map(p => `<div>${esc(p.lib || 'Prévision')} · ${dh(p.m)} DH <button class="btn s" data-editprev="${esc(p.id)}">Voir ou supprimer</button></div>`).join('')}</div>` : ''}
   <section class="sec cw"><svg class="chart" id="chart" role="img" aria-label="Solde bancaire prévu"></svg><div class="tip" id="tip"></div></section>
   <section class="sec"><h2>Mouvements prévus</h2>${it.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Libellé</th><th>Origine</th><th class="n">Montant</th><th></th></tr></thead><tbody>
-  ${it.map(i => `<tr><td>${fd(i.d)}</td><td>${esc(i.lib)}</td><td class="mu">${SRC[i.s] || ''}</td><td class="n">${i.m < 0 ? `<span class="neg">−${dh(-i.m)}</span>` : `<span class="pos">+${dh(i.m)}</span>`}</td><td class="n">${i.id ? `<button class="btn s" data-editprev="${esc(i.id)}">Modifier</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
-    : '<p class="mu">Rien de prévu sur cette période. Ajoutez les décomptes que vous attendez, les salaires, les loyers… avec « Ajouter une prévision ». Les échéances d’emprunt et les chèques en attente s’ajoutent tout seuls.</p>'}</section>`;
+  ${it.map(i => `<tr><td>${fd(i.d)}</td><td>${esc(i.lib)}</td><td class="mu">${SRC[i.s] || ''}</td><td class="n">${i.m < 0 ? `<span class="neg">−${dh(-i.m)}</span>` : `<span class="pos">+${dh(i.m)}</span>`}</td><td class="n">${i.id ? `<button class="btn s" data-editprev="${esc(i.id)}">Modifier</button>` : i.dec ? `<button class="btn s" data-editdec="${esc(i.dec)}">Modifier</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="mu">Rien de prévu sur cette période. Ajoutez les salaires, les loyers… avec « Ajouter une prévision ». Les décomptes à encaisser, les échéances d’emprunt et les chèques en attente s’ajoutent tout seuls.</p>'}</section>`;
 };
 
 // ---------- import d'un relevé ----------
@@ -1742,7 +1831,7 @@ function apercuReleve(r, fichier, compte0) {
     // opérations en attente retrouvées sur le relevé
     const att = BQ.ops.filter(o => o.c === compte && !o.ign), lies = new Map();
     pris.forEach((l, i) => { const o = att.filter(o => !lies.has(o.id) && ((o.deb && l.deb && Math.abs(o.deb - l.deb) < .01) || (o.cre && l.cre && Math.abs(o.cre - l.cre) < .01)) && jrs(l.d, o.d) >= -5 && jrs(l.d, o.d) <= 60)
-      .sort((a, b) => Math.abs(jrs(l.d, a.d)) - Math.abs(jrs(l.d, b.d)))[0]; if (o) { lies.set(o.id, i); cl[i] = { t: o.t || null, cat: o.cat || null, aff: o.aff || null, ch: o.ch ?? null, vers: o.vers || null, cpt: o.cpt || null, parts: o.parts || null, note: [o.lib, o.num && 'chèque n° ' + o.num].filter(Boolean).join(' · '), auto: 'attente', ex: o.id }; } });
+      .sort((a, b) => Math.abs(jrs(l.d, a.d)) - Math.abs(jrs(l.d, b.d)))[0]; if (o) { lies.set(o.id, i); cl[i] = { t: o.t || null, cat: o.cat || null, aff: o.aff || null, ch: o.ch ?? null, vers: o.vers || null, cpt: o.cpt || null, parts: o.parts || null, dec: o.dec || null, pj: o.pj || null, note: [o.lib, o.num && 'chèque n° ' + o.num].filter(Boolean).join(' · '), auto: 'attente', ex: o.id }; } });
     const sd = pris.reduce((s, l) => s + (l.deb || 0), 0), sc = pris.reduce((s, l) => s + (l.cre || 0), 0), dbl = lignes.length - pris.length;
     dlg.innerHTML = `<form id="fr" data-garde><h2 style="font-size:22px;margin:0">Importer « ${esc(fichier)} »</h2>
       <p class="mu" style="margin:0">${[id.banque, id.numero && 'compte n° ' + id.numero].filter(Boolean).map(esc).join(' · ') || 'Banque non reconnue'}${du ? ` · du ${fd(du)} au ${fd(au)}` : ''}</p>
@@ -1774,7 +1863,7 @@ function apercuReleve(r, fichier, compte0) {
       const doc = { compte: cid, fichier: fichier.slice(0, 120), le: new Date().toISOString(), du: du || null, au: au || null,
         ancien: ctl.ancien ?? r.ancien ?? null, nouveau: ctl.nouveau ?? r.nouveau ?? null, controle: ctl.ok, ecart: ctl.ok === false ? ctl.ecart ?? null : null, claude: !!r.claude,
         lignes: pris.map((l, i) => { const c = cl[i], o = { d: l.d, lib: l.lib || '', ref: l.ref || '', deb: l.deb || null, cre: l.cre || null };
-          if (c.t) o.t = c.t; for (const k of ['cat', 'aff', 'vers', 'cpt', 'note', 'ex']) if (c[k]) o[k] = c[k]; if (c.ch != null) o.ch = c.ch; if (c.parts?.length) o.parts = c.parts; if (c.auto) o.auto = c.auto; return o; }) };
+          if (c.t) o.t = c.t; for (const k of ['cat', 'aff', 'vers', 'cpt', 'note', 'ex']) if (c[k]) o[k] = c[k]; if (c.ch != null) o.ch = c.ch; if (c.parts?.length) o.parts = c.parts; if (c.dec) o.dec = c.dec; if (c.pj?.length) o.pj = c.pj; if (c.auto) o.auto = c.auto; return o; }) };
       const ok = await ecrire(async () => { if (nouveau) await db.collection('comptes').doc(cid).set(nouveau); await db.collection('releves').doc(idFen()).set(doc); for (const oid of lies.keys()) await db.collection('ops').doc(oid).delete(); },
         `${pris.length} ligne${pris.length > 1 ? 's' : ''} importée${pris.length > 1 ? 's' : ''}`);
       if (ok) { dlg.close(); filtre = { ...filtre, q: '', c: '', t: '', lim: 80 }; location.hash = '#operations'; } };
@@ -1791,7 +1880,7 @@ function classerLigne(key, nouvelleOp) {
   const k0 = src && !op ? cleLib(src.lib) : '', autres = () => k0.length >= 4 ? BQ.lignes.filter(x => x.key !== key && !x.ign && !x.t && cleLib(x.lib) === k0 && !!x.deb === !!l.deb) : [];
   const types = () => sens === 'D' ? ['depense', 'remise', 'interne', 'echeance'] : ['entree', 'interne'];
   const garder = () => { if (op) { l.d = $('#o-d')?.value || l.d; const m = Number($('#o-m')?.value) || 0; l.deb = sens === 'D' ? m : null; l.cre = sens === 'C' ? m : null; l.lib = $('#o-l')?.value ?? l.lib; l.num = $('#o-n')?.value ?? l.num; l.c = $('#o-c')?.value || l.c; }
-    l.note = $('#k-note')?.value ?? l.note; if ($('#k-cat')) l.cat = $('#k-cat').value; if ($('#k-i')) Object.assign(l, lireImput($('#k-i').value)); if ($('#k-v')) l.vers = $('#k-v').value; if ($('#k-cpt')) l.cpt = $('#k-cpt').value; if ($('#k-ch')) l.ch = idCh($('#k-ch').value);
+    l.note = $('#k-note')?.value ?? l.note; if ($('#k-cat')) l.cat = $('#k-cat').value; if ($('#k-i')) Object.assign(l, lireImput($('#k-i').value)); if ($('#k-v')) l.vers = $('#k-v').value; if ($('#k-cpt')) l.cpt = $('#k-cpt').value; if ($('#k-dec')) l.dec = $('#k-dec').value; if ($('#k-ch')) { const c = idCh($('#k-ch').value); if (!memeCh(c, l.ch)) { l.dec = ''; l.dc = null; } l.ch = c; }
     dlg.querySelectorAll('[data-pm]').forEach(x => { const p = l.parts[x.dataset.pm]; p.m = Number(x.value) || 0; p.cat = dlg.querySelector(`[data-pc="${x.dataset.pm}"]`).value; Object.assign(p, lireImput(dlg.querySelector(`[data-pi="${x.dataset.pm}"]`).value)); }); };
   const draw = () => { const m = l.deb || l.cre || 0, A = autres(), finOpts = BQ.fins.map(f => `<option value="${esc(f.id)}" ${l.fin?.startsWith(f.id + ':') || l.f?.id === f.id ? 'selected' : ''}>${esc(f.nom)}</option>`).join('');
     const finSel = (l.fin || (l.f ? l.f.id + ':' + l.e.n : '')).split(':')[0], f = BQ.fins.find(x => x.id === finSel);
@@ -1803,16 +1892,16 @@ function classerLigne(key, nouvelleOp) {
       <div class="row2"><label>Bénéficiaire ou libellé<input id="o-l" maxlength="120" value="${esc(l.lib || '')}" placeholder="Fournisseur, objet…"></label><label>N° de chèque<input id="o-n" maxlength="20" value="${esc(l.num || '')}"></label></div>`
       : `<div class="kline"><span>${fd(l.d)} · ${esc(nomCpt(l.c))}</span><b>${esc(l.lib) || '(sans libellé)'}</b><strong class="${l.deb ? 'neg' : 'pos'}">${l.deb ? '−' : '+'}${dh(m, 1)} DH</strong></div>`}
     <div class="seg">${types().map(k => `<button type="button" data-kt="${k}" class="${k === t ? 'on' : ''}">${TYB[k]}</button>`).join('')}</div>
-    ${t === 'depense' ? (reparti ? `<div class="parts">${l.parts.map((p, i) => `<div class="part"><input class="in" data-pm="${i}" type="number" step="0.01" inputmode="decimal" value="${p.m || ''}" placeholder="Montant" aria-label="Montant"><select class="in" data-ico data-pc="${i}" aria-label="Catégorie">${optCat(p.cat)}</select><select class="in" data-pi="${i}" aria-label="Imputation">${optImput(p.aff === 'fixe' ? 'fixe' : p.ch)}</select><button type="button" class="btn s lien" data-pdel="${i}" aria-label="Retirer">✕</button></div>`).join('')}
+    ${t === 'depense' ? (reparti ? `<div class="parts">${l.parts.map((p, i) => `<div class="part"><input class="in" data-pm="${i}" type="number" step="0.01" inputmode="decimal" value="${p.m || ''}" placeholder="Montant" aria-label="Montant"><select class="in" data-ico data-pc="${i}" aria-label="Catégorie">${optCat(p.cat)}</select><select class="in" data-pi="${i}" aria-label="Imputation">${optImput(p.aff === 'fixe' ? 'fixe' : p.ch, 1)}</select><button type="button" class="btn s lien" data-pdel="${i}" aria-label="Retirer">✕</button></div>`).join('')}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button type="button" class="btn s" id="k-padd">Ajouter une ligne</button><span class="${Math.abs(reste) > .01 ? 'acc' : 'mu'}" id="k-reste">${Math.abs(reste) > .01 ? `Reste à répartir : ${dh(reste, 1)} DH` : 'Tout est réparti'}</span></div>
         <button type="button" class="lienb" id="k-un">Une seule imputation</button></div>`
-      : `<div class="row2"><label>Catégorie<select id="k-cat" data-ico>${optCat(l.cat)}</select></label><label>Chantier ou frais fixes<select id="k-i">${optImput(l.aff === 'fixe' ? 'fixe' : l.ch)}</select></label></div>
+      : `<div class="row2"><label>Catégorie<select id="k-cat" data-ico>${optCat(l.cat)}</select></label><label>Chantier ou frais fixes<select id="k-i">${optImput(l.aff === 'fixe' ? 'fixe' : l.ch, 1)}</select></label></div>
         <p class="mu" style="margin:0;font-size:13px">Un virement de salaires ou une facture pour plusieurs chantiers ? <button type="button" class="lienb" id="k-rep">Répartir sur plusieurs chantiers</button></p>`) : ''}
     ${t === 'remise' ? `<label>Remis à<select id="k-v" required>${optPers(l.vers, null)}</select></label><p class="mu" style="margin:0;font-size:13px">Retrait d’espèces, chèque ou virement à une personne de l’entreprise : ce n’est pas une dépense. Ce qu’elle en fait est compté dans sa feuille, où cette somme doit apparaître comme argent reçu.</p>` : ''}
     ${t === 'interne' ? `<label>${sens === 'D' ? 'Vers le compte' : 'Depuis le compte'}<select id="k-cpt" required><option value="">Choisir…</option>${ENR.comptes.filter(c => c.id !== l.c).map(c => `<option value="${esc(c.id)}" ${c.id === l.cpt ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label><p class="mu" style="margin:0;font-size:13px">L’argent reste à ERRATEL : ni dépense, ni entrée.</p>` : ''}
     ${t === 'echeance' ? (BQ.fins.length ? `<div class="row2"><label>Emprunt ou leasing<select id="k-f" required><option value="">Choisir…</option>${finOpts}</select></label><label>Échéance<select id="k-e">${f ? f.ech.filter(e => !e.paye || e.paye.key === key).map(e => `<option value="${e.n}" ${(l.fin === f.id + ':' + e.n || (l.e && l.f?.id === f.id && l.e.n === e.n)) ? 'selected' : ''}>${e.n} · ${fd(e.d)} · ${dh(e.m, 1)} DH</option>`).join('') : '<option value="">—</option>'}</select></label></div>`
       : `<p class="warn" style="margin:0">Aucun emprunt ni leasing enregistré. <a href="#emprunts">Ajoutez-le d’abord</a>, puis revenez classer cette ligne.</p>`) : ''}
-    ${t === 'entree' ? `<label>Encaissement d’un chantier (décompte, avance)<select id="k-ch"><option value="">Aucun : autre entrée</option>${chs.map(c => `<option value="${esc(c.id)}" ${memeCh(c.id, l.ch) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}</select></label>` : ''}
+    ${t === 'entree' ? `<label>Encaissement d’un chantier (décompte, avance)<select id="k-ch"><option value="">Aucun : autre entrée</option>${optCh(l.ch)}</select></label>${l.ch != null && DC.parCh[l.ch] ? `<label>Quel décompte ?<select id="k-dec"><option value="">Reconnaître tout seul (même montant)</option>${DC.parCh[l.ch].map(k => `<option value="${esc(k.id)}" ${(l.dec || l.dc?.id) === k.id ? 'selected' : ''}>${esc(nomDec(k))} · ${dh(k.du)} DH${k.etat === 'paye' && l.dc !== k ? ' · déjà payé' : ''}</option>`).join('')}<option value="aucun" ${l.dec === 'aucun' ? 'selected' : ''}>Aucun : avance ou autre paiement</option></select></label>` : ''}` : ''}
     <label>Note<input id="k-note" maxlength="120" value="${esc(l.note || '')}" placeholder="Facultatif : facture, fournisseur…"></label>
     ${!op && A.length && (t === 'depense' && !reparti || t === 'remise') ? `<label class="chk"><input type="checkbox" id="k-tous" checked><span>Classer pareil ${A.length} autre${A.length > 1 ? 's' : ''} ligne${A.length > 1 ? 's' : ''} « ${esc(src.lib.slice(0, 40))} » encore à classer</span></label>` : ''}
     ${!op && k0.length >= 4 && t !== 'echeance' && !reparti ? `<label class="chk"><input type="checkbox" id="k-reg" ${ENR.regles.some(x => x.cle === k0) ? 'checked' : ''}><span>Retenir pour les prochains relevés<small>Les lignes au même libellé seront classées ainsi dès l’import.</small></span></label>` : ''}
@@ -1820,6 +1909,7 @@ function classerLigne(key, nouvelleOp) {
     <div class="acts" style="justify-content:space-between">${op && src ? '<button type="button" class="btn lien" id="k-del">Supprimer</button>' : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn" id="k-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
     dlg.querySelectorAll('[data-kt]').forEach(b => b.onclick = () => { garder(); t = b.dataset.kt; draw(); });
     $('#o-s')?.addEventListener('change', e => { garder(); sens = e.target.value; if (!types().includes(t)) t = types()[0]; draw(); });
+    $('#k-ch')?.addEventListener('change', () => { garder(); draw(); });
     $('#k-rep')?.addEventListener('click', () => { garder(); reparti = true; l.parts = [{ m: m || '', cat: l.cat, aff: l.aff, ch: l.ch }, {}]; draw(); });
     $('#k-un')?.addEventListener('click', () => { garder(); reparti = false; const p = l.parts[0] || {}; Object.assign(l, { cat: p.cat, aff: p.aff, ch: p.ch }); l.parts = []; draw(); });
     $('#k-padd')?.addEventListener('click', () => { garder(); l.parts.push({ m: Math.max(0, r2((l.deb || l.cre || 0) - l.parts.reduce((s, p) => s + (Number(p.m) || 0), 0))) || '' }); draw(); });
@@ -1828,7 +1918,7 @@ function classerLigne(key, nouvelleOp) {
     $('#o-m')?.addEventListener('input', () => garder());
     $('#k-f')?.addEventListener('change', e => { garder(); const g = BQ.fins.find(x => x.id === e.target.value); const nx = g && g.ech.filter(x => !x.paye).sort((a, b) => Math.abs(jrs(a.d, l.d)) - Math.abs(jrs(b.d, l.d)))[0]; l.fin = g ? g.id + ':' + (nx?.n || 1) : ''; l.f = null; draw(); });
     $('#k-x').onclick = () => dlg.close();
-    $('#k-del')?.addEventListener('click', async () => { if (await confirmer('Supprimer cette opération en attente ?') && await ecrire(() => db.collection('ops').doc(src.id).delete(), 'Opération supprimée')) dlg.close(); else if (dlg.open) draw(); });
+    $('#k-del')?.addEventListener('click', async () => { if (await confirmer('Supprimer cette opération en attente ?') && await ecrire(async () => { await db.collection('ops').doc(src.id).delete(); await effacerPieces(src.pj); }, 'Opération supprimée')) dlg.close(); else if (dlg.open) draw(); });
     $('#fk').onsubmit = async e => { e.preventDefault(); garder(); const mt = l.deb || l.cre || 0; if (op && !(mt > 0)) return;
       const v = { t };
       if (t === 'depense') { if (reparti) { const P = l.parts.filter(p => Number(p.m) > 0).map(p => ({ m: r2(p.m), cat: p.cat || null, aff: p.aff || null, ch: p.aff === 'chantier' ? p.ch : null }));
@@ -1837,11 +1927,11 @@ function classerLigne(key, nouvelleOp) {
       if (t === 'remise') { if (!l.vers) { toast('Choisissez la personne'); return; } v.vers = l.vers; }
       if (t === 'interne') { if (!l.cpt) { toast('Choisissez le compte'); return; } v.cpt = l.cpt; }
       if (t === 'echeance') { const fsel = $('#k-f')?.value, n = $('#k-e')?.value; if (!fsel || !n) { toast('Choisissez l’emprunt et l’échéance'); return; } v.fin = fsel + ':' + n; }
-      if (t === 'entree' && l.ch != null) v.ch = l.ch;
+      if (t === 'entree' && l.ch != null) { v.ch = l.ch; if (l.dec) v.dec = l.dec; }
       if (l.note?.trim()) v.note = l.note.trim().slice(0, 120); if ($('#k-ign')?.checked) v.ign = true;
-      const propre = (x, extra) => { const o = { d: x.d, lib: x.lib || '', ref: x.ref || '', deb: x.deb || null, cre: x.cre || null, ex: x.ex || null, ...extra }; for (const k of Object.keys(o)) if (o[k] == null || o[k] === '') delete o[k]; o.lib = o.lib || ''; return o; };
+      const propre = (x, extra) => { const o = { d: x.d, lib: x.lib || '', ref: x.ref || '', deb: x.deb || null, cre: x.cre || null, ex: x.ex || null, pj: x.pj?.length ? x.pj : null, ...extra }; for (const k of Object.keys(o)) if (o[k] == null || o[k] === '') delete o[k]; o.lib = o.lib || ''; return o; };
       let ok;
-      if (op) { const doc = { compte: l.c, d: l.d, m: r2(mt), s: sens, lib: (l.lib || '').trim().slice(0, 120), num: (l.num || '').trim().slice(0, 20), le: src?.le || new Date().toISOString(), ...v };
+      if (op) { const doc = { compte: l.c, d: l.d, m: r2(mt), s: sens, lib: (l.lib || '').trim().slice(0, 120), num: (l.num || '').trim().slice(0, 20), le: src?.le || new Date().toISOString(), ...(src?.pj?.length ? { pj: src.pj } : {}), ...v };
         for (const k of Object.keys(doc)) if (doc[k] == null || doc[k] === '') delete doc[k];
         ok = await ecrire(() => db.collection('ops').doc(src ? src.id : idFen()).set(doc), src ? 'Opération modifiée' : 'Opération enregistrée'); }
       else { const tous = $('#k-tous')?.checked ? autres() : [], cibles = [src, ...tous], parDoc = {};
@@ -1850,7 +1940,7 @@ function classerLigne(key, nouvelleOp) {
         ok = await ecrire(async () => {
           for (const [doc, X] of Object.entries(parDoc)) await surLignes('releves', doc, L => { for (const x of X) { const i = trouver(L, x);
               if (x === src) { if (i < 0) throw perdue('Ce relevé a changé entre-temps : rien n’a été classé.'); L[i] = propre(L[i], v); }
-              else if (i >= 0 && !L[i].t) L[i] = propre(L[i], { ...v, ign: undefined, note: undefined }); } return L; }); // les autres : seulement si personne ne les a classées entre-temps
+              else if (i >= 0 && !L[i].t) L[i] = propre(L[i], { ...v, ign: undefined, note: undefined, dec: undefined }); } return L; }); // les autres : seulement si personne ne les a classées entre-temps
           if (regle) await db.collection('regles').doc(hash36(k0 + '|' + regle.sens)).set(regle);
           else if (reg && !reg.checked && ENR.regles.some(x => x.cle === k0)) for (const x of ENR.regles.filter(x => x.cle === k0)) await db.collection('regles').doc(x.id).delete();
         }, tous.length ? `${tous.length + 1} lignes classées` : 'Ligne classée'); }
@@ -1883,7 +1973,7 @@ function compteDialog(id) {
   $('#cp-x').onclick = () => dlg.close();
   $('#cp-del')?.addEventListener('click', async () => {
     if (!await confirmer(nR ? `Supprimer « ${c.nom} » et ses ${nR} relevé${nR > 1 ? 's' : ''} importé${nR > 1 ? 's' : ''} ? Leurs lignes et leur classement seront perdus.` : `Supprimer « ${c.nom} » ?`)) { compteDialog(id); return; }
-    if (await ecrire(async () => { for (const r of ENR.releves.filter(r => r.compte === c.id)) await db.collection('releves').doc(r.id).delete(); for (const o of ENR.ops.filter(o => o.compte === c.id)) await db.collection('ops').doc(o.id).delete(); await db.collection('comptes').doc(c.id).delete(); }, 'Compte supprimé')) dlg.close(); });
+    if (await ecrire(async () => { for (const r of ENR.releves.filter(r => r.compte === c.id)) await db.collection('releves').doc(r.id).delete(); for (const o of ENR.ops.filter(o => o.compte === c.id)) await db.collection('ops').doc(o.id).delete(); await db.collection('comptes').doc(c.id).delete(); await effacerPieces([...pjDe(ENR.releves.filter(r => r.compte === c.id).flatMap(r => r.lignes || [])), ...pjDe(ENR.ops.filter(o => o.compte === c.id))]); }, 'Compte supprimé')) dlg.close(); });
   $('#fcp').onsubmit = async e => { e.preventDefault(); const nom = $('#cp-n').value.trim(); if (!nom) return;
     if (ENR.comptes.some(x => x !== c && sansAcc(x.nom) === sansAcc(nom))) { toast('Un compte porte déjà ce nom'); return; }
     const s = $('#cp-s').value, doc = { nom, banque: $('#cp-b').value, numero: $('#cp-r').value.replace(/\s/g, ''), solde0: s === '' ? 0 : r2(s), date0: $('#cp-d').value || '', cree: c?.cree || new Date().toISOString() };
@@ -1922,7 +2012,7 @@ function cautionDialog(id) {
   const k = id ? ENR.cautions.find(x => x.id === id) : null, dlg = $('#dlg');
   dlg.innerHTML = `<form id="fca" data-garde><h2 style="font-size:22px;margin:0">${k ? 'Modifier la caution' : 'Nouvelle caution'}</h2>
     <div class="row2"><label>Type<select id="ca-t">${Object.entries(TYC).map(([v, t]) => `<option value="${v}" ${v === (k?.type || 'definitive') ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>Référence<input id="ca-r" maxlength="40" value="${esc(k?.ref || '')}" placeholder="N° de la caution"></label></div>
-    <div class="row2"><label>Chantier<select id="ca-ch"><option value="">Aucun (appel d’offres en cours)</option>${chs.map(c => `<option value="${esc(c.id)}" ${memeCh(c.id, k?.ch) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}</select></label><label>Maître d’ouvrage<input id="ca-b" maxlength="80" value="${esc(k?.beneficiaire || '')}" placeholder="DPETL, commune…"></label></div>
+    <div class="row2"><label>Chantier<select id="ca-ch"><option value="">Aucun (appel d’offres en cours)</option>${optCh(k?.ch)}</select></label><label>Maître d’ouvrage<input id="ca-b" maxlength="80" value="${esc(k?.beneficiaire || '')}" placeholder="DPETL, commune…"></label></div>
     <div class="row2"><label>Montant (DH)<input id="ca-m" type="number" step="0.01" min="0" inputmode="decimal" required value="${k?.montant || ''}"></label><label>Banque<select id="ca-bq">${BANQUES.map(b => `<option ${b === (k?.banque || 'BMCE') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label></div>
     <div class="row2"><label>Émise le<input id="ca-e" type="date" value="${esc(k?.emise || '')}"></label><label>Libération prévue le<input id="ca-l" type="date" value="${esc(k?.echeance || '')}"></label></div>
     <label class="chk"><input type="checkbox" id="ca-lib" ${k?.statut === 'liberee' ? 'checked' : ''}><span>Mainlevée obtenue : la caution est libérée</span></label>
@@ -1941,9 +2031,9 @@ function prevDialog(id) {
   const p = id ? ENR.previsions.find(x => x.id === id) : null, dlg = $('#dlg'); let sens = p?.sens || 'sortie';
   const draw = () => { dlg.innerHTML = `<form id="fpv" data-garde><h2 style="font-size:22px;margin:0">${p ? 'Modifier la prévision' : 'Nouvelle prévision'}</h2>
     <div class="seg"><button type="button" data-ps="entree" class="${sens === 'entree' ? 'on' : ''}">Entrée attendue</button><button type="button" data-ps="sortie" class="${sens === 'sortie' ? 'on' : ''}">Sortie prévue</button></div>
-    <label>Libellé<input id="pv-l" required maxlength="100" value="${esc(p?.lib || '')}" placeholder="${sens === 'entree' ? 'Décompte n° 3 Oulad Nemma' : 'Salaires de janvier, loyer, fournisseur…'}"></label>
+    <label>Libellé<input id="pv-l" required maxlength="100" value="${esc(p?.lib || '')}" placeholder="${sens === 'entree' ? 'Avance, remboursement, crédit de TVA…' : 'Salaires de janvier, loyer, fournisseur…'}"></label>
     <div class="row2"><label>Montant (DH)<input id="pv-m" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${p?.m || ''}"></label><label>Date<input id="pv-d" type="date" required value="${esc(p?.d || AUJ)}"></label></div>
-    ${sens === 'entree' ? `<label>Chantier<select id="pv-ch"><option value="">Aucun</option>${chs.map(c => `<option value="${esc(c.id)}" ${memeCh(c.id, p?.ch) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}</select></label>` : ''}
+    ${sens === 'entree' ? `<p class="mu" style="margin:0;font-size:13px">Un décompte à encaisser ? Ajoutez-le plutôt dans <a href="#decomptes">Décomptes</a> : il viendra ici tout seul.</p><label>Chantier<select id="pv-ch"><option value="">Aucun</option>${optCh(p?.ch)}</select></label>` : ''}
     <label class="chk"><input type="checkbox" id="pv-r" ${p?.mensuel ? 'checked' : ''}><span>Chaque mois</span></label>
     <label id="pv-j-w" ${p?.mensuel ? '' : 'hidden'}>Jusqu’au (facultatif)<input id="pv-j" type="date" value="${esc(p?.jusqu || '')}"></label>
     <div class="acts" style="justify-content:space-between">${p ? '<button type="button" class="btn lien" id="pv-del">Supprimer</button>' : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn" id="pv-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
@@ -1974,7 +2064,7 @@ document.addEventListener('click', async e => {
     const imp = lireImput(a);
     if (await ecrire(() => surLignes('releves', l.doc, L => { const i = trouver(L, l); if (i < 0) throw perdue('Ce relevé a changé entre-temps : rien n’a été classé.');
       const o = { ...L[i], t: 'depense', cat: c, aff: imp.aff }; delete o.parts; delete o.auto; if (imp.ch != null) o.ch = imp.ch; else delete o.ch; L[i] = o; return L; }), 'Ligne classée')) { CHOIX.delete(d.ok); rafraichir(); } }
-  else if (d.delrel) { if (bloque()) return; const r = ENR.releves.find(x => x.id === d.delrel); if (r && await confirmer(`Supprimer le relevé « ${r.fichier || 'relevé'} » et ses ${(r.lignes || []).length} lignes (et leur classement) ?`)) await ecrire(() => db.collection('releves').doc(r.id).delete(), 'Relevé supprimé'); }
+  else if (d.delrel) { if (bloque()) return; const r = ENR.releves.find(x => x.id === d.delrel); if (r && await confirmer(`Supprimer le relevé « ${r.fichier || 'relevé'} » et ses ${(r.lignes || []).length} lignes (et leur classement) ?`)) await ecrire(async () => { await db.collection('releves').doc(r.id).delete(); await effacerPieces(pjDe(r.lignes)); }, 'Relevé supprimé'); }
   else if ('newfin' in d) { if (!bloque()) finDialog(); }
   else if (d.editfin) { if (!bloque()) finDialog(d.editfin); }
   else if (d.sched) { const s = d.sched; schedOuvert.has(s) ? schedOuvert.delete(s) : schedOuvert.add(s); document.getElementById('s' + s)?.classList.toggle('open', schedOuvert.has(s)); }
@@ -1993,6 +2083,282 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { const k = e.target.dataset?.aff || e.target.dataset?.cat, w = k && e.target.closest('.classer'); if (!w) return;
   const a = lireImput(w.querySelector('[data-aff]').value), cat = w.querySelector('[data-cat]').value || null; if (a.aff || cat) CHOIX.set(k, { ...a, cat }); else CHOIX.delete(k); });
 document.addEventListener('change', e => { if (e.target.matches('[data-fc]')) { filtre.c = e.target.value; filtre.lim = 80; render(); } });
+
+// ---------- Décomptes : travaux facturés aux clients, retenue de garantie, paiements ----------
+// Les montants sont ceux imprimés sur le décompte : des cumuls depuis le début du chantier.
+let DC = { liste: [], parCh: {}, retard: [], libres: [] };
+const numDec = k => { const n = parseFloat(String(k.num || '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const nomDec = k => `Décompte${k.num ? ' n° ' + k.num : ' du ' + fd(k.d)}`;
+const prevuDec = k => dateCh(k.prevu) || (k.d ? addDays(k.d, 60) : '');
+function calcDecomptes() {
+  const parCh = {}, liste = [];
+  for (const k of ENR.decomptes) { if (!chOk(k.ch) || !dateCh(k.d)) continue;
+    const o = { ...k, ht: r2(k.ht), ttc: r2(k.ttc), ret: r2(k.ret), paiements: (Array.isArray(k.paiements) ? k.paiements : []).map(p => ({ id: p.id || null, d: p.d, m: r2(p.m) })), recus: [] }; liste.push(o); (parCh[k.ch] ||= []).push(o); }
+  for (const L of Object.values(parCh)) { L.sort((a, b) => a.d.localeCompare(b.d) || (numDec(a) ?? 0) - (numDec(b) ?? 0));
+    L.forEach((k, i) => { const p = L[i - 1]; k.avant = p || null; k.calcule = r2(k.ttc - k.ret - (p ? p.ttc - p.ret : 0)); k.du = k.net != null && k.net !== '' ? r2(k.net) : k.calcule; k.baisse = !!p && k.ht < p.ht - .01; }); }
+  // paiements : la ligne du relevé fait foi ; un paiement noté à la main puis trouvé sur le relevé n'est compté qu'une fois
+  const E = [...BQ.lignes, ...BQ.ops].filter(l => !l.ign && l.cre && l.ty === 'entree'), pris = new Set();
+  const lier = (k, l, auto) => { pris.add(l); k.recus.push({ d: l.d, m: l.cre, l, auto }); l.dc = k; l.autoDec = auto; if (l.ch == null) l.ch = k.ch; };
+  const parId = Object.fromEntries(liste.map(k => [k.id, k]));
+  for (const l of E) if (parId[l.dec]) lier(parId[l.dec], l, 0);
+  const libre = l => !pris.has(l) && l.dec !== 'aucun', ecartJ = (a, b) => Math.abs(jrs(a, b)), chrono = [...liste].sort((a, b) => a.d.localeCompare(b.d));
+  const seul = (l, m) => l.ch != null || liste.filter(k => Math.abs(k.du - m) <= 1 && !k.recus.length).length <= 1; // sans chantier : seulement s'il n'y a pas de doute
+  for (const k of chrono) for (const p of k.paiements) { const l = [...E.filter(l => l.dc === k && !k.paiements.some(q => q.l === l)), ...E.filter(libre)].filter(l => (l.dc === k || l.ch == null || memeCh(l.ch, k.ch)) && Math.abs(l.cre - p.m) <= 1 && ecartJ(l.d, p.d) <= 20).sort((a, b) => ecartJ(a.d, p.d) - ecartJ(b.d, p.d))[0];
+    if (l) { p.l = l; if (l.dc !== k) lier(k, l, 1); } }
+  for (const k of chrono) { if (!(k.du > 1) || k.recus.length || k.paiements.length) continue; const pv = prevuDec(k);
+    const l = E.filter(l => libre(l) && (l.ch == null || memeCh(l.ch, k.ch)) && Math.abs(l.cre - k.du) <= 1 && l.d >= addDays(k.d, -5) && seul(l, k.du)).sort((a, b) => ecartJ(a.d, pv) - ecartJ(b.d, pv))[0]; if (l) lier(k, l, 1); }
+  for (const k of liste) { k.pv = prevuDec(k); k.recu = r2(k.recus.reduce((s, x) => s + x.m, 0) + k.paiements.filter(p => !p.l).reduce((s, p) => s + p.m, 0)); k.reste = r2(k.du - k.recu);
+    k.dates = [...k.recus.map(x => x.d), ...k.paiements.filter(p => !p.l).map(p => p.d)].sort(); k.etat = k.reste <= 1 ? 'paye' : k.pv < AUJ ? 'retard' : 'attente'; }
+  // le chantier reprend les travaux de son dernier décompte
+  for (const c of chs) { const L = parCh[c.id]; if (!L) continue; const der = L.at(-1); c.dec = L; c.ht = der.ht; c.num = String(der.num || ''); c.ttc = der.ttc; c.aEnc = r2(L.reduce((s, k) => s + (k.etat === 'paye' ? 0 : k.reste), 0)); }
+  DC = { liste, parCh, retard: liste.filter(k => k.etat === 'retard'), libres: E.filter(l => libre(l) && l.ch != null && parCh[l.ch] && l.d >= parCh[l.ch][0].d) };
+}
+// une prévision saisie à la main pour le même décompte : on ne la compte pas une deuxième fois
+const prevDouble = p => p.sens === 'entree' && p.ch != null && !p.mensuel && (DC.parCh[p.ch] || []).find(k => { const n = sansAcc(p.lib).match(/\b(?:decompte|dec)\b(?: provisoire| definitif)?(?: n(?:o|um|umero)?)? (\d+)\b/); return n ? numDec(k) === Number(n[1]) : k.du > 0 && Math.abs(k.du - Number(p.m)) <= k.du * .01 && jrs(p.d, k.d) >= 0; }) || null;
+
+let fDec = { ch: '', e: '' };
+V.decomptes = () => {
+  const T = DC.liste, du = T.filter(k => k.etat !== 'paye'), tot = (L, f) => L.reduce((s, k) => s + f(k), 0);
+  if (fDec.ch && !DC.parCh[fDec.ch]) fDec.ch = '';
+  const retenue = tot(Object.values(DC.parCh).map(L => L.at(-1)), k => k.ret), anc = chs.filter(c => !c.dec && c.ht > 0);
+  const chip = (k, t) => `<button class="chip ${fDec.e === k ? 'on' : ''}" data-de="${k}">${t}</button>`;
+  const groupes = chs.filter(c => c.dec && (!fDec.ch || String(c.id) === fDec.ch)).map(c => [c, [...c.dec].reverse().filter(k => !fDec.e || (fDec.e === 'du' ? k.etat !== 'paye' : k.etat === fDec.e))]).filter(x => x[1].length);
+  const etat = k => k.etat === 'paye' ? `<span class="ok">✓ payé${k.dates.length ? ' le ' + fd(k.dates.at(-1)) : ''}</span>${k.recus.length ? `<div class="mu" style="font-size:12px">${k.recus.some(x => x.l.op) ? 'en attente du relevé' : 'trouvé sur le relevé'}</div>` : ''}${k.reste < -1 ? `<span class="flag">reçu ${dh(-k.reste)} DH de plus que le net</span>` : ''}`
+    : `${k.etat === 'retard' ? `<span class="flag">en retard de ${jrs(AUJ, k.pv)} jour${jrs(AUJ, k.pv) > 1 ? 's' : ''}</span>` : `prévu le ${fd(k.pv)}`}${k.recu > 0 ? `<div class="mu" style="font-size:12px">reçu ${dh(k.recu)}, reste <b style="color:var(--ink)">${dh(k.reste)}</b></div>` : ''}`;
+  return `<div class="top"><div><h1>Décomptes</h1><div class="sub">Les travaux facturés, la garantie gardée par le client et ce qu’il doit encore payer</div></div>${chs.length ? '<button class="btn p" data-newdec>Ajouter un décompte</button>' : ''}</div>
+  ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
+  ${T.length ? `<div class="figs"><div class="fig"><span>À encaisser</span><strong>${dh(tot(du, k => k.reste))} DH</strong><small>${du.length} décompte${du.length > 1 ? 's' : ''}, compté${du.length > 1 ? 's' : ''} dans la <a href="#tresorerie">trésorerie</a></small></div>
+    <div class="fig"><span>En retard</span><strong class="${DC.retard.length ? 'acc' : ''}">${dh(tot(DC.retard, k => k.reste))} DH</strong><small>${DC.retard.length ? `${DC.retard.length} décompte${DC.retard.length > 1 ? 's' : ''} : date de paiement dépassée` : 'aucun décompte'}</small></div>
+    <div class="fig"><span>Retenue de garantie</span><strong>${dh(retenue)} DH</strong><small>gardée par les clients jusqu’à la réception</small></div>
+    <div class="fig"><span>Encaissé</span><strong>${dh(tot(T, k => k.recu))} DH</strong><small>sur ces décomptes</small></div></div>` : ''}
+  ${anc.length ? `<div class="warn"><b>${anc.length > 1 ? 'Ces chantiers ont' : 'Ce chantier a'} des travaux saisis à la main, sans date</b>${anc.map(c => `<div>${esc(c.nom)} : ${dh(c.ht)} DH HT${c.num ? `, décompte n° ${esc(c.num)}` : ''} <button class="btn s" data-newdec="${esc(c.id)}">Enregistrer ce décompte</button></div>`).join('')}</div>` : ''}
+  ${DC.libres.length ? `<div class="warn"><b>${DC.libres.length} encaissement${DC.libres.length > 1 ? 's' : ''} sans décompte</b>${DC.libres.slice(0, 6).map(l => `<div>${fd(l.d)} · ${dh(l.cre)} DH · ${esc(nomCh(l.ch))} <button class="btn s" data-cl="${esc(l.key)}">Choisir le décompte</button></div>`).join('')}</div>` : ''}
+  ${T.length ? `<div class="tools">${Object.keys(DC.parCh).length > 1 ? `<select class="in haut" data-dch aria-label="Chantier"><option value="">Tous les chantiers</option>${chs.filter(c => c.dec).map(c => `<option value="${esc(c.id)}" ${String(c.id) === fDec.ch ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}</select>` : ''}<div class="seg mini">${chip('', 'Tous')}${chip('du', `À encaisser${du.length ? ` <b>${du.length}</b>` : ''}`)}${chip('retard', 'En retard')}${chip('paye', 'Payés')}</div></div>
+  ${groupes.length ? `<div class="scroll"><table class="stack dect"><thead><tr><th>Décompte</th><th class="n">Travaux HT</th><th class="n">TTC</th><th class="n">Retenue</th><th class="n">Net à payer</th><th>Paiement</th><th></th></tr></thead><tbody>
+  ${groupes.map(([c, L]) => `<tr class="mh"><td colspan="7" data-l=""><b>${esc(c.nom)}</b><span>${c.montant ? `${Math.round(c.ttc / c.montant * 100)} % du marché exécuté · ` : ''}${c.aEnc > 1 ? `${dh(c.aEnc)} DH à encaisser` : 'tout est encaissé'}</span></td></tr>${L.map(k => `<tr><td><b style="font-weight:500">${k.num ? 'N° ' + esc(k.num) : 'Décompte'}</b> · ${fd(k.d)}${k.note ? `<div class="mu" style="font-size:13px">${esc(k.note)}</div>` : ''}${k.baisse ? '<span class="flag">cumul plus petit que le décompte précédent</span>' : ''}</td>
+    <td class="n">${dh(k.ht)}</td><td class="n">${dh(k.ttc)}</td><td class="n">${k.ret ? dh(k.ret) : '<span class="mu">0</span>'}</td><td class="n"><b style="font-weight:600">${dh(k.du, 1)}</b>${k.net != null && k.net !== '' && Math.abs(k.du - k.calcule) > .01 ? '<div class="mu" style="font-size:12px">saisi à la main</div>' : ''}</td><td>${etat(k)}</td>
+    <td class="n actl">${btnPj(k, 'd:' + k.id)} ${k.etat === 'paye' ? '' : `<button class="btn s p" data-paydec="${esc(k.id)}">Payé</button> `}<button class="btn s" data-editdec="${esc(k.id)}">Modifier</button></td></tr>`).join('')}`).join('')}</tbody></table></div>` : '<p class="mu">Aucun décompte pour ce filtre.</p>'}
+  <p class="note">Travaux HT, TTC et retenue sont des cumuls depuis le début du chantier, comme sur le décompte. Le net à payer retire la retenue et ce que les décomptes précédents ont déjà facturé. Un encaissement du même montant trouvé sur un relevé marque le décompte payé tout seul.</p>`
+  : chs.length ? `<div class="vide"><h2>Aucun décompte</h2><p class="mu">Ajoutez vos décomptes : la marge du chantier et la trésorerie se mettent à jour toutes seules, et vous voyez ce que chaque client doit encore payer.</p><button class="btn p" data-newdec>Ajouter un décompte</button></div>`
+    : `<div class="vide"><h2>Ajoutez d’abord un chantier</h2><p class="mu">Un décompte appartient toujours à un chantier.</p><button class="btn p" data-newch>Ajouter un chantier</button></div>`}`;
+};
+
+function decompteDialog(id, ch0) {
+  const k0 = id ? DC.liste.find(x => x.id === id) : null, dlg = $('#dlg'); if (id && !k0) return;
+  const c0 = ch0 != null && chs.find(c => memeCh(c.id, ch0)), docId = k0 ? k0.id : idFen(), v = k0 ? { ...k0 } : { ch: c0 ? c0.id : chs.filter(c => !c.clos).length === 1 ? chs.find(c => !c.clos).id : null, d: AUJ, ...(c0 && !c0.dec && c0.ht ? { ht: c0.ht, ttc: r2(c0.ht * 1.2), num: c0.num } : {}) };
+  // avant ce décompte, sur le même chantier
+  const prec = (ch, d) => (DC.parCh[ch] || []).filter(k => k.id !== docId && (k.d < d || (k.d === d && k0 && k0.avant?.id === k.id))).at(-1) || null;
+  const suivant = ch => { const N = (DC.parCh[ch] || []).map(numDec).filter(n => n != null); return N.length ? String(Math.floor(Math.max(...N)) + 1) : '1'; };
+  // retenue habituelle : 10 % du TTC, plafonnée à 7 % du marché ; rien si le décompte précédent n'en avait pas (caution bancaire)
+  const retenueAuto = () => { const ch = idCh($('#d-ch').value), p = prec(ch, $('#d-d').value), m = chs.find(c => memeCh(c.id, ch))?.montant || 0, t = Number($('#d-ttc').value) || 0; return p && !p.ret ? 0 : r2(m ? Math.min(t * .1, m * .07) : t * .1); };
+  let main = { ttc: !!k0, ret: !!k0, prevu: !!k0?.prevu, num: !!(k0 || v.num) };
+  dlg.innerHTML = `<form id="fdec" data-garde><h2 style="font-size:22px;margin:0">${k0 ? 'Modifier le décompte' : 'Nouveau décompte'}</h2>
+    <label>Chantier<select id="d-ch" required><option value="">Choisir…</option>${optCh(v.ch)}</select></label>
+    <div class="row2"><label>N°<input id="d-n" maxlength="20" value="${esc(v.num || (v.ch != null ? suivant(v.ch) : ''))}"></label><label>Date du décompte<input id="d-d" type="date" required value="${esc(v.d)}"></label></div>
+    <p class="mu" style="margin:0;font-size:13px">Recopiez les montants <b style="color:var(--ink)">cumulés</b> du décompte (depuis le début du chantier).</p>
+    <div class="row2"><label>Travaux HT, cumul (DH)<input id="d-ht" type="number" step="0.01" min="0" inputmode="decimal" required value="${v.ht || ''}"></label><label>Total TTC, cumul (DH)<input id="d-ttc" type="number" step="0.01" min="0" inputmode="decimal" required value="${v.ttc || ''}"></label></div>
+    <div class="row2"><label>Retenue de garantie, cumul (DH)<input id="d-ret" type="number" step="0.01" min="0" inputmode="decimal" value="${k0 ? v.ret : ''}"></label><label>Paiement prévu le<input id="d-pv" type="date" value="${esc(k0 ? k0.pv : addDays(v.d, 60))}"></label></div>
+    <p class="mu" id="d-aide" style="margin:-4px 0 0;font-size:13px">Retenue proposée : 10 % du TTC, au plus 7 % du marché. Mettez 0 si une caution la remplace.</p>
+    <div class="kline" id="d-calc"></div>
+    <label>Net à payer imprimé, s’il est différent (DH)<input id="d-net" type="number" step="0.01" inputmode="decimal" value="${v.net != null ? v.net : ''}" placeholder="laisser vide : calculé"></label>
+    <label>Note<input id="d-note" maxlength="120" value="${esc(v.note || '')}" placeholder="Facultatif : pénalités, avance retenue…"></label>
+    ${k0?.paiements.length ? `<div><span class="mu" style="font-size:13px">Paiements notés à la main</span>${k0.paiements.map((p, i) => `<label class="chk"><input type="checkbox" data-pp="${i}" checked><span>${dh(p.m, 1)} DH le ${fd(p.d)}${p.l ? '<small>retrouvé sur le relevé, compté une seule fois</small>' : ''}</span></label>`).join('')}</div>` : ''}
+    <div class="acts" style="justify-content:space-between">${k0 ? '<button type="button" class="btn lien" id="d-del">Supprimer</button>' : '<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn" id="d-x">Annuler</button><button class="btn p">Enregistrer</button></span></div></form>`;
+  const maj = () => { const ch = idCh($('#d-ch').value), d = $('#d-d').value, ht = Number($('#d-ht').value) || 0;
+    if (!main.num && ch != null) $('#d-n').value = suivant(ch); if (!main.ttc) $('#d-ttc').value = ht ? r2(ht * 1.2) : ''; if (!main.ret) $('#d-ret').value = Number($('#d-ttc').value) ? retenueAuto() : ''; if (!main.prevu && d) $('#d-pv').value = addDays(d, 60);
+    const ttc = Number($('#d-ttc').value) || 0, ret = Number($('#d-ret').value) || 0, p = ch != null ? prec(ch, d) : null, net = r2(ttc - ret - (p ? p.ttc - p.ret : 0));
+    $('#d-calc').innerHTML = `<span>TTC ${dh(ttc)} − retenue ${dh(ret)}${p ? ` − déjà facturé ${dh(p.ttc - p.ret)} (${esc(nomDec(p).toLowerCase())})` : ''}</span><b>Net à payer</b><strong class="${net < 0 ? 'neg' : ''}">${dh(net, 1)} DH</strong>${p && ht && ht < p.ht ? `<span class="flag" style="margin:4px 0 0">Le cumul HT est plus petit que celui du ${esc(nomDec(p).toLowerCase())} (${dh(p.ht)}) : avez-vous saisi le mois au lieu du cumul ?</span>` : ''}`; };
+  for (const [i, k] of [['#d-ttc', 'ttc'], ['#d-ret', 'ret'], ['#d-pv', 'prevu'], ['#d-n', 'num']]) $(i).addEventListener('input', e => { main[k] = e.target.value !== ''; maj(); });
+  for (const i of ['#d-ht', '#d-ch', '#d-d']) $(i).addEventListener('input', maj); $('#d-ch').addEventListener('change', maj); maj();
+  $('#d-x').onclick = () => dlg.close();
+  $('#d-del')?.addEventListener('click', async () => { if (await confirmer(`Supprimer le ${nomDec(k0).toLowerCase()} ?${k0.pj?.length ? ' Ses pièces jointes seront effacées.' : ''}`) && await ecrire(async () => { await db.collection('decomptes').doc(k0.id).delete(); await effacerPieces(k0.pj); }, 'Décompte supprimé')) dlg.close(); });
+  $('#fdec').onsubmit = async e => { e.preventDefault(); const ch = idCh($('#d-ch').value), num = $('#d-n').value.trim(), ht = r2($('#d-ht').value), ttc = r2($('#d-ttc').value), ret = r2($('#d-ret').value), net = $('#d-net').value;
+    if (ch == null) { toast('Choisissez le chantier'); return; } if (!(ht > 0)) { toast('Indiquez le montant des travaux HT'); return; }
+    if (ttc < ht) { toast('Le TTC ne peut pas être plus petit que le HT'); return; }
+    if (ret > ttc) { toast('La retenue ne peut pas être plus grande que le TTC'); return; }
+    if (num && (DC.parCh[ch] || []).some(k => k.id !== docId && sansAcc(k.num) === sansAcc(num))) { toast(`Le décompte n° ${num} de ce chantier existe déjà`); return; }
+    const w = { ch, num, d: $('#d-d').value, ht, ttc, ret, net: net === '' ? null : r2(net), prevu: $('#d-pv').value || '', note: $('#d-note').value.trim() }, ote = [...dlg.querySelectorAll('[data-pp]')].filter(x => !x.checked).map(x => k0.paiements[x.dataset.pp]);
+    const ok = await ecrire(async () => { const ref = db.collection('decomptes').doc(docId);
+      if (!k0) return ref.set({ ...w, paiements: [], cree: new Date().toISOString() }); // en modification, les paiements et pièces ajoutés entre-temps restent
+      await surDoc('decomptes', docId, x => ({ ...w, paiements: (x.paiements || []).filter(p => !ote.some(o => o.id ? o.id === p.id : o.d === p.d && o.m === r2(p.m))) })); }, k0 ? 'Décompte modifié' : 'Décompte ajouté');
+    if (ok) dlg.close(); };
+  if (!dlg.open) dlg.showModal();
+}
+function payerDecompte(id) {
+  const k = DC.liste.find(x => x.id === id), dlg = $('#dlg'); if (!k) return;
+  dlg.innerHTML = `<form id="fpd2" data-garde><h2 style="font-size:22px;margin:0">${esc(nomDec(k))} payé</h2><p class="mu" style="margin:0">${esc(nomCh(k.ch))} · reste à encaisser ${dh(k.reste, 1)} DH</p>
+    <div class="row2"><label>Date du paiement<input id="y-d" type="date" required value="${AUJ}"></label><label>Montant reçu (DH)<input id="y-m" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${k.reste}"></label></div>
+    <p class="mu" style="margin:0;font-size:13px">Quand ce paiement apparaîtra sur un relevé, il sera reconnu et ne sera pas compté deux fois.</p>
+    <div class="acts"><button type="button" class="btn" id="y-x">Annuler</button><button class="btn p">Enregistrer</button></div></form>`;
+  $('#y-x').onclick = () => dlg.close();
+  $('#fpd2').onsubmit = async e => { e.preventDefault(); const p = { d: $('#y-d').value, m: r2($('#y-m').value), id: idFen() }; if (!(p.m > 0)) return;
+    if (await ecrire(() => surDoc('decomptes', id, x => ({ paiements: [...(x.paiements || []).filter(q => q.id !== p.id), p] })), 'Paiement enregistré')) dlg.close(); };
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  const bloque = () => { if (peutEnregistrer()) return false; toast(etatEnr() || 'Enregistrement indisponible'); return true; };
+  if ('newdec' in d) { if (!bloque()) decompteDialog(null, d.newdec || null); }
+  else if (d.editdec) { if (!bloque()) decompteDialog(d.editdec); }
+  else if (d.paydec) { if (!bloque()) payerDecompte(d.paydec); }
+  else if ('de' in d) { fDec.e = d.de; render(); } });
+document.addEventListener('change', e => { if (e.target.matches('[data-dch]')) { fDec.ch = e.target.value; render(); } });
+
+// ---------- Justificatifs joints par le bureau : photos et PDF sur une ligne d'espèces, de banque ou un décompte ----------
+// Le fichier est dans « pieces » (découpé s'il est gros) ; la ligne garde seulement sa référence dans pj : [{ id, nom, t, n }].
+const PJ_MAX = 4e6, PJ_BLOC = 900000;
+const nbPj = l => (l.bon ? 1 : 0) + (l.pj?.length || 0);
+const btnPj = (l, cle) => { const n = nbPj(l); return `<button class="btn s pjb" data-pj="${esc(cle)}" title="${n ? `${n} justificatif${n > 1 ? 's' : ''} : voir ou ajouter` : 'Joindre un bon ou une facture'}">${n ? `📎 ${n}` : 'Joindre'}</button>`; };
+// modifie un document en repartant de sa version actuelle
+async function surDoc(col, id, fn) {
+  const ref = db.collection(col).doc(id), calc = d => { if (!d.exists) throw perdue('Cet élément a été supprimé entre-temps : rien n’a été changé.'); return fn(d.data()); };
+  if (ref.modifier) await ref.modifier(calc); else await ref.update(calc(await ref.get()));
+}
+async function effacerPieces(pj) { for (const x of pj || []) for (let i = 0; i < (x.n || 1); i++) await db.collection('pieces').doc(i ? `${x.id}-${i}` : x.id).delete().catch(() => {}); }
+const pjDe = L => (L || []).flatMap(l => l.pj || []);
+// la ligne visée : « e:clé » espèces, « b:clé » banque, « d:id » décompte
+function ciblePj(cle) {
+  const k = cle.slice(2), t = cle[0], l = t === 'e' ? ES.lignes.find(x => x.key === k) : t === 'b' ? [...BQ.lignes, ...BQ.ops].find(x => x.key === k) : DC.liste.find(x => x.id === k); if (!l) return null;
+  const col = t === 'e' ? 'imports' : t === 'd' ? 'decomptes' : l.op ? 'ops' : 'releves';
+  const changer = f => col === 'imports' || col === 'releves' ? surLignes(col, l.doc, L => { const i = trouver(L, l); if (i < 0) throw perdue('Cette ligne a été supprimée ou modifiée entre-temps : rien n’a été joint.'); L[i] = { ...L[i], pj: f(L[i].pj || []) }; return L; }) : surDoc(col, l.id, x => ({ pj: f(x.pj || []) }));
+  return { l, changer, titre: t === 'd' ? `${nomDec(l)} · ${nomCh(l.ch)}` : l.lib || 'Ligne', sous: `${fd(l.d)} · ${dh(t === 'd' ? l.du : l.m || l.deb || l.cre, 1)} DH${t === 'e' ? ' · ' + nomP(l.p) : t === 'b' ? ' · ' + nomCpt(l.c) : ''}` };
+}
+const enDataUrl = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(new Error('Fichier illisible')); r.readAsDataURL(b); });
+async function preparerPiece(f) {
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { if (f.size > PJ_MAX) throw new Error(`« ${f.name} » est trop gros (${(f.size / 1e6).toFixed(1)} Mo, 4 Mo au plus). Prenez plutôt une photo.`);
+    const u = await enDataUrl(new Blob([await f.arrayBuffer()], { type: 'application/pdf' })); if (!u.startsWith('data:application/pdf;base64,JVBER')) throw new Error(`« ${f.name} » n’est pas un vrai PDF`); return { t: 'pdf', data: u }; }
+  if (!/^image\//.test(f.type)) throw new Error(`« ${f.name} » : seulement des photos ou des PDF`);
+  let bmp; try { bmp = await createImageBitmap(f); } catch { throw new Error(`« ${f.name} » : photo illisible (enregistrez-la en JPG ou PNG)`); }
+  for (const [cote, q] of [[1800, .78], [1600, .68], [1300, .6], [1000, .5]]) { const e = Math.min(1, cote / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * e)); c.height = Math.max(1, Math.round(bmp.height * e));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', q); if (u.length < 700000) return { t: 'img', data: u }; }
+  throw new Error(`« ${f.name} » : photo trop lourde`);
+}
+async function lirePiece(x) {
+  let d = ''; for (let i = 0; i < Math.min(x.n || 1, 12); i++) { const s = await db.collection('pieces').doc(i ? `${x.id}-${i}` : x.id).get(); if (!s.exists) return null; d += s.data().d || ''; }
+  return (x.t === 'pdf' ? /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/ : /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).test(d) ? d : null;
+}
+const enBlob = u => { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: u.slice(5, u.indexOf(';')) }); };
+function piecesDialog(cle) {
+  const c = ciblePj(cle), dlg = $('#dlg'); if (!c) return; let pj = [...(c.l.pj || [])]; const vues = new Map(), urls = [];
+  const adresse = u => { const x = URL.createObjectURL(enBlob(u)); urls.push(x); return x; }, nomF = x => (x.nom || 'justificatif').replace(/\.[a-z0-9]{2,5}$/i, '') + (x.t === 'pdf' ? '.pdf' : '.jpg');
+  dlg.addEventListener('close', () => urls.forEach(u => URL.revokeObjectURL(u)), { once: true });
+  const carte = x => { const u = vues.get(x.id); return `<div class="pj"><div class="pj-v">${u === undefined ? '<p class="mu">Chargement…</p>' : u === null ? `<p class="mu">${x.bon ? 'Photo pas encore arrivée : le téléphone l’enverra dès qu’il aura du réseau.' : 'Ce fichier n’a pas pu être lu.'}</p>` : x.t === 'pdf' ? `<a class="btn" href="${u}" target="_blank" rel="noopener">Ouvrir le PDF</a>` : `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(x.nom || 'Justificatif')}"></a>`}</div>
+    <div class="pj-l"><span>${esc(x.nom || 'Justificatif')}</span>${u ? `<a class="lienb" href="${u}" download="${esc(nomF(x))}">Télécharger</a>` : ''}${x.bon ? '' : `<button type="button" class="lienb neg" data-pjx="${esc(x.id)}">Retirer</button>`}</div></div>`; };
+  const draw = () => { const T = [...(c.l.bon ? [{ id: 'bon', bon: 1, t: 'img', nom: `Photo du bon envoyée par ${nomP(c.l.p)}` }] : []), ...pj];
+    dlg.innerHTML = `<form id="fpj" data-garde><h2 style="font-size:22px;margin:0">Justificatifs</h2><div class="kline"><span>${esc(c.sous)}</span><b>${esc(c.titre)}</b></div>
+      ${T.length ? `<div class="pjs">${T.map(carte).join('')}</div>` : '<p class="mu" style="margin:0">Aucun bon ni facture pour l’instant.</p>'}
+      <div class="acts" style="justify-content:space-between"><button type="button" class="btn" id="pj-x">Fermer</button><label class="btn p pj-add">Ajouter une photo ou un PDF<input type="file" id="pj-f" accept="image/*,application/pdf,.pdf" multiple hidden></label></div></form>`;
+    $('#pj-x').onclick = () => dlg.close(); $('#fpj').onsubmit = e => e.preventDefault();
+    $('#pj-f').onchange = e => joindre([...e.target.files]);
+    dlg.querySelectorAll('[data-pjx]').forEach(b => b.onclick = async () => { const x = pj.find(y => y.id === b.dataset.pjx); if (!x || !await confirmer(`Retirer « ${x.nom || 'ce justificatif'} » ? Le fichier sera effacé.`)) return;
+      if (await ecrire(async () => { await c.changer(P => P.filter(y => y.id !== x.id)); await effacerPieces([x]); }, 'Justificatif retiré')) { pj = pj.filter(y => y.id !== x.id); draw(); } });
+    for (const x of T) if (!vues.has(x.id)) { vues.set(x.id, undefined); (x.bon ? db.collection('bons').doc(c.l.p + '-' + c.l.id).get().then(s => { const i = s.exists ? s.data().img : null; return typeof i === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i) ? i : null; }) : lirePiece(x)).then(u => u && adresse(u), () => null).then(u => { vues.set(x.id, u || null); if (dlg.open && $('#fpj') && !dlg.dataset.envoi) draw(); }); } };
+  const joindre = async F => { if (!F.length || dlg.dataset.envoi) return; if (pj.length + F.length > 10) { toast('10 justificatifs au plus par ligne'); return; }
+    const P = []; toast('Préparation…', 20000); try { for (const f of F) P.push({ ...await preparerPiece(f), id: nouvelId(), nom: f.name.slice(0, 80) }); } catch (e) { toast(e.message || 'Fichier illisible', 6000); $('#pj-f').value = ''; return; }
+    const refs = P.map(p => ({ id: p.id, nom: p.nom, t: p.t, n: Math.ceil(p.data.length / PJ_BLOC) })), ids = new Set(refs.map(r => r.id));
+    const ok = await ecrire(async () => { // les fichiers d'abord, puis la ligne : jamais de référence vers un fichier absent
+      for (const [j, p] of P.entries()) for (let i = 0; i < refs[j].n; i++) await db.collection('pieces').doc(i ? `${p.id}-${i}` : p.id).set({ d: p.data.slice(i * PJ_BLOC, (i + 1) * PJ_BLOC), ...(i ? {} : { nom: p.nom, t: p.t, n: refs[j].n, le: new Date().toISOString() }) });
+      await c.changer(X => [...X.filter(y => !ids.has(y.id)), ...refs]); }, P.length > 1 ? `${P.length} justificatifs joints` : 'Justificatif joint', 120000);
+    if (ok) { pj = [...pj, ...refs]; P.forEach(p => vues.set(p.id, adresse(p.data))); } if (dlg.open && $('#fpj')) draw(); };
+  draw(); if (!dlg.open) dlg.showModal();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-pj]'); if (!t) return; if (!peutEnregistrer()) { toast(etatEnr() || 'Enregistrement indisponible'); return; } piecesDialog(t.dataset.pj); });
+
+// ---------- Export Excel pour le comptable (.xlsx écrit ici, sans bibliothèque) ----------
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function zipper(fichiers) { // [[nom, texte]]
+  const te = new TextEncoder(), P = [], Z = []; let off = 0;
+  for (const [nom, txt] of fichiers) { const n = te.encode(nom), u = te.encode(txt), crc = crc32(u); let d = u, meth = 0;
+    if (window.CompressionStream) try { d = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); meth = 8; } catch { d = u; meth = 0; }
+    const h = (sig, central) => { const b = new DataView(new ArrayBuffer(central ? 46 : 30)); let o = 0; const w2 = v => { b.setUint16(o, v, true); o += 2; }, w4 = v => { b.setUint32(o, v, true); o += 4; };
+      w4(sig); if (central) w2(20); w2(20); w2(0x800); w2(meth); w2(0); w2(0x5A21); w4(crc); w4(d.length); w4(u.length); w2(n.length); w2(0); if (central) { w2(0); w2(0); w2(0); w4(0); w4(off); } return new Uint8Array(b.buffer); };
+    const l = h(0x04034b50, false); Z.push(h(0x02014b50, true), n); P.push(l, n, d); off += l.length + n.length + d.length; }
+  const tz = Z.reduce((s, x) => s + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, fichiers.length, true); e.setUint16(10, fichiers.length, true); e.setUint32(12, tz, true); e.setUint32(16, off, true);
+  return new Blob([...P, ...Z, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xm = v => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, m => m.length === 2 ? m : '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const colX = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+// f = { nom, cols: [{ t: titre, w: largeur, f: 'd' date | 'n' montant | 'i' entier | '' texte, s: 1 = total }], L: lignes, libre: 1 = sans titres ni filtre }
+function feuilleX(f) {
+  const c = (i, r, v, st) => { const ref = colX(i) + r; if (v == null || v === '') return st ? `<c r="${ref}" s="${st}"/>` : ''; if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${st ? ` s="${st}"` : ''}><v>${v}</v></c>`; return `<c r="${ref}"${st ? ` s="${st}"` : ''} t="inlineStr"><is><t xml:space="preserve">${xm(v)}</t></is></c>`; };
+  const val = (v, k) => k === 'd' ? /^\d{4}-\d\d-\d\d$/.test(v || '') ? Date.parse(v + 'T00:00:00Z') / 864e5 + 25569 : v : k ? v == null || v === '' ? null : Math.round(Number(v) * 100) / 100 : v, ST = { d: 2, n: 3, i: 7, '': 0 }, n = f.L.length, der = n + 1;
+  const larg = `<cols>${f.cols.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x.w || 14}" customWidth="1"/>`).join('')}</cols>`;
+  if (f.libre) return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>${larg}<sheetData>${f.L.map((r, j) => `<row r="${j + 1}">${r.map((v, i) => c(i, j + 1, val(v, typeof v === 'number' ? 'n' : ''), j === 0 ? 6 : typeof v === 'number' ? 3 : i ? 8 : 0)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const tot = n && f.cols.some(x => x.s) ? `<row r="${der + 1}">${f.cols.map((x, i) => x.s ? `<c r="${colX(i)}${der + 1}" s="5"><f>SUBTOTAL(109,${colX(i)}2:${colX(i)}${der})</f><v>${Math.round(f.L.reduce((s, r) => s + (Number(r[i]) || 0), 0) * 100) / 100}</v></c>` : c(i, der + 1, i === 0 ? 'Total' : null, 4)).join('')}</row>` : '';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${larg}<sheetData><row r="1">${f.cols.map((x, i) => c(i, 1, x.t, 1)).join('')}</row>${f.L.map((r, j) => `<row r="${j + 2}">${f.cols.map((x, i) => c(i, j + 2, val(r[i], x.f || ''), ST[x.f || ''])).join('')}</row>`).join('')}${tot}</sheetData>${n ? `<autoFilter ref="A1:${colX(f.cols.length - 1)}${der}"/>` : ''}<pageSetup orientation="landscape"/></worksheet>`;
+}
+function classeurX(F) {
+  const NS = 'http://schemas.openxmlformats.org', nomsF = F.map(f => f.nom.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD5F5E3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F0"/></patternFill></fill></fills><borders count="2"><border/><border><top style="thin"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/><xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="4" fontId="1" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf fontId="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipper([['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${F.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>${nomsF.map((n, i) => `<sheet name="${xm(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${F.some(f => !f.libre && f.L.length) ? `<definedNames>${F.map((f, i) => f.libre || !f.L.length ? '' : `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xm(nomsF[i].replace(/'/g, "''"))}'!$A$1:$${colX(f.cols.length - 1)}$${f.L.length + 1}</definedName>`).join('')}</definedNames>` : ''}</workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships">${F.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rIdS" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles], ...F.map((f, i) => [`xl/worksheets/sheet${i + 1}.xml`, feuilleX(f)])]);
+}
+
+// ---------- contenu : les mêmes lignes que celles comptées dans l'app, donc les mêmes totaux ----------
+const impX = (aff, ch) => aff === 'fixe' ? 'Frais fixes' : aff === 'chantier' && ch != null ? chs.find(c => memeCh(c.id, ch))?.nom || 'Chantier introuvable' : 'À classer';
+function donneesExport({ du = '', au = '', ch = '', p = '' }) {
+  const per = d => { const m = String(d).slice(0, 7); return (!du || m >= du) && (!au || m <= au); }, parCh = (aff, c) => !ch || (ch === 'fixe' ? aff === 'fixe' : aff === 'chantier' && String(c) === ch);
+  const dep = CHG.filter(g => per(g.d) && (!p || g.p === p) && parCh(g.aff, g.ch)).sort((a, b) => a.d.localeCompare(b.d));
+  const touche = l => l.parts?.length && l.ty === 'depense' ? l.parts.some(x => parCh(x.aff, x.ch)) : l.f ? parCh(l.f.type === 'leasing' ? l.f.aff || 'fixe' : 'fixe', l.f.ch) : l.cre ? ch !== 'fixe' && l.ch != null && String(l.ch) === ch : parCh(l.aff, l.ch);
+  const esp = ES.lignes.filter(l => !l.ign && per(l.d) && (!p || l.p === p) && (!ch || (l.t === 'depense' && parCh(l.aff, l.ch)))).sort((a, b) => a.d.localeCompare(b.d));
+  const bq = p ? [] : [...BQ.lignes, ...BQ.ops].filter(l => !l.ign && per(l.d) && (!ch || touche(l))).sort((a, b) => a.d.localeCompare(b.d));
+  const sal = ES.paies.filter(x => per(x.date) && (!p || x.p === p)).flatMap(x => x.lignes.filter(l => parCh(l.aff, l.ch)).map(l => ({ x, l })));
+  const dec = p || ch === 'fixe' ? [] : DC.liste.filter(k => per(k.d) && (!ch || String(k.ch) === ch)).sort((a, b) => a.d.localeCompare(b.d));
+  return { dep, esp, bq, sal, dec };
+}
+function feuillesExport(o) {
+  const { dep, esp, bq, sal, dec } = donneesExport(o), F = [], som = L => r2(L.reduce((s, g) => s + g.m, 0)), pj = l => l && nbPj(l) ? 'oui' : 'non', mL = m => MOIS_LONG(m);
+  const mode = g => g.src === 'banque' ? 'Banque' : 'Espèces', payeur = g => g.src === 'banque' ? nomCpt(g.c) : nomP(g.p);
+  const verif = l => l?.flags?.length ? l.flags.join(' ; ') : '';
+  const D1 = dep.map(g => [g.d, mL(g.d.slice(0, 7)), mode(g), payeur(g), g.x ? `Salaire en espèces · ${g.nom || ''}` : g.l?.lib || '', g.l?.ref || (g.l?.num ? 'chèque ' + g.l.num : ''), g.cat || 'À classer', impX(g.aff, g.ch), g.m, g.x ? 'liste de paie' : pj(g.l), g.x ? '' : verif(g.l)]);
+  const imps = [...chs.filter(c => dep.some(g => g.aff === 'chantier' && memeCh(g.ch, c.id))).map(c => c.nom), ...['Frais fixes', 'Chantier introuvable', 'À classer'].filter(n => dep.some(g => impX(g.aff, g.ch) === n))];
+  const croise = (cle, tri) => { const M = {}; for (const g of dep) { const k = cle(g), o = M[k] ||= {}; const i = impX(g.aff, g.ch); o[i] = (o[i] || 0) + g.m; } return Object.entries(M).sort(tri).map(([k, o]) => [k, o]); };
+  const colI = [...imps.map(n => ({ t: n, w: Math.min(34, Math.max(14, n.length + 2)), f: 'n', s: 1 })), { t: 'Total', w: 16, f: 'n', s: 1 }], rang = o => [...imps.map(n => o[n] || 0), Object.values(o).reduce((a, b) => a + b, 0)];
+  const an = [...new Set(dep.map(g => g.d.slice(0, 7)))].sort(), pers2 = {};
+  for (const l of esp) { const k = l.p + '|' + l.d.slice(0, 7), s = pers2[k] ||= { dep: 0, sal: 0, recu: 0, remis: 0 }; if (l.t === 'entree') s.recu += l.m; else if (l.t === 'transfert') s.remis += l.m; }
+  for (const g of dep) if (g.p) { const s = pers2[g.p + '|' + g.d.slice(0, 7)] ||= { dep: 0, sal: 0, recu: 0, remis: 0 }; s.dep += g.m; if (RE_SAL.test(g.cat || '')) s.sal += g.m; }
+  const aV = dep.filter(g => !g.x && g.l?.flags?.length).length, nomC = o.ch === 'fixe' ? 'Frais fixes' : o.ch ? chs.find(c => String(c.id) === o.ch)?.nom : 'Tous', soldes = o.ch ? [] : ENR.personnes.filter(q => !o.p || q.id === o.p);
+  F.push({ nom: 'Résumé', libre: 1, cols: [{ w: 46 }, { w: 20 }], L: [['ERRATEL · dépenses pour la comptabilité'], [], ['Période', o.du || o.au ? `${o.du ? mL(o.du) : 'début'} à ${o.au ? mL(o.au) : 'aujourd’hui'}` : an.length ? `${mL(an[0])} à ${mL(an.at(-1))}` : 'aucune dépense'], ['Chantier', nomC], ['Personne', o.p ? nomP(o.p) : 'Toutes'], ['Exporté le', fd(AUJ)], [],
+    ['Total des dépenses (DH)', som(dep)], ['   par la banque', som(dep.filter(g => g.src === 'banque'))], ['   en espèces', som(dep.filter(g => g.src !== 'banque'))], ['   dont salaires', som(dep.filter(g => RE_SAL.test(g.cat || '')))], ['Dépenses sans justificatif joint', som(dep.filter(g => !g.x && !nbPj(g.l || {})))], ['Lignes encore à classer ou à vérifier', String(aV)], [],
+    ...(o.p || o.ch ? [] : ENR.comptes.map(c => [`Solde ${c.nom}${BQ.parC[c.id]?.au ? ' au ' + fd(BQ.parC[c.id].au) : ''}`, r2(BQ.parC[c.id]?.solde)])), ...soldes.filter(q => !q.parti || Math.abs(ES.parP[q.id].solde) > .5).map(q => [`Espèces en main aujourd’hui · ${q.nom}`, r2(ES.parP[q.id].solde)]), [],
+    ['Une remise d’espèces d’une personne à une autre n’est pas une dépense : elle est comptée quand l’argent est dépensé.'], ['Pour un emprunt, seuls les intérêts sont une dépense ; un loyer de leasing l’est en entier.'], ['Les lignes marquées « ne pas compter » ne figurent pas dans ce fichier.']] });
+  F.push({ nom: 'Dépenses', cols: [{ t: 'Date', w: 12, f: 'd' }, { t: 'Mois', w: 16 }, { t: 'Mode', w: 10 }, { t: 'Payé par', w: 24 }, { t: 'Libellé', w: 44 }, { t: 'Référence', w: 16 }, { t: 'Catégorie', w: 24 }, { t: 'Chantier', w: 32 }, { t: 'Montant (DH)', w: 15, f: 'n', s: 1 }, { t: 'Justificatif', w: 13 }, { t: 'À vérifier', w: 34 }], L: D1 });
+  if (dep.length) { F.push({ nom: 'Par mois', cols: [{ t: 'Mois', w: 18 }, ...colI], L: croise(g => g.d.slice(0, 7), (a, b) => a[0].localeCompare(b[0])).map(([k, x]) => [mL(k), ...rang(x)]) });
+    F.push({ nom: 'Par chantier', cols: [{ t: 'Catégorie', w: 28 }, ...colI], L: croise(g => g.cat || 'À classer', (a, b) => Object.values(b[1]).reduce((s, v) => s + v, 0) - Object.values(a[1]).reduce((s, v) => s + v, 0)).map(([k, x]) => [k, ...rang(x)]) }); }
+  const PP = Object.entries(pers2).map(([k, s]) => [...k.split('|'), s]).sort((a, b) => nomP(a[0]).localeCompare(nomP(b[0])) || a[1].localeCompare(b[1]));
+  if (PP.length) F.push({ nom: 'Par personne', cols: [{ t: 'Personne', w: 26 }, { t: 'Mois', w: 18 }, ...(o.ch ? [] : [{ t: 'Reçu', w: 15, f: 'n', s: 1 }, { t: 'Remis à d’autres', w: 16, f: 'n', s: 1 }]), { t: 'Dépensé', w: 15, f: 'n', s: 1 }, { t: 'dont salaires', w: 15, f: 'n', s: 1 }], L: PP.map(([q, m, s]) => [nomP(q), mL(m), ...(o.ch ? [] : [s.recu, s.remis]), s.dep, s.sal]) });
+  if (esp.length) F.push({ nom: 'Espèces', cols: [{ t: 'Date', w: 12, f: 'd' }, { t: 'Personne', w: 24 }, { t: 'Type', w: 12 }, { t: 'Remis à / reçu de', w: 24 }, { t: 'Libellé', w: 40 }, { t: 'Catégorie', w: 24 }, { t: 'Chantier', w: 30 }, { t: 'Entrée', w: 14, f: 'n', s: 1 }, { t: 'Sortie', w: 14, f: 'n', s: 1 }, { t: 'Justificatif', w: 13 }, { t: 'À vérifier', w: 34 }],
+    L: esp.map(l => [l.d, nomP(l.p), l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? 'Remise' : 'Reçu', l.t === 'transfert' ? l.vers ? nomP(l.vers) : '?' : l.t === 'entree' ? l.de ? nomP(l.de) : l.banque ? nomCpt(l.banque.c) : '' : '', l.lib || '', l.t === 'depense' ? l.cat || 'À classer' : '', l.t === 'depense' ? impX(l.aff, l.ch) : '', l.t === 'entree' ? l.m : null, l.t === 'entree' ? null : l.m, pj(l), verif(l)]) });
+  if (sal.length) F.push({ nom: 'Salaires en espèces', cols: [{ t: 'Mois', w: 18 }, { t: 'Date', w: 12, f: 'd' }, { t: 'Payé par', w: 24 }, { t: 'Ouvrier', w: 28 }, { t: 'Chantier', w: 30 }, { t: 'Montant (DH)', w: 15, f: 'n', s: 1 }, { t: 'Remarque', w: 44 }], L: sal.map(({ x, l }) => [mL(x.mois), x.date, nomP(x.p), l.nom, l.aff ? impX(l.aff, l.ch) : '', l.m, x.compte ? '' : 'détail d’une ligne « Salaires » déjà dans Dépenses']) });
+  if (bq.length) F.push({ nom: 'Banque', cols: [{ t: 'Date', w: 12, f: 'd' }, { t: 'Compte', w: 24 }, { t: 'Libellé', w: 44 }, { t: 'Référence', w: 16 }, { t: 'Type', w: 20 }, { t: 'Classement', w: 40 }, { t: 'Débit', w: 15, f: 'n', s: 1 }, { t: 'Crédit', w: 15, f: 'n', s: 1 }, { t: 'Note', w: 30 }, { t: 'Justificatif', w: 13 }],
+    L: bq.map(l => [l.d, nomCpt(l.c), l.lib || '', l.ref || (l.num ? 'chèque ' + l.num : ''), (l.ty ? TYB[l.ty] : 'À classer') + (l.op ? ' (relevé attendu)' : ''), l.ty === 'depense' ? l.parts?.length ? l.parts.map(q => `${impX(q.aff, q.ch)} ${dh(q.m, 1)}`).join(' ; ') : `${l.cat || 'À classer'} · ${impX(l.aff, l.ch)}` : l.ty === 'remise' ? (l.vers ? nomP(l.vers) : '?') : l.ty === 'interne' ? (l.cpt ? nomCpt(l.cpt) : '?') : l.ty === 'echeance' ? (l.f ? `${l.f.nom} ${l.e.n}/${l.f.ech.length}` : '?') : l.ty === 'entree' ? (l.dc ? `${nomDec(l.dc)} · ${nomCh(l.dc.ch)}` : l.ch != null ? impX('chantier', l.ch) : '') : '', l.deb, l.cre, l.note || '', pj(l)]) });
+  if (dec.length) F.push({ nom: 'Décomptes', cols: [{ t: 'Date', w: 12, f: 'd' }, { t: 'Chantier', w: 34 }, { t: 'N°', w: 8 }, { t: 'Travaux HT (cumul)', w: 18, f: 'n' }, { t: 'TVA (cumul)', w: 16, f: 'n' }, { t: 'TTC (cumul)', w: 16, f: 'n' }, { t: 'Retenue (cumul)', w: 16, f: 'n' }, { t: 'Net à payer', w: 16, f: 'n', s: 1 }, { t: 'Encaissé', w: 16, f: 'n', s: 1 }, { t: 'Reste', w: 16, f: 'n', s: 1 }, { t: 'Payé le', w: 12, f: 'd' }],
+    L: dec.map(k => [k.d, chs.find(c => memeCh(c.id, k.ch))?.nom || '', k.num || '', k.ht, k.ttc - k.ht, k.ttc, k.ret, k.du, k.recu, Math.abs(k.reste) <= 1 ? 0 : k.reste, k.dates.at(-1) || '']) });
+  return { F, n: dep.length, total: som(dep), aV };
+}
+function exportDialog(p0 = '') {
+  const dlg = $('#dlg'), M = [...new Set([...CHG.map(g => g.d), ...ES.lignes.map(l => l.d), ...BQ.lignes.map(l => l.d), ...DC.liste.map(k => k.d)].map(d => d.slice(0, 7)))].sort(), cur = AUJ.slice(0, 7), av = addMois(cur + '-01', -1).slice(0, 7);
+  const o = { du: M.includes(cur) || !M.length ? cur : M.at(-1), au: M.includes(cur) || !M.length ? cur : M.at(-1), ch: '', p: p0 }, RAC = [['Ce mois', cur, cur], ['Mois dernier', av, av], ['Cette année', AUJ.slice(0, 4) + '-01', AUJ.slice(0, 4) + '-12'], ['Tout', '', '']];
+  dlg.innerHTML = `<form id="fx" data-garde><h2 style="font-size:22px;margin:0">Exporter en Excel</h2><p class="mu" style="margin:0">Un classeur pour le comptable : chaque dépense, puis les totaux par mois, par chantier et par personne.</p>
+    <div class="seg" id="x-r">${RAC.map(([t], i) => `<button type="button" data-xr="${i}">${t}</button>`).join('')}</div>
+    <div class="row2"><label>Du mois<input type="month" id="x-du"></label><label>Au mois<input type="month" id="x-au"></label></div>
+    <div class="row2"><label>Chantier<select id="x-ch"><option value="">Tous</option><option value="fixe">Frais fixes</option>${optCh('')}</select></label><label>Personne<select id="x-p"><option value="">Toutes, et la banque</option>${[...ENR.personnes].sort((a, b) => a.nom.localeCompare(b.nom)).map(q => `<option value="${esc(q.id)}" ${q.id === p0 ? 'selected' : ''}>${esc(q.nom)}</option>`).join('')}</select></label></div>
+    <div class="kline" id="x-i"></div><div class="acts"><button type="button" class="btn" id="x-x">Annuler</button><button class="btn p">Télécharger</button></div></form>`;
+  const maj = () => { $('#x-du').value = o.du; $('#x-au').value = o.au; dlg.querySelectorAll('[data-xr]').forEach(b => b.classList.toggle('on', RAC[b.dataset.xr][1] === o.du && RAC[b.dataset.xr][2] === o.au));
+    const d = donneesExport(o).dep, aV = d.filter(g => !g.x && g.l?.flags?.length).length; $('#x-i').innerHTML = `<span>${d.length} dépense${d.length > 1 ? 's' : ''}</span><strong>${dh(d.reduce((s, g) => s + g.m, 0), 1)} DH</strong>${aV ? `<span class="flag" style="margin:4px 0 0">${aV} encore à classer ou à vérifier</span>` : ''}`; };
+  dlg.querySelectorAll('[data-xr]').forEach(b => b.onclick = () => { [, o.du, o.au] = RAC[b.dataset.xr]; maj(); });
+  for (const [i, k] of [['#x-du', 'du'], ['#x-au', 'au'], ['#x-ch', 'ch'], ['#x-p', 'p']]) $(i).onchange = e => { o[k] = e.target.value; maj(); }; maj();
+  $('#x-x').onclick = () => dlg.close();
+  $('#fx').onsubmit = async e => { e.preventDefault(); if (o.du && o.au && o.du > o.au) { toast('Le premier mois est après le dernier'); return; }
+    const { F, n } = feuillesExport(o); if (!n && F.length < 3) { toast('Rien à exporter sur cette période'); return; }
+    const nom = ['erratel', o.du && o.du === o.au ? o.du : [o.du, o.au].filter(Boolean).join('_') || 'tout', o.ch && (o.ch === 'fixe' ? 'frais-fixes' : sansAcc(nomCh(o.ch)).replace(/ /g, '-').slice(0, 30)), o.p && sansAcc(nomP(o.p)).replace(/ /g, '-')].filter(Boolean).join('-') + '.xlsx';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await classeurX(F)); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); toast(nom + ' téléchargé'); dlg.close(); };
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-xls]'); if (!t) return; if (dbEtat !== 'ok') { toast(etatEnr() || 'Chargement…'); return; } exportDialog(t.dataset.xls); });
 
 $('#dlg').addEventListener('close', () => render());
 

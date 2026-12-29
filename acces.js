@@ -2,7 +2,7 @@
 // L'app attend window.claude.use('db' | 'user' | 'sample') : on lui donne Firestore une fois la personne connectée.
 (function () {
   const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
-  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'resume'];
+  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'resume'];
   // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
   window.gapi = { load: (_, o) => o.ontimeout() };
   firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -193,7 +193,7 @@
 
   let MEMBRES = [], PERS = [], attenteCaisse = {};
   function suivreMembres() {
-    fs.collection('personnes').onSnapshot(s => { PERS = s.docs.map(d => ({ id: d.id, nom: d.data().nom || '' })).sort((a, b) => a.nom.localeCompare(b.nom)); if (dlg.open) dessinerCompte(); }, () => {});
+    fs.collection('personnes').onSnapshot(s => { PERS = s.docs.map(d => ({ id: d.id, nom: d.data().nom || '', parti: !!d.data().parti })).sort((a, b) => a.nom.localeCompare(b.nom)); if (dlg.open) dessinerCompte(); }, () => {});
     fs.collection('membres').onSnapshot(s => {
       MEMBRES = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.role === 'attente' ? 0 : 1) - (b.role === 'attente' ? 0 : 1) || (a.nom || '').localeCompare(b.nom || ''));
       enAttente = MEMBRES.filter(m => m.role === 'attente').length; window.__poserMoi?.();
@@ -209,7 +209,7 @@
     const admin = MOI.role === 'admin';
     const lignes = MEMBRES.map(m => `<tr><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(m.email)}</div></td>
       <td>${m.id === UID ? `<span class="ac-mu">${ROLES[m.role]} (vous)</span>` : `<select class="in" data-role="${esc(m.id)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}"${k === (attenteCaisse[m.id] ? 'caisse' : m.role) ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        ${m.role === 'caisse' || attenteCaisse[m.id] ? `<select class="in ac-pers${m.personne || !attenteCaisse[m.id] ? '' : ' manque'}" data-pers="${esc(m.id)}"><option value="">Sa caisse : choisir la personne…</option>${PERS.map(p => `<option value="${esc(p.id)}"${p.id === m.personne ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select>` : ''}`}</td>
+        ${m.role === 'caisse' || attenteCaisse[m.id] ? `<select class="in ac-pers${m.personne || !attenteCaisse[m.id] ? '' : ' manque'}" data-pers="${esc(m.id)}"><option value="">Sa caisse : choisir la personne…</option>${PERS.filter(p => !p.parti || p.id === m.personne).map(p => `<option value="${esc(p.id)}"${p.id === m.personne ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select>` : ''}`}</td>
       <td>${m.id === UID ? '' : `<button class="btn" data-retire="${esc(m.id)}" title="Retirer ce compte">Retirer</button>`}</td></tr>`).join('');
     dlg.innerHTML = `<div class="ac-dlg">
       <div class="ac-h"><div><h2>${esc(MOI.nom || 'Mon compte')}</h2><div class="ac-mu">${esc(MOI.email)} · ${ROLES[MOI.role]}</div></div><button class="btn" data-ferme aria-label="Fermer">✕</button></div>
@@ -222,7 +222,7 @@
         <div class="ac-act"><input class="in" id="ac-cle" type="password" autocomplete="off" placeholder="${CLE ? 'Clé enregistrée : sk-ant-…' + esc(CLE.slice(-4)) : 'Coller la clé (sk-ant-…)'}" style="flex:1;min-width:220px"><button class="btn" data-cle>Enregistrer</button>${CLE ? '<button class="btn" data-sanscle>Retirer</button>' : ''}</div>
         <p class="ac-err" id="ac-ck"></p>
         <h3>Sauvegarde</h3>
-        <p class="ac-mu">Téléchargez de temps en temps une copie de toutes les données. Elle sert aussi à les restaurer.</p>
+        <p class="ac-mu">Téléchargez de temps en temps une copie de toutes les données, sauf les photos et PDF joints. Elle sert aussi à les restaurer.</p>
         <div class="ac-act"><button class="btn" data-export>Télécharger une sauvegarde</button><label class="btn">Restaurer une sauvegarde<input type="file" accept=".json,application/json" data-import hidden></label></div>
         <p class="ac-err" id="ac-sv"></p>` : ''}
       <div class="ac-act ac-bas"><button class="btn" data-mdp>Changer mon mot de passe</button><button class="btn p" data-out>Se déconnecter</button></div>

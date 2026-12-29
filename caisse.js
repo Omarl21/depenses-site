@@ -201,8 +201,8 @@ window.ouvrirCaisse = function (fs, MOI) {
 
   // ---------- affichage ----------
   const optCat = v => `<option value="">Catégorie…</option>${(v && !CATS.includes(v) ? [...CATS, v] : CATS).map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
-  const optImp = l => `<option value="">Chantier…</option><option value="fixe" ${l.aff === 'fixe' ? 'selected' : ''}>Frais fixes</option>${(INFO?.chantiers || []).map(c => `<option value="${esc(c.id)}" ${l.aff === 'chantier' && String(l.ch) === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}`;
-  const optPers = (v, vide) => `<option value="">${vide}</option>${(INFO?.personnes || []).map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
+  const optImp = l => `<option value="">Chantier…</option><option value="fixe" ${l.aff === 'fixe' ? 'selected' : ''}>Frais fixes</option>${(INFO?.chantiers || []).filter(c => !c.fini || (l.aff === 'chantier' && String(l.ch) === c.id)).map(c => `<option value="${esc(c.id)}" ${l.aff === 'chantier' && String(l.ch) === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}`;
+  const optPers = (v, vide) => `<option value="">${vide}</option>${(INFO?.personnes || []).filter(p => !p.parti || p.id === v).map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}`;
   const nomPers = id => (INFO?.personnes || []).find(p => p.id === id)?.nom || '';
 
   const incomplet = l => !(l.m > 0) || (l.t === 'depense' && (!l.cat || !l.aff));
