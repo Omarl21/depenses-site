@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="only light">
 <title>ERRATEL suivi des dépenses</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/inter.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/space-grotesk.woff2">
 <style>
 :root,:root[data-theme],:root[data-theme=dark]{color-scheme:only light;--bg:#ffffff;--ink:#111214;--mute:#6b6f76;--line:#ebebea;--soft:#f4f4f2;--acc:#e8590c;--mint:#b8f5d0;--mintd:#0f6b3e;--neg:#c8281c;--pos:#127a4a;--mid:#b9bcc2}
 html{background:#ffffff}
@@ -108,7 +108,7 @@ dialog input,dialog select{min-height:44px;border:1px solid var(--line);border-r
 .seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{position:fixed;inset:auto auto 24px 50%;margin:0;border:0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .note{font-size:13px;color:var(--mute);margin-top:32px}
 .fluxw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(20px,3vw,40px);align-items:start;margin-bottom:24px}
@@ -260,7 +260,10 @@ const addDays = (d, k) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x
 const C = D.comptes; let banques = [], caisses = [];
 const cpt = id => C.find(c => c.id === id);
 const chs = D.chantiers;
-const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2400); };
+// message en bas de l'écran, au-dessus d'une fenêtre ouverte (popover) quand le navigateur le permet
+const toast = (t, ms = 2400) => { const e = $('#toast'), haut = f => { try { e[f]?.(); } catch { /* déjà dans cet état */ } };
+  e.textContent = t; if (e.showPopover) { e.popover ||= 'manual'; haut('hidePopover'); haut('showPopover'); } e.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => { e.classList.remove('on'); setTimeout(() => { if (!e.classList.contains('on')) haut('hidePopover'); }, 250); }, ms); };
 
 // icônes des catégories (traits, 24×24)
 const CAT_ICO = {
@@ -546,21 +549,25 @@ let ES = { lignes: [], parP: {}, paies: [], total: 0, aVerifier: 0, nonConf: 0 }
 function calculer() {
   const lignes = [];
   for (const f of ENR.imports) { const p = String(f.compte || '').replace(/^p:/, ''); if (!pers(p)) continue;
-    (f.lignes || []).forEach((l, k) => lignes.push({ ...l, key: f.id + ':' + k, doc: f.id, k, p, src: f.saisie ? `Saisi en ligne par ${nomP(p)}${f.valide ? ' · validé' : ''}` : f.fichier || 'Saisie manuelle', flags: [], match: null })); }
+    (f.lignes || []).forEach((l, k) => lignes.push({ ...l, key: f.id + ':' + (l.id || k), doc: f.id, k, p, src: f.saisie ? `Saisi en ligne par ${nomP(p)}${f.valide ? ' · validé' : ''}` : f.fichier || 'Saisie manuelle', flags: [], match: null })); }
   const actives = lignes.filter(l => !l.ign);
   // remises : chaque remise de A à B doit apparaître comme entrée dans la feuille de B
-  const jours = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
-  const entrees = actives.filter(l => l.t === 'entree');
-  for (const t of actives.filter(l => l.t === 'transfert' && l.vers && l.vers !== l.p).sort((a, b) => a.d.localeCompare(b.d))) {
-    const c = entrees.filter(e => !e.match && e.p === t.vers && Math.abs(e.m - t.m) < .01 && jours(e.d, t.d) <= 10 && (!e.de || e.de === t.p))
-      .sort((a, b) => (b.de === t.p) - (a.de === t.p) || jours(a.d, t.d) - jours(b.d, t.d))[0];
-    if (c) { t.match = c.key; c.match = t.key; }
-  }
-  // retraits et remises faits depuis la banque : l'argent reçu doit apparaître dans la feuille de la personne
-  for (const t of BQ.remises.filter(r => !r.ign).sort((a, b) => a.d.localeCompare(b.d))) {
-    const m = t.deb || t.cre, c = entrees.filter(e => !e.match && e.p === t.vers && Math.abs(e.m - m) < .01 && jours(e.d, t.d) <= 10 && !e.de).sort((a, b) => jours(a.d, t.d) - jours(b.d, t.d))[0];
-    if (c) { t.match = c.key; c.match = 'b:' + t.key; c.banque = t; } else t.warn = `Absent de la feuille de ${nomP(t.vers)}`;
-  }
+  const entrees = actives.filter(l => l.t === 'entree'), R = BQ.remises.filter(r => !r.ign).sort((a, b) => a.d.localeCompare(b.d));
+  const T = actives.filter(l => l.t === 'transfert' && l.vers && l.vers !== l.p).sort((a, b) => a.d.localeCompare(b.d));
+  const lier = (t, c, k, m, par) => { t.match = c.key; c.match = k; if (Math.abs(c.m - m) >= .01) { t.ecart = c.m; c.ecart = m; c.ecartPar = par; } };
+  const lierP = (t, c) => lier(t, c, t.key, t.m, nomP(t.p)), lierB = (t, c) => { lier(t, c, 'b:' + t.key, t.deb || t.cre, nomCpt(t.c)); c.banque = t; };
+  // 1. celles que la personne a confirmées depuis sa page : reconnues par leur clé, même si un montant a été corrigé ensuite
+  const parCle = (t, cles) => entrees.find(e => !e.match && e.cle && e.p === t.vers && cles.includes(e.cle));
+  for (const t of T) { const c = parCle(t, [t.key]); if (c) lierP(t, c); }
+  for (const t of R) { const c = parCle(t, ['b:' + t.key, 'b:o:' + t.ex]); if (c) lierB(t, c); }
+  // 2. le même montant à dix jours près ; pour un retrait ou une remise depuis la banque, une entrée sans « reçu de »
+  const jours = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5, proche = (e, t, m) => !e.match && e.p === t.vers && Math.abs(e.m - m) < .01 && jours(e.d, t.d) <= 10;
+  for (const t of T) { if (t.match) continue; const c = entrees.filter(e => proche(e, t, t.m) && (!e.de || e.de === t.p)).sort((a, b) => (b.de === t.p) - (a.de === t.p) || jours(a.d, t.d) - jours(b.d, t.d))[0]; if (c) lierP(t, c); }
+  for (const t of R) { if (t.match) continue; const c = entrees.filter(e => proche(e, t, t.deb || t.cre) && !e.de).sort((a, b) => jours(a.d, t.d) - jours(b.d, t.d))[0]; if (c) lierB(t, c); }
+  // 3. confirmées puis corrigées par le bureau à l'époque où la correction effaçait la clé : même jour, libellé posé par « Confirmer », une seule possible
+  const ancienne = (X, t, nom) => { const E = entrees.filter(e => !e.match && !e.cle && e.p === t.vers && e.d === t.d && e.lib === 'Reçu de ' + nom(t)), n = X.filter(x => !x.match && x.vers === t.vers && x.d === t.d && nom(x) === nom(t)).length; return n === 1 && E.length === 1 ? E[0] : null; };
+  for (const t of T) { if (t.match) continue; const c = ancienne(T, t, x => nomP(x.p)); if (c) lierP(t, c); }
+  for (const t of R) { if (t.match) continue; const c = ancienne(R, t, x => 'Banque · ' + nomCpt(x.c)); if (c) lierB(t, c); else t.warn = `Absent de la feuille de ${nomP(t.vers)}`; }
   const paies = ENR.paies.map(pa => { const mois = pa.mois || pa.id, L = (pa.lignes || []).filter(l => l.paye !== false && l.m > 0);
     return { id: pa.id, mois, p: String(pa.payeur || '').replace(/^p:/, ''), date: pa.date || mois + '-28', fichier: pa.fichier || null, lignes: L, total: L.reduce((s, l) => s + l.m, 0), compte: true, ecart: 0 }; })
     .filter(x => pers(x.p) && /^\d{4}-\d{2}$/.test(x.mois)).sort((a, b) => a.date.localeCompare(b.date));
@@ -574,6 +581,7 @@ function calculer() {
       else if (l.vers === l.p) l.flags.push('Remise à soi-même');
       else if (!l.match) l.flags.push(`Absent de la feuille de ${nomP(l.vers)}`);
     } else if (l.t === 'entree' && l.de && !l.match) l.flags.push(`Absent de la feuille de ${nomP(l.de)}`);
+    if (l.ecart != null) l.flags.push(l.t === 'transfert' ? `Montant différent : ${dh(l.ecart)} DH dans la feuille de ${nomP(l.vers)}` : `Montant différent : ${dh(l.ecart)} DH notés par ${l.ecartPar}`);
   }
   // une ligne « Salaires » dans la feuille du payeur et une liste de paie du même mois : la même somme, comptée une fois (la ligne)
   const salF = {}, grp = {};
@@ -650,7 +658,14 @@ const parMois = () => { const M = {}; for (const g of CHG) { const k = g.d.slice
   return Object.values(M).sort((a, b) => a.mois.localeCompare(b.mois)); };
 // mode : « edit » (propriétaire, éditeurs) ou « lecteur » (direction : ne lit que le résumé)
 let MODE = 'edit', RESUME = null, resumeEcrit = '', resumeT = null;
-function surDonnees() { appliquer(); if (MODE === 'edit' && dbEtat === 'ok') planResume(); if (!($('#dlg').open && $('#dlg [data-garde]'))) render(); }
+function surDonnees() { appliquer(); if (MODE === 'edit' && dbEtat === 'ok') planResume(); rafraichir(); }
+// un changement venu d'ailleurs attend la fin du geste en cours : liste ouverte, appui sur un bouton (sinon le choix ou le clic est perdu)
+let appui = 0, rafT = null, rafDepuis = 0;
+document.addEventListener('pointerdown', () => { appui = Date.now(); }, true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => { appui = 0; }, 80), true);
+const gesteEnCours = () => { const a = document.activeElement, m = $('#main'); return !!(appui && Date.now() - appui < 4000) || !!(cselFermer && m.contains(cselFermer.b)) || !!(a && m.contains(a) && a.matches('select,input[type=month],input[type=date]')); };
+function rafraichir() { clearTimeout(rafT); if ($('#dlg').open && $('#dlg [data-garde]')) { rafDepuis = 0; return; } // redessiné à la fermeture de la fenêtre
+  rafDepuis ||= Date.now(); if (gesteEnCours() && Date.now() - rafDepuis < 30000) { rafT = setTimeout(rafraichir, 400); return; } rafDepuis = 0; render(); }
 function passerLecteur() { if (MODE === 'lecteur') return; MODE = 'lecteur'; document.body.classList.add('lecteur'); if (!location.hash.startsWith('#direction')) history.replaceState(null, '', '#direction'); render(); }
 (async () => {
   const minuteur = setTimeout(() => { if (dbEtat === 'attente') { dbEtat = 'lent'; render(); } }, 10000);
@@ -658,7 +673,7 @@ function passerLecteur() { if (MODE === 'lecteur') return; MODE = 'lecteur'; doc
   if (!db) { clearTimeout(minuteur); dbEtat = 'absent'; render(); return; }
   let edit = null; try { const u = await window.claude.use('user'); edit = u ? await u.canEdit() : null; } catch { edit = null; }
   db.collection('resume').onSnapshot(s => { const d = s.docs.find(x => x.id === 'courant'); RESUME = d ? d.data() : null; if (!s.metadata.fromCache && MODE === 'lecteur') { clearTimeout(minuteur); dbEtat = 'ok'; }
-    if (MODE === 'edit') resumeEcrit = RESUME ? JSON.stringify({ ...RESUME, maj: '' }) : resumeEcrit; render(); }, () => {});
+    if (MODE === 'edit') resumeEcrit = RESUME ? JSON.stringify({ ...RESUME, maj: '' }) : resumeEcrit; if (MODE === 'edit') rafraichir(); else render(); }, () => {});
   if (edit === false) { clearTimeout(minuteur); passerLecteur(); return; }
   for (const col of Object.keys(ENR)) db.collection(col).onSnapshot(s => {
     ENR[col] = s.docs.map(d => ({ ...d.data(), id: d.id })); if (!s.metadata.fromCache) recu[col] = 1;
@@ -684,7 +699,7 @@ function calcResume() {
 let caissesEcrit = {};
 function calcCaisse(id) {
   const recus = [...ES.lignes.filter(l => l.t === 'transfert' && l.vers === id && !l.ign && !l.match).map(l => ({ cle: l.key, d: l.d, m: l.m, de: l.p, deNom: nomP(l.p), lib: l.lib || '' })),
-    ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ cle: 'b:' + r.key, d: r.d, m: r.deb || r.cre, de: null, deNom: 'Banque · ' + nomCpt(r.c), lib: r.lib || '' }))].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
+    ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ cle: 'b:' + r.key, ...(r.ex ? { ex: 'b:o:' + r.ex } : {}), d: r.d, m: r.deb || r.cre, de: null, deNom: 'Banque · ' + nomCpt(r.c), lib: r.lib || '' }))].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
   return { nom: nomP(id), depart: pers(id)?.depart || 0, paies: Math.round(ES.paies.filter(x => x.p === id && x.compte).reduce((t, x) => t + x.total, 0) * 100) / 100,
     chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom })).sort((a, b) => a.nom.localeCompare(b.nom)), recus };
 }
@@ -697,10 +712,59 @@ function planResume() { clearTimeout(resumeT); resumeT = setTimeout(async () => 
   if (MODE !== 'edit' || dbEtat !== 'ok' || !db) return; await ecrireCaisses(); const r = calcResume(), j = JSON.stringify(r); if (j === resumeEcrit) return;
   try { await db.collection('resume').doc('courant').set({ ...r, maj: new Date().toISOString() }); resumeEcrit = j; } catch { /* lecteur ou hors ligne : rien à faire */ } }, 2500); }
 const peutEnregistrer = () => !!db && dbEtat !== 'erreur';
-async function ecrire(fn, ok) {
-  try { await fn(); if (ok) toast(ok); return true; }
-  catch (e) { toast(e?.code === 'quota_exceeded' ? 'Espace de stockage plein : supprimez d’anciens fichiers importés' : 'Enregistrement refusé : votre accès ne permet pas de modifier, ou la connexion internet est coupée'); return false; }
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+// certains ordinateurs (VPN…) se disent à tort hors ligne : on vérifie avant de refuser
+const enLigne = async () => navigator.onLine !== false || Promise.race([fetch('robots.txt?' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false), attendre(5000).then(() => false)]);
+// une fenêtre crée toujours le même document : cliquer deux fois, ou réessayer après une coupure, n'en fait jamais deux
+let idFenetre = null, seance = 0; const idFen = () => idFenetre ||= nouvelId();
+$('#dlg').addEventListener('close', () => { idFenetre = null; seance++; });
+$('#dlg').addEventListener('cancel', e => { if ($('#dlg').dataset.envoi) e.preventDefault(); });
+let enVol = 0, fileEcr = Promise.resolve();
+window.__occupe = longtemps => enVol > 0 || (!longtemps && CHOIX.size > 0); // pas de mise à jour de la page au milieu d'un travail
+addEventListener('beforeunload', e => { if (enVol) e.preventDefault(); }); // un enregistrement est en route : le navigateur demande avant de fermer
+const perdue = m => Object.assign(new Error(m), { perdue: 1 });
+async function ecrire(fn, ok, limite = 30000) {
+  const dlg = $('#dlg'), F = dlg.open ? dlg : null, moi = seance;
+  if (F?.dataset.envoi) return false; // déjà en cours
+  const B = F ? [...F.querySelectorAll('button:not(:disabled)')] : [], P = F?.querySelector('.acts .btn.p'), txt = P?.innerHTML;
+  if (F) { F.dataset.envoi = 1; B.forEach(b => { b.disabled = true; }); }
+  const t = setTimeout(() => { if (P) P.textContent = 'Enregistrement…'; }, 500); enVol++;
+  let e = null;
+  try { if (!await enLigne()) throw Object.assign(new Error('hors ligne'), { code: 'hors' }); // rien n'est tenté
+    const essai = fileEcr.then(fn); fileEcr = essai.catch(() => {}); // l'un après l'autre
+    await Promise.race([essai, attendre(limite).then(() => { throw Object.assign(new Error('lent'), { code: 'lent' }); })]); } catch (x) { e = x || new Error('?'); }
+  enVol--; clearTimeout(t); if (e?.code === 'lent') fileEcr = Promise.resolve();
+  if (F) { delete F.dataset.envoi; B.forEach(b => { b.disabled = false; }); if (P) P.innerHTML = txt; }
+  const ici = !F || seance === moi; // la fenêtre a pu être fermée entre-temps
+  if (!e) { if (ok) toast(ok); return ici; }
+  toast(e.perdue ? e.message : e.code === 'hors' ? 'Pas de connexion internet : rien n’est enregistré. Réessayez quand elle revient.'
+    : e.code === 'quota_exceeded' ? 'Espace de stockage plein : supprimez d’anciens fichiers importés'
+    : e.code === 'not-found' ? 'Cet élément a été supprimé entre-temps : rien n’a été changé.'
+    : e.code === 'resource-exhausted' ? 'Limite gratuite du jour atteinte : rien n’est enregistré, réessayez demain'
+    : ['lent', 'unavailable', 'deadline-exceeded', 'cancelled', 'aborted'].includes(e.code) ? 'Internet ne répond pas : ce n’est pas enregistré. Réessayez dans un instant.'
+    : 'Enregistrement refusé : votre accès ne permet pas de modifier ces données', 7000);
+  return !!e.perdue && ici;
 }
+// ---------- 7. modifier les lignes d'un document en repartant de sa version actuelle ----------
+async function surLignes(col, id, fn) {
+  const ref = db.collection(col).doc(id), calc = d => { if (!d.exists) throw perdue('Ce fichier a été supprimé entre-temps : rien n’a été changé.'); return { lignes: fn((d.data().lignes || []).slice()) }; };
+  if (ref.modifier) await ref.modifier(calc); else await ref.update(calc(await ref.get()));
+}
+// une ligne dans la version actuelle : par son identifiant, sinon à sa place si elle est restée la même, sinon la seule qui soit identique
+const nv0 = v => v == null || v === '' ? null : isNaN(v) ? String(v) : Number(v) || null;
+const memeLigne = (a, b) => ['d', 't', 'm', 'lib', 'ref', 'deb', 'cre'].every(k => k === 't' && a.deb == null && a.cre == null ? nv0(a.t) === nv0(b.t) : k === 't' || nv0(a[k]) === nv0(b[k]));
+function trouver(L, l) {
+  if (l.id) return L.findIndex(x => x.id === l.id); if (L[l.k] && memeLigne(L[l.k], l)) return l.k;
+  const I = L.map((x, k) => k).filter(k => memeLigne(L[k], l)); return I.length === 1 ? I[0] : -1; }
+// seulement ce qui a été changé dans la fenêtre : le reste garde sa valeur actuelle (photo du bon, clé de remise, saisie du chef entre-temps)
+function fusionLigne(x, v, v0) {
+  const o = { ...x }, dif = k => (v[k] ?? null) !== (v0[k] ?? null);
+  for (const k of ['d', 'm', 'lib', 'cat', 'vers', 'de']) if (dif(k)) o[k] = v[k] ?? null;
+  if (dif('aff') || dif('ch')) { o.aff = v.aff ?? null; o.ch = v.ch ?? null; }
+  if (dif('t')) for (const k of ['t', 'cat', 'aff', 'ch', 'vers', 'de']) o[k] = v[k] ?? null;
+  if (!!v.ign !== !!v0.ign) { if (v.ign) o.ign = true; else delete o.ign; }
+  if (o.t !== 'entree') delete o.cle;
+  return o; }
 const etatEnr = () => ({ attente: 'Chargement des données enregistrées…', lent: 'Les données enregistrées ne répondent pas encore : ce qui s’affiche peut être incomplet.', absent: 'Les données ne sont pas disponibles : vérifiez la connexion internet puis rechargez la page.', erreur: 'Les données enregistrées n’ont pas pu être lues.' }[dbEtat] || '');
 const optImput = sel => `<option value="">Chantier ou frais fixes…</option><option value="fixe" ${sel === 'fixe' ? 'selected' : ''}>Frais fixes</option>${chs.map(c => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}`;
 const optCat = sel => `<option value="">Catégorie…</option>${D.categories.filter(c => c !== 'Écart de caisse' || sel === c).map(c => `<option ${sel === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
@@ -755,7 +819,7 @@ function vuePersonne(id) {
   <div class="tools">${chip('', 'Tout')}${chip('v', `À vérifier (${nv})`)}${chip('depense', 'Dépenses')}${chip('transfert', 'Remises')}${chip('entree', 'Entrées')}</div>
   <div class="scroll"><table class="stack hist"><thead><tr><th>Date</th><th>Libellé</th><th>Type</th><th>Catégorie · imputation</th><th class="n">Montant</th><th></th></tr></thead><tbody>
   ${rows.map(({ l, x }) => x ? `<tr><td>${fd(x.date)}</td><td>Salaires en espèces · ${esc(MOIS_LONG(x.mois))}<div class="mu" style="font-size:12px">${x.fichier ? esc(x.fichier) : 'paie saisie'} · ${x.lignes.length} ouvrier${x.lignes.length > 1 ? 's' : ''}</div></td><td>Dépense</td><td>${catLib('Salaires')}<div class="mu" style="font-size:12px">${esc([...new Set(x.lignes.map(imputation).filter(Boolean))].join(', '))}</div></td><td class="n"><span class="neg">−${dh(x.total, 1)}</span></td><td class="n"><button class="btn s" data-popen="${esc(x.id)}">Détail</button></td></tr>`
-    : `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu" style="font-size:12px">${esc(l.src)}${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
+    : `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu" style="font-size:12px">${esc(l.src)}${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign && l.ecart == null ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
       <td>${type(l)}</td><td>${l.t === 'depense' ? `${l.cat ? catLib(l.cat) : `<span class="acc cl">${catIco('?')}catégorie ?</span>`}<div class="mu" style="font-size:12px">${l.aff ? esc(imputation(l)) : '<span class="acc">chantier ou frais fixes ?</span>'}</div>` : '<span class="mu">—</span>'}</td>
       <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span style="color:var(--acc)">−${dh(l.m, 1)}</span>` : `<span class="neg">−${dh(l.m, 1)}</span>`}</td>
       <td class="n">${l.bon ? `<button class="btn s" data-bon="${esc(l.p + '-' + l.id)}" title="Photo du bon envoyée par ${esc(nomP(l.p))}">📎 Bon</button> ` : ''}<button class="btn s ${l.flags.length && !l.ign ? 'p' : ''}" data-edit="${esc(l.key)}">${l.flags.length && !l.ign ? 'Compléter' : 'Modifier'}</button></td></tr>`).join('') || `<tr><td colspan="6" class="mu">${filtreP ? 'Aucune ligne pour ce filtre.' : 'Aucune ligne. Importez son fichier Excel ou ajoutez une ligne.'}</td></tr>`}</tbody></table></div>
@@ -912,7 +976,7 @@ function paieDialog(st) {
       if (!L.length) { toast('Aucun ouvrier avec un montant'); return; }
       if (!feuille().length && L.some(l => !l.aff)) { toast('Chaque ouvrier doit avoir un chantier ou « Frais fixes »'); return; }
       const doc = { mois: st.mois, payeur: 'p:' + st.payeur, date: st.date || st.mois + '-28', fichier: st.fichier || null, lignes: L, le: new Date().toISOString() };
-      if (await ecrire(() => db.collection('paies').doc(st.id || nouvelId()).set(doc), 'Paie enregistrée')) { moisSal = st.mois; dlg.close(); } };
+      if (await ecrire(() => db.collection('paies').doc(st.id || idFen()).set(doc), 'Paie enregistrée')) { moisSal = st.mois; dlg.close(); } };
   };
   draw(); if (!dlg.open) dlg.showModal();
 }
@@ -958,7 +1022,7 @@ function editerOuvrier(id) {
   $('#o-x').onclick = () => dlg.close();
   $('#fo').onsubmit = async e => { e.preventDefault(); const nom = $('#o-n').value.trim(); if (!nom) return;
     const v = { nom, poste: $('#o-p').value.trim(), salaire: Number($('#o-s').value) || 0, ...lireImput($('#o-i').value), actif: !($('#o-a')?.checked) };
-    if (await ecrire(() => db.collection('ouvriers').doc(id || nouvelId()).set(v), 'Ouvrier enregistré')) dlg.close(); };
+    if (await ecrire(() => db.collection('ouvriers').doc(id || idFen()).set(v), 'Ouvrier enregistré')) dlg.close(); };
   dlg.showModal(); $('#o-n').focus();
 }
 
@@ -974,7 +1038,7 @@ function ajouterPersonne() {
   $('#p-x').onclick = () => dlg.close();
   $('#fp').onsubmit = async e => { e.preventDefault(); const nom = $('#p-n').value.trim(); if (!nom) return;
     if (ENR.personnes.some(p => sansAcc(p.nom) === sansAcc(nom))) { toast('Cette personne existe déjà'); return; }
-    if (await ecrire(() => db.collection('personnes').doc(nouvelId()).set({ nom, role: $('#p-r').value.trim(), depart: Number($('#p-d').value) || 0, cree: new Date().toISOString() }), nom + ' ajouté')) dlg.close(); };
+    if (await ecrire(() => db.collection('personnes').doc(idFen()).set({ nom, role: $('#p-r').value.trim(), depart: Number($('#p-d').value) || 0, cree: new Date().toISOString() }), nom + ' ajouté')) dlg.close(); };
   dlg.showModal(); $('#p-n').focus();
 }
 async function supprimerPersonne(id) {
@@ -985,8 +1049,8 @@ async function supprimerPersonne(id) {
 
 // ---------- une ligne : ajouter ou compléter ----------
 function editerLigne(personne, key) {
-  const dlg = $('#dlg'), l = key ? ES.lignes.find(x => x.key === key) : { p: personne, t: 'depense', d: AUJ };
-  if (!l) return; let t = l.t;
+  const dlg = $('#dlg'), l0 = key ? ES.lignes.find(x => x.key === key) : null; if (key && !l0) return;
+  const l = l0 ? { ...l0 } : { p: personne, t: 'depense', d: AUJ }; let t = l.t;
   const draw = () => { dlg.innerHTML = `<form id="fl" data-garde><h2 style="font-size:22px;margin:0">${key ? 'Ligne de ' : 'Nouvelle ligne · '}${esc(nomP(l.p))}</h2>
     <div class="seg">${[['depense', 'Dépense'], ['transfert', 'Remise à quelqu’un'], ['entree', 'Argent reçu']].map(([k, n]) => `<button type="button" data-lt="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="row2"><label>Date<input id="l-d" type="date" value="${esc(l.d)}" required></label><label>Montant (DH)<input id="l-m" type="number" step="0.01" inputmode="decimal" value="${l.m || ''}" required></label></div>
@@ -1003,11 +1067,9 @@ function editerLigne(personne, key) {
       if (t === 'depense') Object.assign(v, { cat: $('#l-c').value || null }, lireImput($('#l-i').value));
       if (t === 'transfert') v.vers = $('#l-v').value || null; if (t === 'entree') v.de = $('#l-de').value || null;
       if ($('#l-ign')?.checked) v.ign = true;
-      if (l.id) v.id = l.id; if (l.bon) v.bon = true;
       let ok;
-      if (key) { const f = ENR.imports.find(x => x.id === l.doc); const lignes = f.lignes.map((x, k) => k === l.k ? v : x);
-        ok = await ecrire(() => db.collection('imports').doc(f.id).update({ lignes }), 'Ligne enregistrée'); }
-      else ok = await ecrire(() => db.collection('imports').doc(nouvelId()).set({ compte: 'p:' + l.p, fichier: null, le: new Date().toISOString(), lignes: [v] }), 'Ligne ajoutée');
+      if (key) ok = await ecrire(() => surLignes('imports', l0.doc, L => { const i = trouver(L, l0); if (i < 0) throw perdue('Cette ligne a été supprimée ou modifiée entre-temps : rien n’a été changé.'); L[i] = fusionLigne(L[i], v, l0); return L; }), 'Ligne enregistrée');
+      else ok = await ecrire(() => db.collection('imports').doc(idFen()).set({ compte: 'p:' + l.p, fichier: null, le: new Date().toISOString(), lignes: [v] }), 'Ligne ajoutée');
       if (ok) dlg.close(); };
   };
   draw(); dlg.showModal();
@@ -1170,7 +1232,7 @@ function apercu(personne, fichier, lignes, opt = {}) {
   $('#fi').onsubmit = async e => { e.preventDefault(); if (!pris.length) return;
     if (pris.length > 1500) { toast('Fichier trop long : coupez-le en fichiers de 1 500 lignes au plus'); return; }
     const doc = { compte: 'p:' + personne, fichier: fichier.slice(0, 120), le: new Date().toISOString(), lignes: pris.map(({ doublon, ...l }) => l) };
-    if (await ecrire(() => db.collection('imports').doc(nouvelId()).set(doc), `${pris.length} ligne${pris.length > 1 ? 's' : ''} importée${pris.length > 1 ? 's' : ''}`)) { filtreP = incompl ? 'v' : ''; dlg.close(); } };
+    if (await ecrire(() => db.collection('imports').doc(idFen()).set(doc), `${pris.length} ligne${pris.length > 1 ? 's' : ''} importée${pris.length > 1 ? 's' : ''}`)) { filtreP = incompl ? 'v' : ''; dlg.close(); } };
   if (!dlg.open) dlg.showModal();
 }
 
@@ -1231,19 +1293,22 @@ function chantierDialog(id) {
       <div class="acts"><button type="button" class="btn" id="chs-x">Retour</button><button class="btn p" style="background:var(--neg);border-color:var(--neg)">Supprimer</button></div></form>`;
     $('#chs-x').onclick = form;
     $('#fchs').onsubmit = async e => { e.preventDefault(); const vers = $('#ch-vers')?.value || '', imp = lireImput(vers), sans = ({ id, ...r }) => r;
-      const ok = await ecrire(async () => {
-        for (const f of ENR.imports) if ((f.lignes || []).some(l => memeCh(l.ch, c.id))) await db.collection('imports').doc(f.id).set({ ...sans(f), lignes: f.lignes.map(l => memeCh(l.ch, c.id) ? { ...l, ...imp } : l) });
-        for (const p of ENR.paies) if ((p.lignes || []).some(l => memeCh(l.ch, c.id))) await db.collection('paies').doc(p.id).set({ ...sans(p), lignes: p.lignes.map(l => memeCh(l.ch, c.id) ? { ...l, ...imp } : l) });
-        for (const o of ENR.ouvriers) if (memeCh(o.ch, c.id)) await db.collection('ouvriers').doc(o.id).set({ ...sans(o), ...imp });
-        const bq = x => memeCh(x.ch, c.id) ? { ...x, ...(x.cre ? { ch: imp.ch ?? null } : imp) } : x, bp = x => x.parts?.some(p => memeCh(p.ch, c.id)) ? { ...bq(x), parts: x.parts.map(p => memeCh(p.ch, c.id) ? { ...p, ...imp } : p) } : bq(x);
-        for (const r of ENR.releves) if ((r.lignes || []).some(l => memeCh(l.ch, c.id) || l.parts?.some(p => memeCh(p.ch, c.id)))) await db.collection('releves').doc(r.id).set({ ...sans(r), lignes: r.lignes.map(bp) });
-        for (const o of ENR.ops) if (memeCh(o.ch, c.id) || o.parts?.some(p => memeCh(p.ch, c.id))) await db.collection('ops').doc(o.id).set(sans(bp(o)));
-        for (const f of ENR.financements) if (memeCh(f.ch, c.id)) await db.collection('financements').doc(f.id).set({ ...sans(f), aff: imp.aff || 'fixe', ch: imp.ch ?? null });
-        for (const k of ENR.cautions) if (memeCh(k.ch, c.id)) await db.collection('cautions').doc(k.id).set({ ...sans(k), ch: imp.ch ?? null });
-        for (const k of ENR.previsions) if (memeCh(k.ch, c.id)) await db.collection('previsions').doc(k.id).set({ ...sans(k), ch: imp.ch ?? null });
-        for (const k of ENR.regles) if (memeCh(k.ch, c.id)) await db.collection('regles').doc(k.id).set({ ...sans(k), aff: imp.aff, ch: imp.ch ?? null });
-        await db.collection('chantiers').doc(docId).delete();
-      }, 'Chantier supprimé');
+      const dep = (col, id, f) => surLignes(col, id, L => L.map(f)).catch(e => { if (!e?.perdue) throw e; }); // fichier supprimé entre-temps : rien à déplacer
+      const ici = l => memeCh(l.ch, c.id), dans = x => ici(x) || (x.parts || []).some(ici), lignes = f => ici(f) ? { ...f, ...imp } : f;
+      const bq = x => ici(x) ? { ...x, ...(x.cre ? { ch: imp.ch ?? null } : imp) } : x, bp = x => x.parts?.some(ici) ? { ...bq(x), parts: x.parts.map(lignes) } : bq(x);
+      const ok = await ecrire(async () => { const E = []; // tout est déplacé en même temps, le chantier disparaît en dernier
+        for (const f of ENR.imports) if ((f.lignes || []).some(ici)) E.push(dep('imports', f.id, lignes));
+        for (const p of ENR.paies) if ((p.lignes || []).some(ici)) E.push(dep('paies', p.id, lignes));
+        for (const r of ENR.releves) if ((r.lignes || []).some(dans)) E.push(dep('releves', r.id, bp));
+        const mettre = (col, x, v) => E.push(db.collection(col).doc(x.id).set({ ...sans(x), ...v }));
+        for (const o of ENR.ouvriers) if (ici(o)) mettre('ouvriers', o, imp);
+        for (const o of ENR.ops) if (dans(o)) mettre('ops', o, sans(bp(o)));
+        for (const f of ENR.financements) if (ici(f)) mettre('financements', f, { aff: imp.aff || 'fixe', ch: imp.ch ?? null });
+        for (const k of ENR.cautions) if (ici(k)) mettre('cautions', k, { ch: imp.ch ?? null });
+        for (const k of ENR.previsions) if (ici(k)) mettre('previsions', k, { ch: imp.ch ?? null });
+        for (const k of ENR.regles) if (ici(k)) mettre('regles', k, { aff: imp.aff, ch: imp.ch ?? null });
+        await Promise.all(E); await db.collection('chantiers').doc(docId).delete();
+      }, 'Chantier supprimé', 120000);
       if (ok) dlg.close(); };
   };
   form(); if (!dlg.open) dlg.showModal();
@@ -1261,7 +1326,7 @@ document.addEventListener('click', e => {
   else if (d.edit) { if (!bloque()) editerLigne(null, d.edit); }
   else if (d.bon) voirBon(d.bon);
   else if (d.fp != null) { filtreP = d.fp; render(); }
-  else if (d.valsai) { if (!bloque()) { const f = ENR.imports.find(x => x.id === d.valsai); if (f) ecrire(() => db.collection('imports').doc(f.id).update({ valide: !f.valide }), f.valide ? 'Mois rouvert' : 'Mois validé'); } }
+  else if (d.valsai) { if (e.detail < 2 && !bloque()) { const f = ENR.imports.find(x => x.id === d.valsai); if (f) ecrire(() => db.collection('imports').doc(f.id).update({ valide: !f.valide }), f.valide ? 'Mois rouvert' : 'Mois validé'); } }
   else if (d.delimp) { if (!bloque()) confirmer('Supprimer ce fichier importé et toutes ses lignes ?').then(ok => ok && ecrire(() => db.collection('imports').doc(d.delimp).delete(), 'Fichier supprimé')); }
   else if (d.delp) { if (!bloque()) supprimerPersonne(d.delp); }
   else if ('newo' in d) { if (!bloque()) editerOuvrier(); }
@@ -1529,6 +1594,7 @@ const htmlType = l => {
   return F ? '' : '<span class="mu">—</span>';
 };
 let filtre = { q: '', t: '', lim: 80, frais: false, c: '' };
+const CHOIX = new Map(); // catégorie et chantier choisis dans la liste, pas encore « Classer » : gardés quand la page se redessine
 const estFrais = l => l.ty === 'depense' && !l.parts?.length && l.cat === 'Frais bancaires' && l.aff === 'fixe' && !l.flags.length && !l.ign;
 V.operations = () => {
   if (!ENR.comptes.length) return `<div class="top"><div><h1>Opérations bancaires</h1><div class="sub">Virements, chèques, prélèvements et frais, lus sur vos relevés</div></div></div>
@@ -1549,11 +1615,11 @@ V.operations = () => {
       const fr = regr ? M.filter(estFrais) : [];
       return `<tr class="mh"><td colspan="5" data-l=""><b>${new Date(mo + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><span>${M.length} opérations · sorties ${dh(M.reduce((s, x) => s + (x.deb || 0), 0))} DH · entrées ${dh(M.reduce((s, x) => s + (x.cre || 0), 0))} DH</span></td></tr>`
         + (fr.length ? `<tr class="fr"><td class="mu">${fr.length} lignes</td><td>Frais et commissions bancaires<div><button class="lienb" data-frais>Voir le détail</button></div></td><td>Frais fixes<div class="mu" style="font-size:13px">${catLib('Frais bancaires')}</div></td><td class="n"><span class="neg">−${dh(fr.reduce((s, x) => s + x.deb, 0), 1)}</span></td><td></td></tr>` : ''); })();
-    const rapide = F && l.deb && (!l.ty || (l.ty === 'depense' && !l.parts?.length));
+    const rapide = F && l.deb && (!l.ty || (l.ty === 'depense' && !l.parts?.length)), h = rapide && CHOIX.get(l.key) || l; if (!rapide) CHOIX.delete(l.key);
     return `${tete}<tr class="${F ? 'nc' : ''}${l.ign ? ' off' : ''}"><td style="white-space:nowrap">${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">(sans libellé)</span>'}${l.op ? ' <span class="tag a">en attente du relevé</span>' : ''}
       <div class="mu" style="font-size:13px">${esc(nomCpt(l.c))}${l.ref ? ' · réf. ' + esc(l.ref) : ''}${l.num ? ' · chèque n° ' + esc(l.num) : ''}${l.note ? ' · ' + esc(l.note) : ''}${l.ign ? ' · ne compte pas' : ''}</div>
-      ${F && !rapide ? l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('') : ''}${l.ty === 'remise' && l.match && !l.ign ? `<span class="ok">✓ reçu dans la feuille de ${esc(nomP(l.vers))}</span>` : ''}</td>
-    <td>${rapide ? `<div class="classer"><select class="in" data-aff="${esc(l.key)}">${optImput(l.aff === 'fixe' ? 'fixe' : l.ch)}</select><select class="in" data-ico data-cat="${esc(l.key)}">${optCat(l.cat)}</select><button class="btn s" data-ok="${esc(l.key)}">Classer</button></div>` : htmlType(l)}</td>
+      ${F && !rapide ? l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('') : ''}${l.ty === 'remise' && l.match && !l.ign ? l.ecart == null ? `<span class="ok">✓ reçu dans la feuille de ${esc(nomP(l.vers))}</span>` : `<span class="flag">Montant différent : ${dh(l.ecart, 1)} DH dans la feuille de ${esc(nomP(l.vers))}</span>` : ''}</td>
+    <td>${rapide ? `<div class="classer"><select class="in" data-aff="${esc(l.key)}">${optImput(h.aff === 'fixe' ? 'fixe' : h.ch)}</select><select class="in" data-ico data-cat="${esc(l.key)}">${optCat(h.cat)}</select><button class="btn s" data-ok="${esc(l.key)}">Classer</button></div>` : htmlType(l)}</td>
     <td class="n">${l.deb ? `<span class="neg">−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td>
     <td class="n"><button class="btn s" data-cl="${esc(l.key)}">${rapide ? 'Autre…' : F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="mu">${filtre.t === 'classer' ? 'Tout est classé.' : 'Aucune opération.'}</td></tr>`}</tbody></table></div>
   ${Lv.length > filtre.lim ? `<p><button class="btn" data-more>Afficher plus (${Lv.length - filtre.lim})</button></p>` : ''}${filtre.frais ? `<p><button class="btn" data-frais>Regrouper les frais bancaires</button></p>` : ''}`;
@@ -1671,7 +1737,7 @@ function apercuReleve(r, fichier, compte0) {
     // opérations en attente retrouvées sur le relevé
     const att = BQ.ops.filter(o => o.c === compte && !o.ign), lies = new Map();
     pris.forEach((l, i) => { const o = att.filter(o => !lies.has(o.id) && ((o.deb && l.deb && Math.abs(o.deb - l.deb) < .01) || (o.cre && l.cre && Math.abs(o.cre - l.cre) < .01)) && jrs(l.d, o.d) >= -5 && jrs(l.d, o.d) <= 60)
-      .sort((a, b) => Math.abs(jrs(l.d, a.d)) - Math.abs(jrs(l.d, b.d)))[0]; if (o) { lies.set(o.id, i); cl[i] = { t: o.t || null, cat: o.cat || null, aff: o.aff || null, ch: o.ch ?? null, vers: o.vers || null, cpt: o.cpt || null, parts: o.parts || null, note: [o.lib, o.num && 'chèque n° ' + o.num].filter(Boolean).join(' · '), auto: 'attente' }; } });
+      .sort((a, b) => Math.abs(jrs(l.d, a.d)) - Math.abs(jrs(l.d, b.d)))[0]; if (o) { lies.set(o.id, i); cl[i] = { t: o.t || null, cat: o.cat || null, aff: o.aff || null, ch: o.ch ?? null, vers: o.vers || null, cpt: o.cpt || null, parts: o.parts || null, note: [o.lib, o.num && 'chèque n° ' + o.num].filter(Boolean).join(' · '), auto: 'attente', ex: o.id }; } });
     const sd = pris.reduce((s, l) => s + (l.deb || 0), 0), sc = pris.reduce((s, l) => s + (l.cre || 0), 0), dbl = lignes.length - pris.length;
     dlg.innerHTML = `<form id="fr" data-garde><h2 style="font-size:22px;margin:0">Importer « ${esc(fichier)} »</h2>
       <p class="mu" style="margin:0">${[id.banque, id.numero && 'compte n° ' + id.numero].filter(Boolean).map(esc).join(' · ') || 'Banque non reconnue'}${du ? ` · du ${fd(du)} au ${fd(au)}` : ''}</p>
@@ -1699,12 +1765,12 @@ function apercuReleve(r, fichier, compte0) {
     $('#fr').onsubmit = async e => { e.preventDefault(); if (!pris.length || !compte) return; if (pris.length > 2000) { toast('Relevé trop long : importez-le en plusieurs fichiers'); return; }
       let cid = compte; const nouveau = compte === 'nouveau' ? { nom: $('#r-n').value.trim() || 'Compte', banque: $('#r-b').value, numero: id.numero || '', solde0: 0, date0: '', cree: new Date().toISOString() } : null;
       if (nouveau && ENR.comptes.some(c => sansAcc(c.nom) === sansAcc(nouveau.nom))) { toast('Un compte porte déjà ce nom'); return; }
-      if (nouveau) cid = nouvelId();
+      if (nouveau) cid = idFen() + 'c';
       const doc = { compte: cid, fichier: fichier.slice(0, 120), le: new Date().toISOString(), du: du || null, au: au || null,
         ancien: ctl.ancien ?? r.ancien ?? null, nouveau: ctl.nouveau ?? r.nouveau ?? null, controle: ctl.ok, ecart: ctl.ok === false ? ctl.ecart ?? null : null, claude: !!r.claude,
         lignes: pris.map((l, i) => { const c = cl[i], o = { d: l.d, lib: l.lib || '', ref: l.ref || '', deb: l.deb || null, cre: l.cre || null };
-          if (c.t) o.t = c.t; for (const k of ['cat', 'aff', 'vers', 'cpt', 'note']) if (c[k]) o[k] = c[k]; if (c.ch != null) o.ch = c.ch; if (c.parts?.length) o.parts = c.parts; if (c.auto) o.auto = c.auto; return o; }) };
-      const ok = await ecrire(async () => { if (nouveau) await db.collection('comptes').doc(cid).set(nouveau); await db.collection('releves').doc(nouvelId()).set(doc); for (const oid of lies.keys()) await db.collection('ops').doc(oid).delete(); },
+          if (c.t) o.t = c.t; for (const k of ['cat', 'aff', 'vers', 'cpt', 'note', 'ex']) if (c[k]) o[k] = c[k]; if (c.ch != null) o.ch = c.ch; if (c.parts?.length) o.parts = c.parts; if (c.auto) o.auto = c.auto; return o; }) };
+      const ok = await ecrire(async () => { if (nouveau) await db.collection('comptes').doc(cid).set(nouveau); await db.collection('releves').doc(idFen()).set(doc); for (const oid of lies.keys()) await db.collection('ops').doc(oid).delete(); },
         `${pris.length} ligne${pris.length > 1 ? 's' : ''} importée${pris.length > 1 ? 's' : ''}`);
       if (ok) { dlg.close(); filtre = { ...filtre, q: '', c: '', t: '', lim: 80 }; location.hash = '#operations'; } };
   };
@@ -1768,22 +1834,22 @@ function classerLigne(key, nouvelleOp) {
       if (t === 'echeance') { const fsel = $('#k-f')?.value, n = $('#k-e')?.value; if (!fsel || !n) { toast('Choisissez l’emprunt et l’échéance'); return; } v.fin = fsel + ':' + n; }
       if (t === 'entree' && l.ch != null) v.ch = l.ch;
       if (l.note?.trim()) v.note = l.note.trim().slice(0, 120); if ($('#k-ign')?.checked) v.ign = true;
-      const propre = (x, extra) => { const o = { d: x.d, lib: x.lib || '', ref: x.ref || '', deb: x.deb || null, cre: x.cre || null, ...extra }; for (const k of Object.keys(o)) if (o[k] == null || o[k] === '') delete o[k]; o.lib = o.lib || ''; return o; };
+      const propre = (x, extra) => { const o = { d: x.d, lib: x.lib || '', ref: x.ref || '', deb: x.deb || null, cre: x.cre || null, ex: x.ex || null, ...extra }; for (const k of Object.keys(o)) if (o[k] == null || o[k] === '') delete o[k]; o.lib = o.lib || ''; return o; };
       let ok;
       if (op) { const doc = { compte: l.c, d: l.d, m: r2(mt), s: sens, lib: (l.lib || '').trim().slice(0, 120), num: (l.num || '').trim().slice(0, 20), le: src?.le || new Date().toISOString(), ...v };
         for (const k of Object.keys(doc)) if (doc[k] == null || doc[k] === '') delete doc[k];
-        ok = await ecrire(() => db.collection('ops').doc(src ? src.id : nouvelId()).set(doc), src ? 'Opération modifiée' : 'Opération enregistrée'); }
+        ok = await ecrire(() => db.collection('ops').doc(src ? src.id : idFen()).set(doc), src ? 'Opération modifiée' : 'Opération enregistrée'); }
       else { const tous = $('#k-tous')?.checked ? autres() : [], cibles = [src, ...tous], parDoc = {};
         for (const x of cibles) (parDoc[x.doc] ||= []).push(x);
         const reg = $('#k-reg'), regle = reg?.checked && { cle: k0, sens: l.deb ? 'D' : 'C', t, cat: v.cat || null, aff: v.aff || null, ch: v.ch ?? null, vers: v.vers || null, cpt: v.cpt || null, le: new Date().toISOString() };
         ok = await ecrire(async () => {
-          for (const [doc, X] of Object.entries(parDoc)) { const r = ENR.releves.find(y => y.id === doc), lignes = (r.lignes || []).map((y, k) => { const x = X.find(z => z.k === k); if (!x) return y;
-              return propre(y, x === src ? v : { ...v, ign: undefined, note: undefined }); });
-            await db.collection('releves').doc(doc).update({ lignes }); }
+          for (const [doc, X] of Object.entries(parDoc)) await surLignes('releves', doc, L => { for (const x of X) { const i = trouver(L, x);
+              if (x === src) { if (i < 0) throw perdue('Ce relevé a changé entre-temps : rien n’a été classé.'); L[i] = propre(L[i], v); }
+              else if (i >= 0 && !L[i].t) L[i] = propre(L[i], { ...v, ign: undefined, note: undefined }); } return L; }); // les autres : seulement si personne ne les a classées entre-temps
           if (regle) await db.collection('regles').doc(hash36(k0 + '|' + regle.sens)).set(regle);
           else if (reg && !reg.checked && ENR.regles.some(x => x.cle === k0)) for (const x of ENR.regles.filter(x => x.cle === k0)) await db.collection('regles').doc(x.id).delete();
         }, tous.length ? `${tous.length + 1} lignes classées` : 'Ligne classée'); }
-      if (ok) dlg.close(); };
+      if (ok) { if (key) CHOIX.delete(key); dlg.close(); } };
   };
   draw(); if (!dlg.open) dlg.showModal();
 }
@@ -1816,7 +1882,7 @@ function compteDialog(id) {
   $('#fcp').onsubmit = async e => { e.preventDefault(); const nom = $('#cp-n').value.trim(); if (!nom) return;
     if (ENR.comptes.some(x => x !== c && sansAcc(x.nom) === sansAcc(nom))) { toast('Un compte porte déjà ce nom'); return; }
     const s = $('#cp-s').value, doc = { nom, banque: $('#cp-b').value, numero: $('#cp-r').value.replace(/\s/g, ''), solde0: s === '' ? 0 : r2(s), date0: $('#cp-d').value || '', cree: c?.cree || new Date().toISOString() };
-    if (await ecrire(() => db.collection('comptes').doc(c ? c.id : nouvelId()).set(doc), c ? 'Compte modifié' : nom + ' ajouté')) dlg.close(); };
+    if (await ecrire(() => db.collection('comptes').doc(c ? c.id : idFen()).set(doc), c ? 'Compte modifié' : nom + ' ajouté')) dlg.close(); };
   if (!dlg.open) dlg.showModal(); $('#cp-n').focus();
 }
 
@@ -1842,7 +1908,7 @@ function finDialog(id) {
       if (!(f.mensualite > 0)) { toast('Indiquez la mensualité, ou le montant financé et la durée'); return; }
       const doc = { nom: f.nom.trim().slice(0, 80), type: f.type, org: f.org.trim().slice(0, 60), capital: r2(f.capital), taux: r2(f.taux), duree: Math.round(f.duree), mensualite: r2(f.mensualite), premiere: f.premiere, compte: f.compte || '',
         aff: f.type === 'leasing' ? f.aff || 'fixe' : 'fixe', ch: f.type === 'leasing' && f.aff === 'chantier' ? f.ch : null, payees: f0?.payees || {}, cree: f0?.cree || new Date().toISOString() };
-      if (await ecrire(() => db.collection('financements').doc(f0 ? f0.id : nouvelId()).set(doc), f0 ? 'Financement modifié' : 'Financement ajouté')) dlg.close(); };
+      if (await ecrire(() => db.collection('financements').doc(f0 ? f0.id : idFen()).set(doc), f0 ? 'Financement modifié' : 'Financement ajouté')) dlg.close(); };
   };
   draw(); if (!dlg.open) dlg.showModal();
 }
@@ -1862,7 +1928,7 @@ function cautionDialog(id) {
   $('#ca-del')?.addEventListener('click', async () => { if (await confirmer('Supprimer cette caution ?') && await ecrire(() => db.collection('cautions').doc(k.id).delete(), 'Caution supprimée')) dlg.close(); else if (dlg.open) cautionDialog(id); });
   $('#fca').onsubmit = async e => { e.preventDefault(); const lib = $('#ca-lib').checked;
     const doc = { type: $('#ca-t').value, ref: $('#ca-r').value.trim(), ch: idCh($('#ca-ch').value), beneficiaire: $('#ca-b').value.trim(), montant: r2($('#ca-m').value), banque: $('#ca-bq').value, emise: $('#ca-e').value || '', echeance: $('#ca-l').value || '', statut: lib ? 'liberee' : 'active', liberee: lib ? $('#ca-ld').value || AUJ : '', cree: k?.cree || new Date().toISOString() };
-    if (await ecrire(() => db.collection('cautions').doc(k ? k.id : nouvelId()).set(doc), k ? 'Caution modifiée' : 'Caution ajoutée')) dlg.close(); };
+    if (await ecrire(() => db.collection('cautions').doc(k ? k.id : idFen()).set(doc), k ? 'Caution modifiée' : 'Caution ajoutée')) dlg.close(); };
   if (!dlg.open) dlg.showModal();
 }
 // ---------- prévisions ----------
@@ -1882,7 +1948,7 @@ function prevDialog(id) {
     $('#pv-del')?.addEventListener('click', async () => { if (await ecrire(() => db.collection('previsions').doc(p.id).delete(), 'Prévision supprimée')) dlg.close(); });
     $('#fpv').onsubmit = async e => { e.preventDefault(); const m = r2($('#pv-m').value); if (!(m > 0)) return;
       const doc = { sens, lib: $('#pv-l').value.trim(), m, d: $('#pv-d').value, ch: sens === 'entree' ? idCh($('#pv-ch').value) : null, mensuel: $('#pv-r').checked, jusqu: $('#pv-r').checked ? $('#pv-j').value || '' : '', cree: p?.cree || new Date().toISOString() };
-      if (await ecrire(() => db.collection('previsions').doc(p ? p.id : nouvelId()).set(doc), p ? 'Prévision modifiée' : 'Prévision ajoutée')) dlg.close(); };
+      if (await ecrire(() => db.collection('previsions').doc(p ? p.id : idFen()).set(doc), p ? 'Prévision modifiée' : 'Prévision ajoutée')) dlg.close(); };
   };
   draw(); if (!dlg.open) dlg.showModal();
 }
@@ -1900,13 +1966,15 @@ document.addEventListener('click', async e => {
   else if ('add' in d) { if (!bloque()) nouvelleOperation(); }
   else if (d.ok) { if (bloque()) return; const l = BQ.lignes.find(x => x.key === d.ok); if (!l) return; const a = document.querySelector(`[data-aff="${CSS.escape(d.ok)}"]`).value, c = document.querySelector(`[data-cat="${CSS.escape(d.ok)}"]`).value;
     if (!a || !c) { toast('Choisissez la catégorie et le chantier (ou frais fixes)'); return; }
-    const r = ENR.releves.find(x => x.id === l.doc), imp = lireImput(a), lignes = r.lignes.map((y, k) => { if (k !== l.k) return y; const o = { ...y, t: 'depense', cat: c, aff: imp.aff }; delete o.parts; delete o.auto; if (imp.ch != null) o.ch = imp.ch; else delete o.ch; return o; });
-    await ecrire(() => db.collection('releves').doc(r.id).update({ lignes }), 'Ligne classée'); }
+    const imp = lireImput(a);
+    if (await ecrire(() => surLignes('releves', l.doc, L => { const i = trouver(L, l); if (i < 0) throw perdue('Ce relevé a changé entre-temps : rien n’a été classé.');
+      const o = { ...L[i], t: 'depense', cat: c, aff: imp.aff }; delete o.parts; delete o.auto; if (imp.ch != null) o.ch = imp.ch; else delete o.ch; L[i] = o; return L; }), 'Ligne classée')) { CHOIX.delete(d.ok); rafraichir(); } }
   else if (d.delrel) { if (bloque()) return; const r = ENR.releves.find(x => x.id === d.delrel); if (r && await confirmer(`Supprimer le relevé « ${r.fichier || 'relevé'} » et ses ${(r.lignes || []).length} lignes (et leur classement) ?`)) await ecrire(() => db.collection('releves').doc(r.id).delete(), 'Relevé supprimé'); }
   else if ('newfin' in d) { if (!bloque()) finDialog(); }
   else if (d.editfin) { if (!bloque()) finDialog(d.editfin); }
   else if (d.sched) { const s = d.sched; schedOuvert.has(s) ? schedOuvert.delete(s) : schedOuvert.add(s); document.getElementById('s' + s)?.classList.toggle('open', schedOuvert.has(s)); }
-  else if (d.pay || d.unpay) { if (bloque()) return; const [fid, n] = (d.pay || d.unpay).split(':'), f = ENR.financements.find(x => x.id === fid); if (!f) return; const payees = { ...(f.payees || {}) };
+  else if (d.pay || d.unpay) { if (e.detail > 1 || bloque()) return; // le second clic d'un double-clic ne défait pas le premier
+    const [fid, n] = (d.pay || d.unpay).split(':'), f = ENR.financements.find(x => x.id === fid); if (!f) return; const payees = { ...(f.payees || {}) };
     if (d.pay) payees[n] = AUJ; else delete payees[n]; const { id, ...rest } = f; await ecrire(() => db.collection('financements').doc(fid).set({ ...rest, payees }), d.pay ? 'Échéance marquée payée' : 'Marque retirée'); }
   else if ('newcau' in d) { if (!bloque()) cautionDialog(); }
   else if (d.editcau) { if (!bloque()) cautionDialog(d.editcau); }
@@ -1917,6 +1985,8 @@ document.addEventListener('click', async e => {
   else if ('more' in d) { filtre.lim += 80; render(); }
   else if ('frais' in d) { filtre.frais = !filtre.frais; render(); }
 });
+document.addEventListener('change', e => { const k = e.target.dataset?.aff || e.target.dataset?.cat, w = k && e.target.closest('.classer'); if (!w) return;
+  const a = lireImput(w.querySelector('[data-aff]').value), cat = w.querySelector('[data-cat]').value || null; if (a.aff || cat) CHOIX.set(k, { ...a, cat }); else CHOIX.delete(k); });
 document.addEventListener('change', e => { if (e.target.matches('[data-fc]')) { filtre.c = e.target.value; filtre.lim = 80; render(); } });
 
 $('#dlg').addEventListener('close', () => render());
@@ -1925,12 +1995,14 @@ $('#dlg').addEventListener('close', () => render());
 function render() {
   const [h0, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'); const v = VIEWS.some(([k]) => k === h0) || h0 === 'caisses' ? h0 : 'tableau';
   if (MODE === 'lecteur') { $('#nav').innerHTML = '<div class="logo"><i></i>ERRATEL</div>'; $('#main').innerHTML = vueDirection(); return; }
+  const av = document.activeElement, foc = av?.id && av.matches('input[type=search]') && $('#main').contains(av) ? [av.id, av.selectionStart] : null; // recherche en cours
   drawNav(v); const g = groupeDe(v), ici = [v, ...rest].join('/'), badge = badges();
   const onglets = g[2].length > 1 && rest[0] !== 'p' ? `<div class="tabs">${g[2].map(([k, l]) => `<a href="#${k}" class="${(k === ici || (k === v && !rest.length)) ? 'on' : ''}">${l}${badge[k] ? `<b>${badge[k]}</b>` : ''}</a>`).join('')}</div>` : '';
   $('#main').innerHTML = onglets + V[v](rest);
   chartObs.disconnect(); if ($('#chart')) chartObs.observe($('#chart'));
   fluxObs.disconnect(); if ($('#flux')) fluxObs.observe($('#flux'));
   const q = $('#q'); if (q) q.oninput = () => { filtre.q = q.value; filtre.lim = 60; const p = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
+  if (foc) { const n = document.getElementById(foc[0]); if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(foc[1], foc[1]); } }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 render();

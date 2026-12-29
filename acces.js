@@ -3,18 +3,32 @@
 (function () {
   const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
   const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'resume'];
+  // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
+  window.gapi = { load: (_, o) => o.ontimeout() };
   firebase.initializeApp(window.FIREBASE_CONFIG);
   const auth = firebase.auth(), fs = firebase.firestore();
   fs.settings({ ignoreUndefinedProperties: true, merge: true });
   window.HEBERGE = true;
   if (window.EMULATEUR) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); fs.useEmulator('127.0.0.1', 8080); }
-  // les personnes qui saisissent leur caisse sur le chantier : les saisies restent sur le téléphone sans réseau
-  if (localStorage.getItem('erratel-caisse') === '1') fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  // les personnes qui saisissent leur caisse sur le chantier : leur feuille reste sur le téléphone, lisible sans réseau
+  const estCaisse = () => { try { return localStorage.getItem('erratel-caisse') === '1'; } catch { return false; } };
+  const HORS_LIGNE = estCaisse(); if (HORS_LIGNE) fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  // À l'ouverture, Google vérifie le compte ; avec un réseau qui ne laisse rien passer, cela bloquerait la page jusqu'à une minute.
+  // Au bout de 5 s on n'attend plus : la personne reste connectée et sa feuille gardée sur le téléphone s'ouvre.
+  let ouverture = HORS_LIGNE; const envoiReseau = window.fetch.bind(window);
+  if (HORS_LIGNE) window.fetch = (u, o) => { if (!ouverture || !/(identitytoolkit|securetoken)\.googleapis\.com/.test(String(u?.url || u))) return envoiReseau(u, o);
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 5000); return envoiReseau(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); };
 
   let resoudre, MOI = null, UID = null;
   const pret = new Promise(r => { resoudre = r; });
   const peutModifier = () => MOI && (MOI.role === 'admin' || MOI.role === 'editeur');
-  window.claude = { use: async nom => { await pret; if (nom === 'db') return fs; if (nom === 'user') return { canEdit: async () => peutModifier() }; if (nom === 'sample') return peutModifier() ? SAMPLE : null; return null; } };
+  // Bureau : un enregistrement réussit ou échoue tout de suite. Sans cela, Firestore le garde en mémoire en attendant internet,
+  // sans rien dire, et il est perdu si la page est fermée avant. « modifier » repart toujours de la version actuelle du document.
+  const ecrit = f => fs.runTransaction(async tx => { f(tx); });
+  const docBureau = r => ({ id: r.id, get: () => r.get(), onSnapshot: (...a) => r.onSnapshot(...a), set: v => ecrit(tx => tx.set(r, v)), update: v => ecrit(tx => tx.update(r, v)), delete: () => ecrit(tx => tx.delete(r)),
+    modifier: f => fs.runTransaction(async tx => { tx.update(r, f(await tx.get(r))); }) });
+  const BUREAU = { collection: c => ({ doc: i => docBureau(fs.collection(c).doc(i)), get: () => fs.collection(c).get(), onSnapshot: (...a) => fs.collection(c).onSnapshot(...a) }) };
+  window.claude = { use: async nom => { await pret; if (nom === 'db') return BUREAU; if (nom === 'user') return { canEdit: async () => peutModifier() }; if (nom === 'sample') return peutModifier() ? SAMPLE : null; return null; } };
 
   // ---------- lecture des photos et scans par Claude (clé API de l'entreprise, enregistrée par l'administrateur) ----------
   let CLE = null, clientClaude = null, cleClient = '';
@@ -66,7 +80,7 @@
     'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.', 'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
     'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : connectez-vous.', 'auth/weak-password': 'Mot de passe trop court : 6 caractères au moins.',
     'auth/too-many-requests': 'Trop d’essais : réessayez dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
-    'auth/user-disabled': 'Ce compte a été désactivé.'
+    'auth/user-disabled': 'Ce compte a été désactivé.', 'unavailable': 'Pas de connexion internet : réessayez dès que le réseau revient.'
   };
   const msgErr = e => ERR[e?.code] || 'Une erreur est survenue. Réessayez.';
 
@@ -119,6 +133,8 @@
 
   async function membre(u) {
     const ref = fs.collection('membres').doc(u.uid);
+    // sa feuille est sur ce téléphone : on l'ouvre tout de suite, l'accès est vérifié juste après (onSnapshot, plus bas)
+    if (HORS_LIGNE) { const c = await ref.get({ source: 'cache' }).catch(() => null); if (c?.exists && c.data().role === 'caisse' && c.data().personne) return c.data(); }
     let s = await ref.get();
     if (s.exists) return s.data();
     const base = { email: u.email || '', nom: (NOM_INSCRIPTION || u.displayName || (u.email || '').split('@')[0]).slice(0, 60), cree: new Date().toISOString() };
@@ -128,7 +144,7 @@
     s = await ref.get(); return s.data();
   }
 
-  auth.onAuthStateChanged(async u => {
+  auth.onAuthStateChanged(async u => { ouverture = false;
     if (!u) { if (UID) location.reload(); else formConnexion(); return; }
     UID = u.uid;
     voirEcran('<p class="ac-mu">Connexion…</p>');
@@ -140,11 +156,26 @@
     MOI = m; window.__ouvrirCompte = ouvrirCompte;
     if (m.role === 'caisse') {
       if (!m.personne) { voirEcran('<h1>Compte pas encore relié</h1><p class="ac-mu">L’administrateur doit relier votre compte à votre caisse. Cette page s’ouvrira toute seule.</p><div class="ac-liens"><a href="#" id="ac-out">Se déconnecter</a></div>'); document.getElementById('ac-out').onclick = ev => { ev.preventDefault(); auth.signOut().then(() => location.reload()); }; return; }
-      localStorage.setItem('erratel-caisse', '1'); cacherEcran(); window.ouvrirCaisse(fs, m); return;
+      // première connexion sur cet appareil : on recharge une fois pour que la feuille soit gardée pour les moments sans réseau
+      if (!HORS_LIGNE) { try { localStorage.setItem('erratel-caisse', '1'); } catch { /* stockage bloqué */ } if (estCaisse()) { location.reload(); return; } }
+      cacherEcran(); window.ouvrirCaisse(fs, m); return;
     }
-    localStorage.removeItem('erratel-caisse');
+    try { localStorage.removeItem('erratel-caisse'); } catch { /* stockage bloqué */ }
     cacherEcran(); poserBouton(); if (m.role === 'admin') suivreMembres(); resoudre(m);
   });
+
+  // ---------- ouverture sans réseau et nouvelles versions (sw.js) ----------
+  if ('serviceWorker' in navigator) {
+    let deja = !!navigator.serviceWorker.controller, geste = 0, prevu = false, verif = Date.now();
+    for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { geste = Date.now(); }, { capture: true, passive: true });
+    // une nouvelle version est prête : on recharge quand personne n'est en train de saisir ou d'enregistrer
+    const libre = () => { const repos = Date.now() - geste; if (document.querySelector('dialog[open]') || window.__occupe?.(repos > 72e5)) return false;
+      return repos > 6e5 || (repos > 15000 && !document.activeElement?.matches?.('input,select,textarea')); };
+    const passer = () => { if (libre()) location.reload(); else setTimeout(passer, 3000); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!deja) { deja = true; return; } if (!prevu) { prevu = true; passer(); } }); // la toute première fois, la page est déjà à jour
+    navigator.serviceWorker.register('sw.js').then(r => { const v = () => { if (Date.now() - verif > 6e5) { verif = Date.now(); r.update().catch(() => {}); } };
+      setInterval(v, 18e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) v(); }); }).catch(() => {});
+  }
 
   // ---------- bouton « compte » dans la barre de navigation ----------
   const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -235,7 +266,9 @@
       try { await fs.collection('config').doc('claude').set({ cle: v, le: new Date().toISOString() }); CLE = v; dessinerCompte(); const o = document.getElementById('ac-ck'); o.classList.add('ok'); o.textContent = 'Clé enregistrée : la lecture des photos est activée pour vous et les éditeurs.'; }
       catch { t.disabled = false; out.textContent = 'Enregistrement refusé.'; } }
     else if (t.dataset.sanscle !== undefined) { try { await fs.collection('config').doc('claude').delete(); CLE = ''; dessinerCompte(); } catch { /* refusé */ } }
-    else if (t.dataset.out !== undefined) { await auth.signOut(); location.reload(); }
+    else if (t.dataset.out !== undefined) { const n = window.__attente?.() || 0, s = n > 1;
+      if (n && !window.confirm(`${n} modification${s ? 's ne sont' : ' n’est'} pas encore arrivée${s ? 's' : ''} au bureau. ${s ? 'Elles restent' : 'Elle reste'} sur cet appareil et ${s ? 'partiront' : 'partira'} quand vous vous reconnecterez ici. Se déconnecter quand même ?`)) return;
+      await auth.signOut(); location.reload(); }
     else if (t.dataset.mdp !== undefined) { try { await auth.sendPasswordResetEmail(MOI.email); t.textContent = 'E-mail envoyé à ' + MOI.email; t.disabled = true; } catch (e) { t.textContent = msgErr(e); } }
     else if (t.dataset.retire) { const m = MEMBRES.find(x => x.id === t.dataset.retire); dlg.close();
       if (await demander(`Retirer l’accès de ${m?.nom || m?.email || 'ce compte'} ? Il ne pourra plus rien voir. S’il se reconnecte, son compte repassera « en attente ».`)) { try { await fs.collection('membres').doc(t.dataset.retire).delete(); } catch { /* refusé */ } }
