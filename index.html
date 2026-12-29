@@ -249,6 +249,9 @@ tr.suite td{text-align:center}
 .pj-l{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;font-size:13px}.pj-l span{flex-basis:100%;overflow-wrap:anywhere}.pj-l .neg{color:var(--neg)}
 dialog label.pj-add{display:inline-flex;align-items:center;cursor:pointer;color:var(--bg);font-size:15px}
 .flux .nm,.flux .vl{stroke:none}.flux .nd text:nth-of-type(1),.flux .nd text:nth-of-type(2){pointer-events:none}
+.cx-qb{padding:28px 24px 20px;text-align:center}.cx-qb p{margin:0}.cx-q1{font-size:16px;line-height:1.45}.cx-q1 small{color:var(--mute)}.cx-q2{font:700 38px/1.2 "Space Grotesk",Inter,sans-serif;margin:8px 0 2px!important}.cx-q3{color:var(--mute);font-size:14px}
+.cx-qa{display:grid;gap:10px;margin-top:22px}.cx-qa .btn,.cx-qn .btn{width:100%;min-height:50px;justify-content:center;font-size:16px}.cx-ql{border:0;background:none;color:var(--mute);font:500 15px Inter,sans-serif;padding:14px;cursor:pointer;text-decoration:underline}
+dialog .cx-qn{display:grid;gap:12px;margin-top:20px;padding:0}.cx-qn label{display:grid;gap:6px;text-align:left;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}.cx-qn input{font:600 20px Inter,sans-serif;height:52px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;color:var(--ink);background:#fff}.cx-qn .cx-big-in input{border:0}.cx-qn .ac-err{min-height:0}.cx-q4{color:var(--mute);font-size:13px}
 .fluxl{display:none}.panel.bas{position:static;max-height:none;margin-top:28px;max-width:760px}
 .cat .cl svg{margin-right:7px;vertical-align:-3px}
 @media(max-width:600px){.cat{grid-template-columns:minmax(0,190px) minmax(0,1fr) auto}}
@@ -393,8 +396,10 @@ function alertes() {
   const ret = BQ.fins.flatMap(f => f.ech.filter(e => e.retard)); if (ret.length) a.push(['w', `${ret.length} échéance${ret.length > 1 ? 's' : ''} d’emprunt ou de leasing pas trouvée${ret.length > 1 ? 's' : ''} sur les relevés`, dh(ret.reduce((s, e) => s + e.m, 0)) + ' DH', '#emprunts']);
   const proch = BQ.fins.flatMap(f => f.ech.filter(e => !e.paye && !e.retard && e.d <= addDays(AUJ, 15)));
   if (proch.length) a.push(['', `${proch.length} échéance${proch.length > 1 ? 's' : ''} d’emprunt et de leasing d’ici le ${fd(addDays(AUJ, 15))}`, dh(proch.reduce((s, e) => s + e.m, 0)) + ' DH', '#emprunts']);
+  const cf = window.HEBERGE ? aConfirmer() : []; if (cf.length) a.push(['w', `${cf.length} remise${cf.length > 1 ? 's' : ''} d’argent à confirmer par vous`, dh(cf.reduce((s, l) => s + l.m, 0)) + ' DH', '#especes/p/' + moiCaisse()]);
+  for (const l of ES.refus.slice(0, 4)) a.push(['w', l.t === 'transfert' ? `${nomP(l.vers)} dit ne pas avoir reçu l’argent de ${nomP(l.p)}, le ${fd(l.d)}` : `${nomP(l.de)} dit ne pas avoir remis l’argent noté par ${nomP(l.p)}, le ${fd(l.d)}`, dh(l.m) + ' DH', '#especes/p/' + l.p]);
   if (ES.nonConf) a.push(['w', `${ES.nonConf} remise${ES.nonConf > 1 ? 's' : ''} d’espèces absente${ES.nonConf > 1 ? 's' : ''} de la feuille de celui qui reçoit`, '', '#especes']);
-  if (ES.aVerifier - ES.nonConf > 0) a.push(['', `${ES.aVerifier - ES.nonConf} ligne${ES.aVerifier - ES.nonConf > 1 ? 's' : ''} d’espèces à vérifier`, '', '#especes']);
+  const av = ES.aVerifier - ES.nonConf - ES.refus.length; if (av > 0) a.push(['', `${av} ligne${av > 1 ? 's' : ''} d’espèces à vérifier`, '', '#especes']);
   return a;
 }
 
@@ -575,7 +580,7 @@ document.addEventListener('change', e => { if (e.target.matches('[data-fms]')) {
 
 // ---------- Espèces : personnes, lignes de caisse et salaires en espèces (enregistrés) ----------
 let db = null, dbEtat = 'attente';
-const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [] };
+const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [], reponses: [] };
 const recu = Object.fromEntries(Object.keys(ENR).map(k => [k, 0]));
 // id de chantier : celui du document enregistré (les anciens chantiers d’exemple avaient un numéro)
 const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
@@ -587,7 +592,7 @@ const nomP = id => pers(id)?.nom || 'personne supprimée';
 const imputation = l => l.aff === 'fixe' ? 'Frais fixes' : l.ch ? chs.find(c => c.id === l.ch)?.nom.split(' -')[0] || 'Chantier' : '';
 const MOIS_LONG = m => new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 const RE_SAL = /^(salaires|main d.uvre)$/i;
-let ES = { lignes: [], parP: {}, paies: [], total: 0, aVerifier: 0, nonConf: 0 };
+let ES = { lignes: [], parP: {}, paies: [], total: 0, aVerifier: 0, nonConf: 0, refus: [] };
 
 // --- calcul : contrôles, rapprochement des remises, soldes ---
 function calculer() {
@@ -598,11 +603,12 @@ function calculer() {
   // remises : chaque remise de A à B doit apparaître comme entrée dans la feuille de B
   const entrees = actives.filter(l => l.t === 'entree'), R = BQ.remises.filter(r => !r.ign).sort((a, b) => a.d.localeCompare(b.d));
   const T = actives.filter(l => l.t === 'transfert' && l.vers && l.vers !== l.p).sort((a, b) => a.d.localeCompare(b.d));
+  const RP = new Map(ENR.reponses.filter(r => r.rep === 'non').map(r => [r.p + '|' + r.cle, r])), refusee = (cle, p, m) => RP.get(p + '|' + cle)?.m === m;
   const lier = (t, c, k, m, par) => { t.match = c.key; c.match = k; if (Math.abs(c.m - m) >= .01) { t.ecart = c.m; c.ecart = m; c.ecartPar = par; } };
   const lierP = (t, c) => lier(t, c, t.key, t.m, nomP(t.p)), lierB = (t, c) => { lier(t, c, 'b:' + t.key, t.deb || t.cre, nomCpt(t.c)); c.banque = t; };
   // 1. celles que la personne a confirmées depuis sa page : reconnues par leur clé, même si un montant a été corrigé ensuite
   const parCle = (t, cles) => entrees.find(e => !e.match && e.cle && e.p === t.vers && cles.includes(e.cle));
-  for (const t of T) { const c = parCle(t, [t.key]); if (c) lierP(t, c); }
+  for (const t of T) { const c = parCle(t, [t.key]) || (t.cle && entrees.find(e => !e.match && e.key === t.cle && e.p === t.vers)); if (c) lierP(t, c); } // confirmée par celui qui reçoit, ou par celui qui a remis
   for (const t of R) { const c = parCle(t, ['b:' + t.key, 'b:o:' + t.ex]); if (c) lierB(t, c); }
   // 2. le même montant à dix jours près ; pour un retrait ou une remise depuis la banque, une entrée sans « reçu de »
   const jours = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5, proche = (e, t, m) => !e.match && e.p === t.vers && Math.abs(e.m - m) < .01 && jours(e.d, t.d) <= 10;
@@ -611,7 +617,7 @@ function calculer() {
   // 3. confirmées puis corrigées par le bureau à l'époque où la correction effaçait la clé : même jour, libellé posé par « Confirmer », une seule possible
   const ancienne = (X, t, nom) => { const E = entrees.filter(e => !e.match && !e.cle && e.p === t.vers && e.d === t.d && e.lib === 'Reçu de ' + nom(t)), n = X.filter(x => !x.match && x.vers === t.vers && x.d === t.d && nom(x) === nom(t)).length; return n === 1 && E.length === 1 ? E[0] : null; };
   for (const t of T) { if (t.match) continue; const c = ancienne(T, t, x => nomP(x.p)); if (c) lierP(t, c); }
-  for (const t of R) { if (t.match) continue; const c = ancienne(R, t, x => 'Banque · ' + nomCpt(x.c)); if (c) lierB(t, c); else t.warn = `Absent de la feuille de ${nomP(t.vers)}`; }
+  for (const t of R) { if (t.match) continue; const c = ancienne(R, t, x => 'Banque · ' + nomCpt(x.c)); if (c) lierB(t, c); else { t.refus = refusee('b:' + t.key, t.vers, t.deb || t.cre); t.warn = t.refus ? `Refusé : ${nomP(t.vers)} dit ne pas avoir reçu cet argent` : `Absent de la feuille de ${nomP(t.vers)}`; } }
   const paies = ENR.paies.map(pa => { const mois = pa.mois || pa.id, L = (pa.lignes || []).filter(l => l.paye !== false && l.m > 0);
     return { id: pa.id, mois, p: String(pa.payeur || '').replace(/^p:/, ''), date: pa.date || mois + '-28', fichier: pa.fichier || null, lignes: L, total: L.reduce((s, l) => s + l.m, 0), compte: true, ecart: 0 }; })
     .filter(x => pers(x.p) && /^\d{4}-\d{2}$/.test(x.mois)).sort((a, b) => a.date.localeCompare(b.date));
@@ -623,8 +629,8 @@ function calculer() {
     } else if (l.t === 'transfert') {
       if (!l.vers) l.flags.push('Remis à qui ?');
       else if (l.vers === l.p) l.flags.push('Remise à soi-même');
-      else if (!l.match) l.flags.push(`Absent de la feuille de ${nomP(l.vers)}`);
-    } else if (l.t === 'entree' && l.de && !l.match) l.flags.push(`Absent de la feuille de ${nomP(l.de)}`);
+      else if (!l.match) { l.refus = refusee(l.key, l.vers, l.m); l.flags.push(l.refus ? `Refusé : ${nomP(l.vers)} dit ne pas avoir reçu cet argent` : `Absent de la feuille de ${nomP(l.vers)}`); }
+    } else if (l.t === 'entree' && l.de && !l.match) { l.refus = refusee(l.key, l.de, l.m); l.flags.push(l.refus ? `Refusé : ${nomP(l.de)} dit ne pas avoir remis cet argent` : `Absent de la feuille de ${nomP(l.de)}`); }
     if (l.ecart != null) l.flags.push(l.t === 'transfert' ? `Montant différent : ${dh(l.ecart)} DH dans la feuille de ${nomP(l.vers)}` : `Montant différent : ${dh(l.ecart)} DH notés par ${l.ecartPar}`);
   }
   // une ligne « Salaires » dans la feuille du payeur et une liste de paie du même mois : la même somme, comptée une fois (la ligne)
@@ -643,7 +649,7 @@ function calculer() {
   for (const x of paies) if (x.compte) parP[x.p].paies += x.total;
   for (const s of Object.values(parP)) s.solde = s.depart + s.recu - s.remis - s.depense - s.paies;
   ES = { lignes, parP, paies, total: actives.filter(l => l.t === 'depense').reduce((s, l) => s + l.m, 0) + paies.filter(x => x.compte).reduce((s, x) => s + x.total, 0),
-    aVerifier: actives.filter(l => l.flags.length).length, nonConf: actives.filter(l => l.t === 'transfert' && l.flags.some(f => f.startsWith('Absent'))).length };
+    aVerifier: actives.filter(l => l.flags.length).length, nonConf: actives.filter(l => l.t === 'transfert' && l.flags.some(f => f.startsWith('Absent'))).length, refus: actives.filter(l => l.refus) };
 }
 
 // --- report dans les données de la page : tout est recalculé à partir des données enregistrées ---
@@ -744,8 +750,11 @@ let caissesEcrit = {};
 function calcCaisse(id) {
   const recus = [...ES.lignes.filter(l => l.t === 'transfert' && l.vers === id && !l.ign && !l.match).map(l => ({ cle: l.key, d: l.d, m: l.m, de: l.p, deNom: nomP(l.p), lib: l.lib || '' })),
     ...BQ.remises.filter(r => r.vers === id && !r.match && !r.ign).map(r => ({ cle: 'b:' + r.key, ...(r.ex ? { ex: 'b:o:' + r.ex } : {}), d: r.d, m: r.deb || r.cre, de: null, deNom: 'Banque · ' + nomCpt(r.c), lib: r.lib || '' }))].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
+  // « reçu de lui » noté par quelqu'un et absent de sa feuille ; et, parmi ses propres remises, celles que l'autre a confirmées
+  const donnes = ES.lignes.filter(l => l.t === 'entree' && l.de === id && l.p !== id && !l.ign && !l.match && l.d >= DEB_AVIS).map(l => ({ cle: l.key, d: l.d, m: l.m, de: l.p, deNom: nomP(l.p), lib: l.lib || '' })).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40);
+  const vus = ES.lignes.filter(l => l.p === id && l.match && l.ecart == null && !l.ign && l.d >= addDays(AUJ, -60) && String(l.doc).startsWith('saisie-')).map(l => l.key).slice(-300);
   return { nom: nomP(id), depart: pers(id)?.depart || 0, paies: Math.round(ES.paies.filter(x => x.p === id && x.compte).reduce((t, x) => t + x.total, 0) * 100) / 100,
-    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom, ...(c.clos ? { fini: true } : {}) })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom, ...(x.parti ? { parti: true } : {}) })).sort((a, b) => a.nom.localeCompare(b.nom)), recus };
+    chantiers: chs.map(c => ({ id: String(c.id), nom: c.nom, ...(c.clos ? { fini: true } : {}) })), personnes: ENR.personnes.filter(x => x.id !== id).map(x => ({ id: x.id, nom: x.nom, ...(x.parti ? { parti: true } : {}) })).sort((a, b) => a.nom.localeCompare(b.nom)), recus, donnes, vus };
 }
 async function ecrireCaisses() {
   if (!window.HEBERGE) return;
@@ -807,7 +816,7 @@ function fusionLigne(x, v, v0) {
   if (dif('aff') || dif('ch')) { o.aff = v.aff ?? null; o.ch = v.ch ?? null; }
   if (dif('t')) for (const k of ['t', 'cat', 'aff', 'ch', 'vers', 'de']) o[k] = v[k] ?? null;
   if (!!v.ign !== !!v0.ign) { if (v.ign) o.ign = true; else delete o.ign; }
-  if (o.t !== 'entree') delete o.cle;
+  if (o.t === 'depense' || dif('t')) delete o.cle;
   return o; }
 const etatEnr = () => ({ attente: 'Chargement des données enregistrées…', lent: 'Les données enregistrées ne répondent pas encore : ce qui s’affiche peut être incomplet.', absent: 'Les données ne sont pas disponibles : vérifiez la connexion internet puis rechargez la page.', erreur: 'Les données enregistrées n’ont pas pu être lues.' }[dbEtat] || '');
 // listes de choix : un chantier terminé ou une personne partie n'y est plus, sauf si la ligne l'utilise déjà
@@ -870,6 +879,33 @@ function vuePersonnes() {
   ${mois_.length ? `<section class="sec"><h2>Totaux par mois</h2><div class="scroll"><table class="stack tmois"><thead><tr><th>Mois</th><th class="n">Dépensé</th><th class="n">dont salaires</th><th class="n">Reçu de la banque et d’ailleurs</th><th class="n">Remis entre personnes</th></tr></thead><tbody>${vus.map(k => { const t = totEsp('', k); return `<tr class="${k === m ? 'sel' : ''}"><td><button class="lienb" data-esm="${k === m ? '' : k}">${esc(MOIS_LONG(k))}</button></td><td class="n"><b style="font-weight:600">${dh(t.dep)}</b></td><td class="n">${dh(t.sal)}</td><td class="n">${dh(t.ext)}</td><td class="n">${dh(t.remis)}</td></tr>`; }).join('')}</tbody></table></div>${mois_.length > vus.length ? `<p><button class="btn s" data-tousmois>Voir les ${mois_.length - vus.length} mois précédents</button></p>` : ''}</section>` : ''}`}
   <details class="aide"><summary>Quel fichier demander à chacun ?</summary><p>Excel ou CSV de préférence ; un PDF, une photo ou un scan de sa feuille marchent aussi (lus par Claude). Une ligne par opération, avec ces colonnes : <b>Date · Libellé · Catégorie · Chantier · Montant</b>. Pour une remise à quelqu’un, mettez « Transfert » en catégorie et son nom dans le libellé (« Remis à Karim Alaoui »). Pour l’argent reçu, écrivez « Reçu de … ». Chaque dépense doit avoir une catégorie et un chantier, ou « Frais fixes ».</p></details>`;
 }
+// ---------- remises que la personne connectée doit confirmer (sa caisse est choisie dans « Compte », sinon devinée par son nom) ----------
+const DEB_AVIS = '2026-12-29', plusTardB = new Set();
+const moiCaisse = () => { const m = window.__moi?.(); if (!m) return null; if (typeof m.personne === 'string') return pers(m.personne) ? m.personne : null;
+  const n = sansAcc(m.nom || '').trim(), P = ENR.personnes.filter(p => !p.parti), X = P.filter(p => sansAcc(p.nom) === n), Y = X.length ? X : /\s/.test(n) || !n ? [] : P.filter(p => sansAcc(p.nom).split(' ').includes(n)); return Y.length === 1 ? Y[0].id : null; };
+window.__personnes = () => ENR.personnes.filter(p => !p.parti).sort((a, b) => a.nom.localeCompare(b.nom)); window.__moiCaisse = moiCaisse;
+const aConfirmer = () => { const moi = MODE === 'edit' && dbEtat === 'ok' ? moiCaisse() : null; return moi ? ES.lignes.filter(l => !l.ign && !l.match && !l.refus && l.p !== moi && l.d >= DEB_AVIS && l.d >= addDays(AUJ, -60) && ((l.t === 'transfert' && l.vers === moi) || (l.t === 'entree' && l.de === moi))).sort((a, b) => a.d.localeCompare(b.d)) : []; };
+let dlgQ = null, qB = null, etapeB = 0;
+function proposerB() { if (!window.HEBERGE) return; const A = aConfirmer();
+  if (dlgQ?.open) { if (qB && !dlgQ.dataset.envoi) { const l = A.find(x => x.key === qB.key); if (!l) { qB = null; dlgQ.close(); } else if (l.m !== qB.m) { qB = l; etapeB = 0; dessinerQB(A.length); } } return; }
+  const a = document.activeElement, L = A.filter(l => !plusTardB.has(l.key + '=' + l.m)); if (!L.length || document.querySelector('dialog[open]') || a?.matches?.('input,select,textarea') || CHOIX.size) return;
+  if (!dlgQ) { dlgQ = document.createElement('dialog'); dlgQ.id = 'dlgq'; document.body.appendChild(dlgQ);
+    dlgQ.addEventListener('cancel', e => { if (dlgQ.dataset.envoi) e.preventDefault(); }); dlgQ.addEventListener('close', () => { if (qB) plusTardB.add(qB.key + '=' + qB.m); qB = null; setTimeout(proposerB, 0); });
+    dlgQ.addEventListener('click', e => { const k = e.target.closest('[data-q]')?.dataset.q; if (!k || !qB) return; if (k === 'oui') repondreB('oui', qB.m); else if (k === 'rien') repondreB('non'); else if (k === 'non' || k === 'retour') { etapeB = k === 'non' ? 1 : 0; dessinerQB(1); } else dlgQ.close(); }); }
+  qB = L[0]; etapeB = 0; dessinerQB(L.length); dlgQ.showModal(); }
+function dessinerQB(n) { const l = qB, r = l.t === 'transfert';
+  dlgQ.innerHTML = `<div class="cx-qb"><p class="cx-q1"><b>${esc(nomP(l.p))}</b> dit ${r ? 'vous avoir remis' : 'avoir reçu de vous'}</p><p class="cx-q2">${dh(l.m)} DH</p><p class="cx-q3">le ${fd(l.d)}${l.lib && !/^(reçu de|remis à) /i.test(l.lib) ? ' · ' + esc(l.lib) : ''}</p>
+    ${etapeB ? `<form class="cx-qn" novalidate><button type="button" class="btn" data-q="rien">Je n’ai rien ${r ? 'reçu' : 'remis'}</button><label>${r ? 'J’ai reçu' : 'J’ai remis'} un autre montant (DH)<input id="qb-m" type="number" step="0.01" min="0" inputmode="decimal"></label><button class="btn p">Enregistrer ce montant</button><button type="button" class="cx-ql" data-q="retour">Retour</button></form>`
+    : `<div class="cx-qa"><button class="btn p" data-q="oui">Oui, je l’ai ${r ? 'reçu' : 'remis'}</button><button class="btn" data-q="non">Non</button></div><button class="cx-ql" data-q="tard">Plus tard</button><p class="cx-q4">« Oui » ajoute la ligne à la feuille de ${esc(nomP(moiCaisse()))}.${n > 1 ? ` Encore ${n - 1} après celle-ci.` : ''}</p>`}</div>`;
+  const f = dlgQ.querySelector('form'); if (f) f.onsubmit = e => { e.preventDefault(); const m = r2(Number($('#qb-m').value)); if (m > 0) repondreB('oui', m); else $('#qb-m').focus(); }; }
+async function repondreB(rep, v) { const l = qB, moi = moiCaisse(); if (!moi || dlgQ.dataset.envoi) return; dlgQ.dataset.envoi = 1; dlgQ.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const r = l.t === 'transfert', le = new Date().toISOString();
+  const ok = await ecrire(async () => { // toujours le même document : répondre deux fois, ou depuis deux ordinateurs, n'ajoute qu'une ligne
+    if (rep === 'oui') await db.collection('imports').doc('conf-' + (moi + '-' + l.key).replace(/[^\w-]/g, '_')).set({ compte: 'p:' + moi, fichier: null, le, lignes: [{ d: l.d, t: r ? 'entree' : 'transfert', m: v, lib: (r ? 'Reçu de ' : 'Remis à ') + nomP(l.p), cat: null, aff: null, ch: null, vers: r ? null : l.p, de: r ? l.p : null, cle: l.key }] });
+    await db.collection('reponses').doc(moi + '|' + l.key).set({ p: moi, a: l.p, cle: l.key, rep, m: l.m, v: v ?? null, le }); }, rep === 'oui' ? 'Ajouté à votre feuille' : `C’est noté : ${nomP(l.p)} le verra sur sa page`);
+  delete dlgQ.dataset.envoi; if (ok) { qB = null; dlgQ.close(); } else dessinerQB(1); }
+document.addEventListener('click', e => { if (e.target.closest('[data-qb]')) { plusTardB.clear(); proposerB(); } });
+
 function vuePersonne(id) {
   const p = pers(id);
   if (!p) return `<a href="#especes" class="btn s">← Espèces</a><p class="mu" style="margin-top:24px">${dbEtat === 'ok' ? 'Cette personne n’existe plus.' : esc(etatEnr() || 'Chargement…')}</p>`;
@@ -889,6 +925,7 @@ function vuePersonne(id) {
     <div class="fig"><span>Remis à d’autres${de}</span><strong style="color:var(--acc)">${dh(t.remis)} DH</strong><small>pas une dépense</small></div>
     <div class="fig"><span>Dépensé${de}</span><strong>${dh(t.dep)} DH</strong><small>${t.sal ? `dont ${dh(t.sal)} DH de salaires` : 'compté dans les dépenses d’ERRATEL'}</small></div>
   </div>
+  ${id === moiCaisse() && aConfirmer().length ? `<div class="warn"><b>À confirmer : ${aConfirmer().length}</b><button class="btn s" data-qb>Répondre</button></div>` : ''}
   ${recus.length ? `<div class="warn"><b>${recus.length} remise${recus.length > 1 ? 's' : ''} faite${recus.length > 1 ? 's' : ''} à ${esc(p.nom)} n’apparai${recus.length > 1 ? 'ssent' : 't'} pas dans sa feuille</b>${recus.slice(0, 6).map(l => `<div>${fd(l.d)} · ${dh(l.m)} DH remis ${l.banque ? 'depuis le compte ' + esc(nomCpt(l.banque)) : 'par ' + esc(nomP(l.p))}</div>`).join('')}</div>` : ''}
   ${T.length ? `<div class="tools"><input id="q-esp" type="search" placeholder="Rechercher un libellé, un chantier, un montant…" value="${esc(esF.q)}"><select class="in haut" data-esmp aria-label="Mois">${optMois(mois_, m)}</select>
     <div class="seg mini">${chip('', 'Tout')}${chip('v', `À vérifier${nv ? ` <b>${nv}</b>` : ''}`)}${chip('depense', 'Dépenses')}${chip('transfert', 'Remises')}${chip('entree', 'Entrées')}</div></div>` : ''}
@@ -2370,6 +2407,7 @@ function render() {
   drawNav(v); const g = groupeDe(v), ici = [v, ...rest].join('/'), badge = badges();
   const onglets = g[2].length > 1 && rest[0] !== 'p' ? `<div class="tabs">${g[2].map(([k, l]) => `<a href="#${k}" class="${(k === ici || (k === v && !rest.length)) ? 'on' : ''}">${l}${badge[k] ? `<b>${badge[k]}</b>` : ''}</a>`).join('')}</div>` : '';
   $('#main').innerHTML = onglets + V[v](rest);
+  setTimeout(proposerB, 0);
   chartObs.disconnect(); if ($('#chart')) chartObs.observe($('#chart'));
   fluxObs.disconnect(); if ($('#flux')) fluxObs.observe($('#flux'));
   const q = $('#q'); if (q) q.oninput = () => { filtre.q = q.value; filtre.lim = 60; const p = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };

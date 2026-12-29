@@ -2,13 +2,13 @@
 // L'app attend window.claude.use('db' | 'user' | 'sample') : on lui donne Firestore une fois la personne connectée.
 (function () {
   const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
-  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'resume'];
+  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'resume'];
   // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
   window.gapi = { load: (_, o) => o.ontimeout() };
   firebase.initializeApp(window.FIREBASE_CONFIG);
   const auth = firebase.auth(), fs = firebase.firestore();
   fs.settings({ ignoreUndefinedProperties: true, merge: true });
-  window.HEBERGE = true;
+  window.HEBERGE = true; window.__moi = () => MOI;
   if (window.EMULATEUR) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); fs.useEmulator('127.0.0.1', 8080); }
   // les personnes qui saisissent leur caisse sur le chantier : leur feuille reste sur le téléphone, lisible sans réseau
   const estCaisse = () => { try { return localStorage.getItem('erratel-caisse') === '1'; } catch { return false; } };
@@ -169,7 +169,7 @@
     let deja = !!navigator.serviceWorker.controller, geste = 0, prevu = false, verif = Date.now();
     for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { geste = Date.now(); }, { capture: true, passive: true });
     // une nouvelle version est prête : on recharge quand personne n'est en train de saisir ou d'enregistrer
-    const libre = () => { const repos = Date.now() - geste; if (document.querySelector('dialog[open]') || window.__occupe?.(repos > 72e5)) return false;
+    const libre = () => { const repos = Date.now() - geste; if (document.querySelector('dialog[open]:not(#cx-q):not(#dlgq)') || window.__occupe?.(repos > 72e5)) return false;
       return repos > 6e5 || (repos > 15000 && !document.activeElement?.matches?.('input,select,textarea')); };
     const passer = () => { if (libre()) location.reload(); else setTimeout(passer, 3000); };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!deja) { deja = true; return; } if (!prevu) { prevu = true; passer(); } }); // la toute première fois, la page est déjà à jour
@@ -213,6 +213,8 @@
       <td>${m.id === UID ? '' : `<button class="btn" data-retire="${esc(m.id)}" title="Retirer ce compte">Retirer</button>`}</td></tr>`).join('');
     dlg.innerHTML = `<div class="ac-dlg">
       <div class="ac-h"><div><h2>${esc(MOI.nom || 'Mon compte')}</h2><div class="ac-mu">${esc(MOI.email)} · ${ROLES[MOI.role]}</div></div><button class="btn" data-ferme aria-label="Fermer">✕</button></div>
+      ${admin || MOI.role === 'editeur' ? `<h3>Ma caisse</h3><p class="ac-mu">Quand quelqu’un note vous avoir remis de l’argent, ou en avoir reçu de vous, une fenêtre vous demande de confirmer.</p>
+        <div class="ac-act"><select class="in" data-macaisse aria-label="Ma caisse"><option value="">Je ne tiens pas d’argent liquide</option>${(window.__personnes?.() || []).map(p => `<option value="${esc(p.id)}"${p.id === window.__moiCaisse?.() ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select></div><p class="ac-err" id="ac-mc"></p>` : ''}
       ${admin ? `<h3>Utilisateurs</h3>
         <p class="ac-mu">Chaque personne crée son compte sur cette page (lien « Créer un compte »), puis vous choisissez son accès ici. <b>Éditeur</b> : voit et modifie tout. <b>Direction</b> : voit seulement le tableau des totaux. <b>Caisse</b> : une personne qui tient de l’argent liquide ; elle saisit seulement sa propre feuille, depuis son téléphone.</p>
         ${enAttente ? `<p class="ac-note">${enAttente} compte${enAttente > 1 ? 's' : ''} en attente d’accès.</p>` : ''}
@@ -233,7 +235,8 @@
   const demander = async q => (typeof confirmer === 'function' ? confirmer(q) : window.confirm(q));
   dlg.addEventListener('change', async ev => {
     const s = ev.target;
-    if (s.dataset.role) { const id = s.dataset.role, m = MEMBRES.find(x => x.id === id);
+    if (s.dataset.macaisse !== undefined) { try { await fs.collection('membres').doc(UID).update({ personne: s.value }); } catch { document.getElementById('ac-mc').textContent = 'Changement refusé. Réessayez.'; } } // la page se recharge toute seule
+    else if (s.dataset.role) { const id = s.dataset.role, m = MEMBRES.find(x => x.id === id);
       if (s.value === 'caisse' && !m?.personne) { attenteCaisse[id] = 1; dessinerCompte(); return; } // d'abord choisir sa caisse
       delete attenteCaisse[id];
       try { await fs.collection('membres').doc(id).update({ role: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }

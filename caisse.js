@@ -73,7 +73,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   function garderPh(id) { const p = PH[id]; if (!p) { ranger('p:' + id, null); return; } const { mem, ...v } = p; if (ranger('p:' + id, v)) delete p.mem; else p.mem = 1; }
 
   const propre = l => { const o = { id: l.id, d: l.d, t: l.t, m: l.m, lib: (l.lib || '').slice(0, 160), cat: l.cat || null, aff: l.aff || null, ch: l.ch ?? null, vers: l.vers || null, de: l.de || null, bon: l.bon ? true : null };
-    if (l.cle && l.t === 'entree') o.cle = l.cle; if (l.ign) o.ign = true; return o; };
+    if (l.cle && l.t !== 'depense') o.cle = l.cle; if (l.ign) o.ign = true; return o; };
   const complete = l => !!(l.d && l.m > 0 && l.t);
   const change = a => a.n > 0 && !a.ok;                        // pas encore enregistrée
   const partante = a => change(a) && (a.x || complete(a.l));   // et prête à partir (une ligne sans montant attend)
@@ -84,7 +84,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     for (const k of ['d', 'm', 'lib', 'bon', 'cat', 'vers', 'de']) if (dif(k)) o[k] = v[k] ?? null;
     if (dif('aff') || dif('ch')) { o.aff = v.aff; o.ch = v.ch; }
     if (dif('t')) for (const k of ['t', 'cat', 'aff', 'ch', 'vers', 'de']) o[k] = v[k];
-    if (o.t !== 'entree') delete o.cle;
+    if (o.t === 'depense' || dif('t')) delete o.cle;
     return o; }
 
   const lignesMois = m => { const A = ATT[m] || {}, L = [], vus = new Set();
@@ -199,6 +199,78 @@ window.ouvrirCaisse = function (fs, MOI) {
   const enMemoire = () => Object.values(ATT).some(A => Object.values(A).some(a => a.mem && change(a))) || Object.values(PH).some(p => p.mem && !p.x && !p.r);
   window.__occupe = () => enCours || photoEnCours || enMemoire();
 
+  // ---------- remises entre deux personnes : l'une note, l'autre confirme ----------
+  // avis/{clé de la ligne} : « j'ai remis à… » ou « j'ai reçu de… », écrit par celui qui a noté, d'après ses lignes enregistrées.
+  // reponses/{moi|clé} : la réponse de l'autre. m = montant auquel il a répondu (si ce montant change, on redemande), v = ce qu'il a noté.
+  const DEPUIS = 1798552117370, neLe = id => { const v = parseInt(String(id || '').slice(0, 8), 36); return String(id || '').length >= 12 && v > 0 ? v : 0; }; // lignes notées avant : seulement la liste du bureau
+  const ilYA = n => { const d = new Date(auj() + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  let AVIS = null, MES = null, REP = null, REPA = {}, docsLus = false, docsSrv = false, mesSrv = false, avisRefuse = false;
+  const plusTard = new Set(), cleQ = q => q.cle + '=' + q.m;
+  function repondre(q, rep, v) { const o = { p: P, a: q.de || null, cle: q.cle, rep, m: q.m, v: v ?? null, le: new Date().toISOString() }; (REP ||= {})[q.cle] = o;
+    fs.collection('reponses').doc(P + '|' + q.cle).set(o).catch(() => {}); }
+  // ce qu'on me demande de confirmer, sans ce que j'ai déjà noté ou refusé
+  function questions() {
+    const Q = new Map(), T = lignesToutes(), notes = new Map(T.filter(l => l.cle).map(l => [l.cle, l])), maj = INFO?.maj ? +new Date(INFO.maj) : 0, j60 = ilYA(60), j10 = ilYA(10), pris = new Set(), X = [];
+    // une ligne saisie en ligne et supprimée entre-temps par son auteur : son avis n'existe plus, la copie du bureau est en retard
+    const retiree = r => { const [doc, id] = r.cle.split(':'); return AVIS && doc.startsWith('saisie-') && neLe(id) >= DEPUIS && r.d >= j60 && !AVIS[r.cle]; };
+    for (const [L, sens] of [[INFO?.recus, 'remis'], [INFO?.donnes, 'recu']]) for (const r of L || []) if (!retiree(r)) Q.set(r.cle, { ...r, nom: r.deNom, sens, bureau: 1, vif: r.d >= j10 && r.d >= '2026-12-29' });
+    for (const [cle, a] of Object.entries(AVIS || {})) if (a.p !== P) Q.set(cle, { cle, d: a.d, m: a.m, de: a.p, nom: nomPers(a.p) || Q.get(cle)?.nom || 'Quelqu’un', lib: a.lib, sens: a.sens, avis: 1, vif: 1, bureau: Q.has(cle) });
+    for (const q of [...Q.values()].sort((a, b) => a.d.localeCompare(b.d))) { const r = REP?.[q.cle], repondu = r && r.m === q.m, l = notes.get(q.cle) || notes.get(q.ex);
+      if (l) { if (!q.avis || l.ign || l.m === q.m || repondu || !l.id || verrou(l.d.slice(0, 7)) || !brut(l.d.slice(0, 7), l.id)) { if (q.avis && l.m === q.m && !repondu) q.auto = 1, X.push(q); continue; } q.ligne = l; X.push(q); continue; }
+      if (repondu && r.rep === 'non') continue;
+      // déjà notée de mon côté, sans attendre la question : même personne, même montant, à dix jours près
+      const t = q.sens === 'remis' ? 'entree' : 'transfert', c = T.filter(l => l.t === t && !l.cle && !l.ign && l.id && l.m === q.m && !pris.has(l.id) && (q.sens === 'remis' ? !l.de || l.de === q.de : l.vers === q.de)
+        && Math.abs(new Date(l.d) - new Date(q.d)) <= 864e6 && (!q.bureau || neLe(l.id) > maj)).sort((a, b) => (b.de === q.de) - (a.de === q.de) || Math.abs(new Date(a.d) - new Date(q.d)) - Math.abs(new Date(b.d) - new Date(q.d)))[0];
+      if (c) { pris.add(c.id); if (q.avis && !repondu) { q.auto = 1; X.push(q); } continue; }
+      q.verrou = verrou(q.d.slice(0, 7)); X.push(q); }
+    return X; }
+  // oui : la ligne s'ajoute à ma feuille, reliée à la sienne
+  function accepter(q, montant = q.m) {
+    const m = q.d.slice(0, 7);
+    if (q.ligne) { const k = q.ligne.d.slice(0, 7), b = connue(k, q.ligne.id); if (montant !== q.ligne.m) poser(k, { ...q.ligne, m: montant }, b ? propre(b) : null); }
+    else { if (verrou(m)) { window.alert(`${moisLong(m)} est déjà validé par le bureau. Appelez le bureau pour rouvrir ce mois, puis confirmez cette remise.`); return false; }
+      poser(m, { id: nid(), d: q.d, m: montant, cle: q.cle, ...(q.sens === 'remis' ? { t: 'entree', de: q.de || null, lib: 'Reçu de ' + q.nom } : { t: 'transfert', vers: q.de, lib: 'Remis à ' + q.nom }) }); }
+    repondre(q, 'oui', montant); planifier(60); return true; }
+  // mes avis suivent mes lignes enregistrées : créés, corrigés ou retirés avec elles
+  function synchro() {
+    if (!docsSrv || !mesSrv || avisRefuse) return; const V = {}, j60 = ilYA(60);
+    for (const f of DOCS) if (f.saisie) for (const l of f.lignes || []) { const a = l.t === 'transfert' ? l.vers : l.t === 'entree' ? l.de : null;
+      if (a && a !== P && !l.cle && !l.ign && l.m > 0 && l.d >= j60 && neLe(l.id) >= DEPUIS) V[f.id + ':' + l.id] = { p: P, a, sens: l.t === 'transfert' ? 'remis' : 'recu', m: l.m, d: l.d, lib: (l.lib || '').slice(0, 160) }; }
+    const C = fs.collection('avis'), ko = e => { if (e?.code === 'permission-denied') avisRefuse = true; };
+    for (const [k, v] of Object.entries(V)) if (!MES[k] || Object.keys(v).some(c => MES[k][c] !== v[c])) { MES[k] = { ...v, le: new Date().toISOString() }; C.doc(k).set(MES[k]).catch(ko); }
+    for (const k of Object.keys(MES)) if (!V[k]) { delete MES[k]; C.doc(k).delete().catch(ko); }
+    const vieux = new Date(Date.now() - 90 * 864e5).toISOString(); for (const [k, r] of Object.entries(REP || {})) if (r.rep === 'oui' && r.le < vieux) { delete REP[k]; fs.collection('reponses').doc(P + '|' + k).delete().catch(ko); }
+  }
+  // où en est une de mes lignes : confirmée, refusée, autre montant, en attente
+  function suivi(m, l) {
+    const a = l.t === 'transfert' ? l.vers : l.t === 'entree' ? l.de : null; if (!a || l.att || !(l.m > 0)) return null; const n = nomPers(a) || '?', cle = docId(m) + ':' + l.id, r = REPA[cle]; if (l.cle) return { e: 'ok', n };
+    const vu = (INFO?.vus || []).includes(cle) && !(MES?.[cle]?.le > INFO.maj); if (r && r.p === a && r.m === l.m && !(vu && INFO.maj > r.le)) return r.rep === 'non' ? { e: 'non', n } : r.v != null && r.v !== l.m ? { e: 'dif', n, v: r.v } : { e: 'ok', n };
+    return vu ? { e: 'ok', n } : MES?.[cle] ? { e: 'att', n } : null; }
+  const motSuivi = s => s ? { ok: '✓ confirmé', non: '✗ ' + s.n + ' dit non', dif: `✗ ${s.n} a noté ${dh(s.v || 0)} DH`, att: 'à confirmer par ' + s.n }[s.e] : '';
+  const noteRefus = () => { const j60 = ilYA(60); return DOCS.filter(f => f.saisie).flatMap(f => lignesMois(f.mois).filter(l => l.d >= j60).map(l => ({ m: f.mois, l, s: suivi(f.mois, l) }))).filter(x => x.s && (x.s.e === 'non' || x.s.e === 'dif')).slice(0, 5).map(({ m, l, s }) =>
+    `<div class="ac-note cx-att"><b>${esc(s.n)} ${s.e === 'dif' ? `a noté ${dh(s.v)} DH au lieu de ${dh(l.m)} DH` : `dit ne pas avoir ${l.t === 'transfert' ? 'reçu' : 'remis'} ${dh(l.m)} DH`}</b><br>Votre ligne du ${fd(l.d)}. Appelez-vous, puis ${verrou(m) ? 'demandez au bureau de la corriger' : 'corrigez ou supprimez la ligne si c’est une erreur'}.${verrou(m) ? '' : ` <button class="btn s" data-voir="${esc(m)}|${esc(l.id)}">Voir la ligne</button>`}</div>`).join(''); };
+  // la question, dans une fenêtre : une à la fois, jamais pendant une saisie
+  const boiteQ = document.createElement('dialog'); boiteQ.id = 'cx-q'; document.body.appendChild(boiteQ); let QQ = null, etape = 0, qPrevu = false;
+  const demanderQ = (q, e = 0, reste = 0) => { QQ = q; etape = e; dessinerQ(reste); if (!boiteQ.open) boiteQ.showModal(); };
+  function dessinerQ(reste) { const q = QQ, r = q.sens === 'remis', sous = [`le ${fd(q.d)}/${q.d.slice(0, 4)}`, q.lib && !/^(reçu de|remis à) /i.test(q.lib) ? q.lib : ''].filter(Boolean).join(' · ');
+    boiteQ.innerHTML = `<div class="cx-qb"><p class="cx-q1">${q.ligne ? `<b>${esc(q.nom)}</b> a corrigé le montant` : r ? q.de ? `<b>${esc(q.nom)}</b> dit vous avoir remis` : `Le bureau a noté de l’argent pour vous<br><small>${esc(q.nom)}</small>` : `<b>${esc(q.nom)}</b> dit avoir reçu de vous`}</p>
+      <p class="cx-q2">${dh(q.m)} DH</p><p class="cx-q3">${q.ligne ? `au lieu de ${dh(q.ligne.m)} DH · ` : ''}${esc(sous)}</p>
+      ${etape ? `<form class="cx-qn" novalidate><button type="button" class="btn" data-q="rien">Je n’ai rien ${r ? 'reçu' : 'remis'}</button><label>${r ? 'J’ai reçu' : 'J’ai remis'} un autre montant<span class="cx-big-in"><input id="cq-m" inputmode="decimal" placeholder="0" autocomplete="off"><em>DH</em></span></label><p class="ac-err" id="cq-err" role="alert"></p><button class="btn p">Enregistrer ce montant</button><button type="button" class="cx-ql" data-q="retour">Retour</button></form>`
+        : `<div class="cx-qa"><button class="btn p" data-q="oui">${q.ligne ? `Oui, c’est ${dh(q.m)} DH` : `Oui, je l’ai ${r ? 'reçu' : 'remis'}`}</button><button class="btn" data-q="non">${q.ligne ? `Non, c’est bien ${dh(q.ligne.m)} DH` : 'Non'}</button></div>
+      <button class="cx-ql" data-q="tard">Plus tard</button>${reste > 1 ? `<p class="cx-q4">Encore ${reste - 1} après celle-ci</p>` : ''}`}</div>`; boiteQ.dataset.n = reste;
+    const f = boiteQ.querySelector('form'); if (f) f.onsubmit = ev => { ev.preventDefault(); const v = nb(f.querySelector('#cq-m').value); if (!(v > 0)) { f.querySelector('#cq-err').textContent = 'Entrez le montant.'; return; } finQ(() => accepter(QQ, v)); }; }
+  const finQ = fn => { if (fn() === false) return; QQ = null; boiteQ.close(); dessiner(true); };
+  boiteQ.addEventListener('click', ev => { const k = ev.target.closest('[data-q]')?.dataset.q, q = QQ; if (!k || !q) return;
+    if (k === 'oui') finQ(() => accepter(q)); else if (k === 'non' && q.ligne) finQ(() => repondre(q, 'oui', q.ligne.m)); else if (k === 'rien') finQ(() => repondre(q, 'non'));
+    else if (k === 'non' || k === 'retour') { etape = k === 'non' ? 1 : 0; dessinerQ(Number(boiteQ.dataset.n)); } else boiteQ.close(); });
+  boiteQ.addEventListener('close', () => { if (QQ) plusTard.add(cleQ(QQ)); QQ = null; proposer(); }); // fermée sans réponse : la question reste dans la liste
+  function proposer() { if (qPrevu) return; qPrevu = true; setTimeout(() => { qPrevu = false; if (!AVIS || !REP || !docsLus) return; const Q = questions();
+      for (const q of Q) if (q.auto) repondre(q, 'oui', q.m);
+      const R = Q.filter(q => !q.auto), n = R.length, titre = document.title.replace(/^\(\d+\) /, ''); document.title = n ? `(${n}) ${titre}` : titre; try { (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {}); } catch { /* pas de pastille */ }
+      if (boiteQ.open && QQ) { const x = R.find(q => q.cle === QQ.cle); if (!x) { QQ = null; boiteQ.close(); } else if (x.m !== QQ.m || !!x.ligne !== !!QQ.ligne) demanderQ(x, 0, Number(boiteQ.dataset.n)); return; } // corrigée ou retirée par l'autre pendant qu'elle est affichée
+      if (document.querySelector('dialog[open]') || (racine.contains(document.activeElement) && document.activeElement.matches('.cx-in'))) return;
+      const L = R.filter(q => q.vif && !q.verrou && !plusTard.has(cleQ(q))); if (L.length) demanderQ(L[0], 0, L.length); }, 0); }
+
   // ---------- affichage ----------
   const optCat = v => `<option value="">Catégorie…</option>${(v && !CATS.includes(v) ? [...CATS, v] : CATS).map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}`;
   const optImp = l => `<option value="">Chantier…</option><option value="fixe" ${l.aff === 'fixe' ? 'selected' : ''}>Frais fixes</option>${(INFO?.chantiers || []).filter(c => !c.fini || (l.aff === 'chantier' && String(l.ch) === c.id)).map(c => `<option value="${esc(c.id)}" ${l.aff === 'chantier' && String(l.ch) === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}`;
@@ -217,26 +289,25 @@ window.ouvrirCaisse = function (fs, MOI) {
         : l.t === 'transfert' ? `<select class="cx-in cx-p" data-f="vers" aria-label="Remis à">${optPers(l.vers, 'À qui ?')}</select>`
         : `<select class="cx-in cx-p" data-f="de" aria-label="Reçu de">${optPers(l.de, 'Banque, gérant, client…')}</select>`}
       <input class="cx-in cx-m" data-f="m" inputmode="decimal" value="${l.m ? String(l.m).replace('.', ',') : ''}" placeholder="0,00" aria-label="Montant en DH">
-      <span class="cx-acts">${l.t === 'depense' ? `<button class="cx-x cx-bonb${l.bon ? ' on' : ''}" data-open="${esc(l.id)}" title="${l.bon ? 'Bon joint : voir ou changer la photo' : 'Joindre la photo du bon'}" aria-label="Photo du bon">${l.bon ? '📎' : '📷'}</button>` : '<span></span>'}<button class="cx-x" data-del title="Supprimer la ligne" aria-label="Supprimer la ligne">✕</button></span></div>`;
+      <span class="cx-acts">${l.t === 'depense' ? `<button class="cx-x cx-bonb${l.bon ? ' on' : ''}" data-open="${esc(l.id)}" title="${l.bon ? 'Bon joint : voir ou changer la photo' : 'Joindre la photo du bon'}" aria-label="Photo du bon">${l.bon ? '📎' : '📷'}</button>` : (s => s ? `<span class="cx-st ${s.e}" title="${esc(motSuivi(s))}" aria-label="${esc(motSuivi(s))}">${{ ok: '✓', att: '⏳' }[s.e] || '✗'}</span>` : '<span></span>')(suivi(mois, l))}<button class="cx-x" data-del title="Supprimer la ligne" aria-label="Supprimer la ligne">✕</button></span></div>`;
   }
 
   let page = '';
-  function dessiner(force) {
+  function dessiner(force) { proposer();
     if (!force && racine.contains(document.activeElement) && document.activeElement.matches('.cx-in')) return; // ne pas déranger la frappe
     const T = toutes(), somme = (L, t) => L.filter(l => l.t === t).reduce((s, l) => s + l.m, 0);
     const enMain = (INFO?.depart || 0) + somme(T, 'entree') - somme(T, 'transfert') - somme(T, 'depense') - (INFO?.paies || 0);
     const L = lignesMois(mois).sort((a, b) => (a.d || '').localeCompare(b.d || '')), lk = verrou(mois);
     const bureau = DOCS.filter(f => !f.saisie).flatMap(f => (f.lignes || []).filter(l => !l.ign && (l.d || '').startsWith(mois)));
-    const notes = new Set(lignesToutes().map(l => l.cle).filter(Boolean)); // aussi celles que le bureau a écartées : on ne redemande pas
-    const recus = (INFO?.recus || []).filter(r => !notes.has(r.cle) && !notes.has(r.ex)); // ex : clé d'avant l'import du relevé
+    const recus = questions().filter(q => !q.auto).reverse();
     const Lm = [...L, ...bureau].filter(l => !l.ign && l.m > 0);
     const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>
     <main class="cx-main">
       <h1>${esc(INFO?.nom || MOI.nom || 'Ma caisse')}</h1>
       <div class="cx-fig"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>
-      ${noteBloquees()}
-      ${recus.length ? `<section class="cx-sec"><h2>Argent reçu à confirmer</h2><p class="ac-mu cx-aide">Le bureau a noté ces remises. Confirmez celles que vous avez reçues : elles s’ajoutent à votre feuille.</p>
-        ${recus.map(r => `<div class="cx-r"><div><b>${dh(r.m)} DH</b><small>${fd(r.d)}/${r.d.slice(0, 4)} · ${esc(r.deNom)}</small></div><button class="btn s p" data-conf="${esc(r.cle)}">Confirmer</button></div>`).join('')}</section>` : ''}
+      ${noteBloquees()}${noteRefus()}
+      ${recus.length ? `<section class="cx-sec"><h2>À confirmer</h2><p class="ac-mu cx-aide">« Oui » ajoute la ligne à votre feuille.</p>
+        ${recus.map(r => `<div class="cx-r"><div><b>${dh(r.m)} DH</b><small>${fd(r.d)}/${r.d.slice(0, 4)} · ${r.ligne ? `corrigé par ${esc(r.nom)}` : r.sens === 'remis' ? r.de ? 'remis par ' + esc(r.nom) : esc(r.nom) : 'reçu de vous par ' + esc(r.nom)}</small></div><span class="cx-r-b"><button class="btn s" data-nonq="${esc(r.cle)}">Non</button><button class="btn s p" data-conf="${esc(r.cle)}">Oui</button></span></div>`).join('')}</section>` : ''}
       <section class="cx-sec">
         <div class="cx-mois"><button class="btn s" data-mois="-1" aria-label="Mois précédent">‹</button><h2>${esc(moisLong(mois))}</h2><button class="btn s" data-mois="1" aria-label="Mois suivant" ${mois >= auj().slice(0, 7) ? 'disabled' : ''}>›</button></div>
         <div class="cx-tot"><span>Dépensé <b>${dh(somme(Lm, 'depense'))}</b></span><span>Remis <b>${dh(somme(Lm, 'transfert'))}</b></span><span>Reçu <b>${dh(somme(Lm, 'entree'))}</b></span></div>
@@ -262,10 +333,11 @@ window.ouvrirCaisse = function (fs, MOI) {
     const J = {}; for (const l of [...L].sort((a, b) => (b.d || '').localeCompare(a.d || ''))) (J[l.d] ||= []).push(l);
     return Object.entries(J).map(([d, X]) => `<div class="cx-jour">${esc(jourLong(d))}</div><div class="cx-liste">${X.map(l => {
       const manque = incomplet(l), attend = l.att && l.m > 0 && (lk || essais || lent || hors()) ? `<em>${lk ? 'Pas envoyée' : 'Pas encore envoyée'}</em> · ` : '';
-      return `<button class="cx-c" ${lk || !l.id ? 'disabled' : `data-open="${esc(l.id)}"`}><span class="cx-c-t"><b>${esc(l.lib || (l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? 'Remise' : 'Argent reçu'))}</b><small class="${manque ? 'acc' : ''}">${attend}${manque ? (l.m > 0 ? 'À compléter : catégorie et chantier' : 'À compléter : montant manquant') : (l.bon ? '📎 ' : '') + esc(detail(l) === l.lib ? (l.t === 'entree' ? 'Argent reçu' : 'Remise') : detail(l))}</small></span><span class="cx-c-m ${l.t === 'entree' ? 'pos' : ''}">${l.t === 'entree' ? '+' : '−'}${dh(l.m)}</span></button>`; }).join('')}</div>`).join('');
+      return `<button class="cx-c" ${lk || !l.id ? 'disabled' : `data-open="${esc(l.id)}"`}><span class="cx-c-t"><b>${esc(l.lib || (l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? 'Remise' : 'Argent reçu'))}</b><small class="${manque ? 'acc' : ''}">${attend}${manque ? (l.m > 0 ? 'À compléter : catégorie et chantier' : 'À compléter : montant manquant') : (l.bon ? '📎 ' : '') + esc(detail(l) === l.lib ? (l.t === 'entree' ? 'Argent reçu' : 'Remise') : detail(l)) + (s => s ? ` · <span class="cx-st ${s.e}">${esc(motSuivi(s))}</span>` : '')(suivi(mois, l))}</small></span><span class="cx-c-m ${l.t === 'entree' ? 'pos' : ''}">${l.t === 'entree' ? '+' : '−'}${dh(l.m)}</span></button>`; }).join('')}</div>`).join('');
   }
   const feuille = document.createElement('dialog'); feuille.id = 'cx-f'; document.body.appendChild(feuille);
   feuille.addEventListener('click', ev => { if (ev.target === feuille) feuille.close(); });
+  feuille.addEventListener('close', () => proposer());
   function ouvrirLigne(id) {
     const L = lignesMois(mois), src = id ? L.find(x => x.id === id) : null, base = src && connue(mois, id) ? propre(connue(mois, id)) : null; if (id && !src) return;
     const prec = [...L].sort((a, b) => (b.d || '').localeCompare(a.d || '')).find(x => x.t === 'depense');
@@ -312,7 +384,7 @@ window.ouvrirCaisse = function (fs, MOI) {
         if (img) { st.bon = true; photo(st.id, mois, img); } else if (aRetirer && st.bon) { st.bon = null; photo(st.id, mois, null); }
         poser(mois, st, base); feuille.close(); dessiner(true); planifier(60); };
     };
-    draw(); feuille.showModal(); if (!src) setTimeout(() => feuille.querySelector('#cf-m')?.focus(), 60);
+    draw(); feuille.showModal(); if (!src) setTimeout(() => { if (!document.activeElement?.matches('#cx-f input,#cx-f select')) feuille.querySelector('#cf-m')?.focus(); }, 60); // pas si la personne a déjà commencé ailleurs
   }
   MOB.addEventListener('change', () => dessiner(true));
 
@@ -338,9 +410,9 @@ window.ouvrirCaisse = function (fs, MOI) {
       for (const [id, a] of Object.entries(ATT[m] || {})) if (change(a)) { delete ATT[m][id]; garder(m, id); }
       for (const [id, p] of Object.entries(PH)) if (p.m === m) oublierPhoto(id);
       dire(); dessiner(true); }
-    else if (b.dataset.conf) { const r = (INFO?.recus || []).find(x => x.cle === b.dataset.conf); if (!r) return; const m = r.d.slice(0, 7);
-      if (verrou(m)) { window.alert(`${moisLong(m)} est déjà validé par le bureau. Appelez le bureau pour rouvrir ce mois, puis confirmez cette remise.`); return; }
-      poser(m, { id: nid(), d: r.d, t: 'entree', m: r.m, lib: 'Reçu de ' + r.deNom, de: r.de || null, cle: r.cle }); dessiner(); planifier(60); }
+    else if (b.dataset.conf || b.dataset.nonq) { const q = questions().find(x => x.cle === (b.dataset.conf || b.dataset.nonq)); if (!q) return;
+      if (b.dataset.nonq) { if (q.ligne) repondre(q, 'oui', q.ligne.m); else { demanderQ(q, 1); return; } } else accepter(q); dessiner(true); }
+    else if (b.dataset.voir) { const [m, id] = b.dataset.voir.split('|'); mois = m; dessiner(true); ouvrirLigne(id); }
   });
   const lire = el => { const row = el.closest('.cx-l'); return { row, l: row?.dataset.id ? copie(mois, row.dataset.id)?.l : null }; };
   const modifie = l => { toucher(mois, l.id); planifier(); };
@@ -353,7 +425,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     if (f === 'd') l.d = el.value; else if (f === 'cat') l.cat = el.value || null; else if (f === 'vers') l.vers = el.value || null; else if (f === 'de') l.de = el.value || null;
     else if (f === 'imp') { l.aff = el.value === 'fixe' ? 'fixe' : el.value ? 'chantier' : null; l.ch = l.aff === 'chantier' ? idCh(el.value) : null; }
     else if (f === 't') { l.t = el.value; if (l.t !== 'depense') { l.cat = null; l.aff = null; l.ch = null; } if (l.t !== 'transfert') l.vers = null; if (l.t !== 'entree') l.de = null;
-      modifie(l); const id = l.id; el.blur(); dessiner(); racine.querySelector(`[data-id="${id}"] .cx-t`)?.focus(); return; }
+      modifie(l); const id = l.id; el.blur(); document.activeElement?.blur?.(); dessiner(); racine.querySelector(`[data-id="${id}"] .cx-t`)?.focus(); return; }
     row.classList.toggle('manque', incomplet(l));
     modifie(l); });
   racine.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('.cx-in:not(select)')) { ev.preventDefault(); const { l } = lire(ev.target); nouvelle(l); } });
@@ -368,7 +440,10 @@ window.ouvrirCaisse = function (fs, MOI) {
 
   // ---------- données ----------
   fs.collection('caisses').doc(P).onSnapshot(s => { INFO = s.exists ? s.data() : null; dessiner(); }, () => {});
-  fs.collection('imports').where('compte', '==', COMPTE).onSnapshot(s => {
+  const ecoute = (col, champ, f) => fs.collection(col).where(champ, '==', P).onSnapshot(s => { f(Object.fromEntries(s.docs.map(d => [col === 'avis' ? d.id : d.data().cle, d.data()])), !s.metadata.fromCache); dessiner(); }, () => { f(null, false); });
+  ecoute('avis', 'a', o => { AVIS = o || {}; }); ecoute('avis', 'p', (o, srv) => { MES = o || {}; if (srv) mesSrv = true; synchro(); });
+  ecoute('reponses', 'p', o => { REP = o || {}; }); ecoute('reponses', 'a', o => { REPA = o || {}; });
+  fs.collection('imports').where('compte', '==', COMPTE).onSnapshot(s => { docsLus = true; if (!s.metadata.fromCache) docsSrv = true; setTimeout(synchro, 0);
     DOCS = s.docs.map(d => ({ ...d.data(), id: d.id }));
     dessiner(); dire(); if (!enCours && reste() && !(minuteur && essais === 0)) planifier(400); // mois rouvert, retour du réseau, lignes gardées d'une fois précédente
   }, () => { page = ''; racine.innerHTML = '<main class="cx-main"><p class="ac-note">Votre feuille n’a pas pu être lue. Vérifiez la connexion puis rechargez la page.</p></main>'; });
