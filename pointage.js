@@ -2,13 +2,14 @@
 // Un document par personne qui pointe, par chantier et par mois : pointages/{par}_{chantier}_{mois} = { par, ch, mois, le, j: { '05': { p, g, m } } }
 //   p[clé]= { n: nom, v: 1 | 0.5 | 0, h: heures sup }        clé = identifiant de l'ouvrier, ou « x-nom » s'il n'est pas dans la liste du bureau
 //   g[id] = { s: 'e' reçu | 's' distribué, q: litres, eng: engin, cpt: compteur, fo: fournisseur, n: note }
-//   m[id] = { s: 'e' reçu | 's' utilisé, mat, q, u: unité, fo: fournisseur, bl: n° de bon, n: note }
+//   m[id] = { s: 'e' reçu | 's' utilisé, mat, q, u: unité, fo: fournisseur, bl: n° de bon, im: immatriculation du camion, n: note }
 // Des quantités seulement : rien ici n'est une dépense.
 window.PTG = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sansA = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const qt = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f/g, ' ');
   const nb = v => { const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+  const immat = v => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 30);
   const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const auj = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const plus = (d, k) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
@@ -28,7 +29,7 @@ window.PTG = (() => {
   const entrees = (docs, t) => docs.flatMap(f => Object.entries(f[t] || {}).map(([id, x]) => ({ ...x, id, f, d: f.d, ch: f.ch }))).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
   const uniques = (L, cle) => { const M = new Map(); for (const x of L) { const v = String(x[cle] || '').trim(); if (v && !M.has(sansA(v))) M.set(sansA(v), v); } return [...M.values()].sort((a, b) => a.localeCompare(b)); };
   const titreE = (t, x) => t === 'g' ? x.s === 'e' ? 'Gasoil reçu' : x.eng || 'Engin ?' : x.mat || 'Matériau ?';
-  const detailE = (t, x) => (t === 'g' ? [x.s === 'e' ? x.fo : 'Distribué', x.cpt ? 'compteur ' + x.cpt : '', x.n] : [x.s === 'e' ? 'Reçu' : 'Utilisé', x.fo, x.bl ? 'BL ' + x.bl : '', x.n]).filter(Boolean).join(' · ');
+  const detailE = (t, x) => (t === 'g' ? [x.s === 'e' ? x.fo : 'Distribué', x.cpt ? 'compteur ' + x.cpt : '', x.n] : [x.s === 'e' ? '' : 'Utilisé', x.im, x.fo, x.bl ? 'BL ' + x.bl : '', x.n]).filter(Boolean).join(' · ');
 
   // o = { par, docs(), ouvriers(), chantiers(), ecrire(document, changement), redessiner(), min, bureau }
   function jour(o) {
@@ -67,7 +68,7 @@ window.PTG = (() => {
     const tete = t => `<div class="cx-f-h"><h2>${t}</h2><button type="button" class="cx-f-x" data-fermer aria-label="Fermer">✕</button></div>`, liste = (id, L) => `<datalist id="${id}">${L.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
     function ouvrir(h) { const f = fenetre(); f.innerHTML = `<form class="cx-form" novalidate>${h}</form>`; f.querySelector('[data-fermer]').onclick = () => f.close(); if (!f.open) f.showModal(); return f; }
     function entree(id) { const t = st.t, src = id ? entrees(ici(), t).find(x => x.id === id) : null; if (id && !src) return; const tout = entrees(o.docs(), t), x = src ? { ...src } : { s: SENS[t][0][0] }, cible = src ? src.f : moi();
-      const lire = () => { const v = k => dlg.querySelector('#ptg-' + k)?.value.trim(); for (const k of ['eng', 'cpt', 'mat', 'u', 'fo', 'bl', 'n']) if (v(k) !== undefined) x[k] = v(k).slice(0, 120); x.brut = v('q'); };
+      const lire = () => { const v = k => dlg.querySelector('#ptg-' + k)?.value.trim(); for (const k of ['eng', 'cpt', 'mat', 'u', 'fo', 'bl', 'im', 'n']) if (v(k) !== undefined) x[k] = v(k).slice(0, 120); x.brut = v('q'); };
       const draw = () => { const e = x.s === 'e', q = x.brut ?? (x.q ? String(x.q).replace('.', ',') : '');
         const f = ouvrir(`${tete(t === 'g' ? 'Gasoil' : 'Matériau')}<div class="cx-seg ptg-2">${SENS[t].map(([k, l]) => `<button type="button" data-ps="${k}" class="${x.s === k ? 'on' : ''}">${l}</button>`).join('')}</div>
           ${t === 'm' ? `<label>Matériau<input id="ptg-mat" list="ptg-lm" maxlength="60" value="${esc(x.mat || '')}" placeholder="GNF, ciment, bitume…" autocomplete="off"></label>${liste('ptg-lm', uniques(tout, 'mat'))}` : e ? '' : `<label>Engin ou véhicule<input id="ptg-eng" list="ptg-le" maxlength="60" value="${esc(x.eng || '')}" placeholder="Niveleuse, camion 12345…" autocomplete="off"></label>${liste('ptg-le', uniques(tout, 'eng'))}`}
@@ -75,6 +76,7 @@ window.PTG = (() => {
           ${t === 'm' ? `<label>Unité<select id="ptg-u">${[...new Set([...UNITES, x.u].filter(Boolean))].map(u => `<option ${u === x.u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}</div>
           ${e ? `<label>Fournisseur<input id="ptg-fo" list="ptg-lf" maxlength="60" value="${esc(x.fo || '')}" placeholder="Facultatif" autocomplete="off"></label>${liste('ptg-lf', uniques(tout, 'fo'))}` : ''}
           ${t === 'm' && e ? `<label>N° du bon de livraison<input id="ptg-bl" maxlength="40" value="${esc(x.bl || '')}" placeholder="Facultatif" autocomplete="off"></label>` : ''}
+          ${t === 'm' && (e || x.im) ? `<label>Immatriculation du camion<input id="ptg-im" list="ptg-li" maxlength="30" value="${esc(x.im || '')}" placeholder="Facultatif, ex. 12345-A-6" autocomplete="off" autocapitalize="characters"></label>${liste('ptg-li', uniques(tout, 'im'))}` : ''}
           ${t === 'g' && !e ? `<label>Compteur (heures ou km)<input id="ptg-cpt" inputmode="decimal" maxlength="20" value="${esc(x.cpt || '')}" placeholder="Facultatif" autocomplete="off"></label>` : ''}
           <label>Remarque<input id="ptg-n" maxlength="120" value="${esc(x.n || '')}" placeholder="Facultatif" autocomplete="off"></label>
           <p class="ac-err" id="ptg-err" role="alert"></p><div class="cx-f-b">${src ? '<button type="button" class="btn cx-f-del" data-suppr>Supprimer</button>' : ''}<button class="btn p">Enregistrer</button></div>`);
@@ -84,7 +86,7 @@ window.PTG = (() => {
         const sup = f.querySelector('[data-suppr]'); if (sup) sup.onclick = async () => { if (!window.confirm('Supprimer cette ligne ?')) return; if (await ecrire(cible, { [t]: { [id]: effacer() } }) !== false) f.close(); };
         f.querySelector('form').onsubmit = async ev => { ev.preventDefault(); lireF(); const err = m => { f.querySelector('#ptg-err').textContent = m; }, q = nb(x.brut);
           if (t === 'm' && !x.mat) return err('Quel matériau ?'); if (t === 'g' && !e && !x.eng) return err('Pour quel engin ?'); if (!(q > 0)) return err('Entrez la quantité.');
-          const v = t === 'g' ? { s: x.s, q, eng: e ? '' : x.eng, cpt: e ? '' : x.cpt || '', fo: e ? x.fo || '' : '', n: x.n || '' } : { s: x.s, mat: x.mat, q, u: x.u || UNITES[0], fo: e ? x.fo || '' : '', bl: e ? x.bl || '' : '', n: x.n || '' };
+          const v = t === 'g' ? { s: x.s, q, eng: e ? '' : x.eng, cpt: e ? '' : x.cpt || '', fo: e ? x.fo || '' : '', n: x.n || '' } : { s: x.s, mat: x.mat, q, u: x.u || UNITES[0], fo: e ? x.fo || '' : '', bl: e ? x.bl || '' : '', im: immat(x.im), n: x.n || '' };
           const b = f.querySelector('.cx-f-b .p'); b.disabled = true; const ok = await ecrire(cible, { [t]: { [id || (x.nv ||= nid())]: v } }); b.disabled = false; if (ok !== false) f.close(); }; };
       draw(); }
     function ajouterOuvrier() { const E = new Set(equipe().map(w => w.k)), O = o.ouvriers().filter(w => !E.has(w.id));
@@ -138,5 +140,5 @@ window.PTG = (() => {
     addEventListener('beforeunload', e => { if (attente && window.__sansCache) e.preventDefault(); }); // sinon les écritures en attente sont gardées par l'appareil
     dessiner(true); return { maj: () => dessiner() }; }
   const onglets = v => `<nav class="cx-ong">${[['caisse', 'Caisse'], ['pointage', 'Pointage']].map(([k, l]) => `<button type="button" data-vue="${k}" class="${k === v ? 'on' : ''}">${l}</button>`).join('')}</nav>`;
-  return { jour, chef, onglets, aplatir, presences, entrees, qt, sansA, titreE, detailE, idDoc, plus, jourLong };
+  return { jour, chef, onglets, aplatir, presences, entrees, qt, sansA, titreE, detailE, idDoc, plus, jourLong, immat };
 })();
