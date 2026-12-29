@@ -32,7 +32,21 @@
 
   // ---------- lecture des photos et scans par Claude (clé API de l'entreprise, enregistrée par l'administrateur) ----------
   let CLE = null, clientClaude = null, cleClient = '';
-  const lireCle = async () => { if (CLE !== null) return CLE; try { const s = await fs.collection('config').doc('claude').get(); CLE = (s.exists && s.data().cle) || ''; } catch { CLE = ''; } return CLE; };
+  // « pas de clé » n'est jamais retenu : elle peut être ajoutée entre-temps depuis un autre appareil
+  const lireCle = async () => { if (CLE) return CLE; const s = await fs.collection('config').doc('claude').get(); if (s.exists && s.data().cle) return CLE = s.data().cle; if (s.metadata?.fromCache) throw new Error('hors'); return CLE = ''; };
+  async function poserCle(v) { // vérifie puis enregistre ; rend le message d'erreur, ou '' si c'est fait
+    if (!/^sk-ant-[\w-]{20,}$/.test(v)) return 'Ce n’est pas une clé Claude : elle commence par sk-ant-.';
+    try { await new window.AnthropicSDK({ apiKey: v, dangerouslyAllowBrowser: true }).models.retrieve('claude-opus-5-5'); } catch (e) { return e?.status === 401 ? 'Clé refusée par Claude : copiez-la en entier, ou créez-en une nouvelle.' : 'Vérification impossible : ' + String(e?.message || '').slice(0, 100); }
+    try { await fs.collection('config').doc('claude').set({ cle: v, le: new Date().toISOString() }); } catch { return 'Enregistrement refusé.'; }
+    CLE = v; return ''; }
+  function demanderCle(pourquoi) { return new Promise(ok => { // l'administrateur colle la clé ici, et la lecture continue
+    const d = document.createElement('dialog'); d.className = 'ac-cle'; d.innerHTML = `<form method="dialog"><h2>Activer la lecture par Claude</h2><p class="ac-mu">${pourquoi}</p>
+      <ol class="ac-mu"><li>Ouvrez <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">la console Claude</a> et créez un compte. Il est séparé d’un abonnement claude.ai.</li><li>Dans « Billing », ajoutez un crédit : chaque lecture est payée dessus.</li><li>Dans « API Keys », créez une clé, puis collez-la ici.</li></ol>
+      <input class="in" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Clé Claude"><p class="ac-err" role="alert"></p><div class="ac-act"><button type="button" class="btn" data-non>Annuler</button><button class="btn p">Enregistrer et lire le fichier</button></div></form>`;
+    document.body.append(d); let cle = ''; const b = d.querySelector('.btn.p'), out = d.querySelector('.ac-err');
+    d.querySelector('[data-non]').onclick = () => d.close(); d.onclose = () => { d.remove(); ok(cle); };
+    d.querySelector('form').onsubmit = async ev => { ev.preventDefault(); const v = d.querySelector('input').value.trim(); b.disabled = true; out.textContent = ''; const err = await poserCle(v); b.disabled = false; if (err) out.textContent = err; else { cle = v; d.close(); } };
+    d.showModal(); }); }
   const enBase64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => ko(new Error('Image illisible')); r.readAsDataURL(b); });
   async function preparerImage(b) { // JPEG de 2000 px au plus : sous les limites de taille de l'API
     let bmp; try { bmp = await createImageBitmap(b); } catch { throw new Error('Image illisible : enregistrez-la en JPG ou PNG.'); }
@@ -46,8 +60,9 @@
   const SAMPLE = {
     limits: async () => ({ images: { maxCount: 8, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } }),
     json: async (consigne, opts = {}) => {
-      const cle = await lireCle();
-      if (!cle) throw new Error(MOI?.role === 'admin' ? 'La lecture des photos n’est pas encore activée : ajoutez la clé Claude dans votre menu Compte.' : 'La lecture des photos n’est pas encore activée : demandez à l’administrateur d’ajouter la clé Claude.');
+      let cle; try { cle = await lireCle(); } catch { throw new Error('Pas de connexion internet : Claude ne peut pas lire ce fichier maintenant.'); }
+      if (!cle && MOI?.role === 'admin') { cle = await demanderCle('Pour lire les photos, les scans et les fichiers que l’application ne reconnaît pas, il faut la clé API Claude de l’entreprise. Aucune n’est enregistrée.'); if (!cle) throw new Error('Lecture par Claude pas encore activée : il manque la clé Claude. Vous pouvez aussi l’ajouter dans votre menu Compte.'); }
+      if (!cle) throw new Error('Lecture par Claude pas encore activée : demandez à l’administrateur d’ajouter la clé Claude dans son menu Compte.');
       if (!clientClaude || cleClient !== cle) { clientClaude = new window.AnthropicSDK({ apiKey: cle, dangerouslyAllowBrowser: true, maxRetries: 2 }); cleClient = cle; }
       const images = await Promise.all((opts.images || []).slice(0, 8).map(preparerImage));
       let msg;
@@ -60,7 +75,7 @@
         }).finalMessage();
       } catch (e) {
         const st = e?.status, m = String(e?.message || '');
-        if (st === 401 || st === 403) throw new Error('Clé Claude refusée : vérifiez-la dans le menu Compte.');
+        if (st === 401) CLE = null; if (st === 401 || st === 403) throw new Error('Clé Claude refusée : vérifiez-la dans le menu Compte.');
         if (st === 429) throw new Error('Trop de lectures en même temps : réessayez dans une minute.');
         if (/credit balance|billing/i.test(m)) throw new Error('Crédit épuisé sur le compte Claude (console Anthropic) : rechargez-le.');
         if (st === 413) throw new Error('Fichier trop lourd pour Claude : moins de pages ou de photos à la fois.');
@@ -204,7 +219,7 @@
   const dlg = el('<dialog id="dlg-moi"></dialog>');
   document.body.appendChild(dlg);
   dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
-  async function ouvrirCompte() { if (MOI.role === 'admin') await lireCle(); dessinerCompte(); if (!dlg.open) dlg.showModal(); }
+  async function ouvrirCompte() { if (MOI.role === 'admin') await lireCle().catch(() => {}); dessinerCompte(); if (!dlg.open) dlg.showModal(); }
   function dessinerCompte() {
     const admin = MOI.role === 'admin';
     const lignes = MEMBRES.map(m => `<tr><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(m.email)}</div></td>
@@ -220,7 +235,7 @@
         ${enAttente ? `<p class="ac-note">${enAttente} compte${enAttente > 1 ? 's' : ''} en attente d’accès.</p>` : ''}
         <div class="ac-tab"><table><tbody>${lignes}</tbody></table></div>
         <h3>Lecture des photos et scans</h3>
-        <p class="ac-mu">Les photos, scans et PDF scannés sont lus par Claude avec la clé API de l’entreprise (console.anthropic.com › API Keys). Chaque lecture est facturée sur ce compte : fixez une limite de dépenses mensuelle dans la console. Les éditeurs peuvent techniquement voir cette clé : si quelqu’un quitte l’entreprise, remplacez-la.</p>
+        <p class="ac-mu">Les photos, scans et PDF scannés sont lus par Claude avec la clé API de l’entreprise (platform.claude.com › API Keys). Chaque lecture est facturée sur ce compte : fixez une limite de dépenses mensuelle dans la console. Les éditeurs peuvent techniquement voir cette clé : si quelqu’un quitte l’entreprise, remplacez-la.</p>
         <div class="ac-act"><input class="in" id="ac-cle" type="password" autocomplete="off" placeholder="${CLE ? 'Clé enregistrée : sk-ant-…' + esc(CLE.slice(-4)) : 'Coller la clé (sk-ant-…)'}" style="flex:1;min-width:220px"><button class="btn" data-cle>Enregistrer</button>${CLE ? '<button class="btn" data-sanscle>Retirer</button>' : ''}</div>
         <p class="ac-err" id="ac-ck"></p>
         <h3>Sauvegarde</h3>
@@ -262,12 +277,8 @@
     const t = ev.target.closest('button,[data-ferme]'); if (!t) return;
     if (t.dataset.ferme !== undefined) dlg.close();
     else if (t.dataset.cle !== undefined) { const v = document.getElementById('ac-cle').value.trim(), out = document.getElementById('ac-ck'); out.classList.remove('ok');
-      if (!/^sk-ant-[\w-]{20,}$/.test(v)) { out.textContent = 'Ce n’est pas une clé Claude : elle commence par sk-ant-.'; return; }
-      t.disabled = true; out.textContent = 'Vérification…';
-      try { await new window.AnthropicSDK({ apiKey: v, dangerouslyAllowBrowser: true }).models.retrieve('claude-opus-5-5'); }
-      catch (e) { t.disabled = false; out.textContent = e?.status === 401 ? 'Clé refusée par Claude.' : 'Vérification impossible : ' + String(e?.message || '').slice(0, 100); return; }
-      try { await fs.collection('config').doc('claude').set({ cle: v, le: new Date().toISOString() }); CLE = v; dessinerCompte(); const o = document.getElementById('ac-ck'); o.classList.add('ok'); o.textContent = 'Clé enregistrée : la lecture des photos est activée pour vous et les éditeurs.'; }
-      catch { t.disabled = false; out.textContent = 'Enregistrement refusé.'; } }
+t.disabled = true; out.textContent = 'Vérification…'; const err = await poserCle(v); if (err) { t.disabled = false; out.textContent = err; return; }
+      dessinerCompte(); const o = document.getElementById('ac-ck'); o.classList.add('ok'); o.textContent = 'Clé enregistrée : la lecture des photos est activée pour vous et les éditeurs.'; }
     else if (t.dataset.sanscle !== undefined) { try { await fs.collection('config').doc('claude').delete(); CLE = ''; dessinerCompte(); } catch { /* refusé */ } }
     else if (t.dataset.out !== undefined) { const n = window.__attente?.() || 0, s = n > 1;
       if (n && !window.confirm(`${n} modification${s ? 's ne sont' : ' n’est'} pas encore arrivée${s ? 's' : ''} au bureau. ${s ? 'Elles restent' : 'Elle reste'} sur cet appareil et ${s ? 'partiront' : 'partira'} quand vous vous reconnecterez ici. Se déconnecter quand même ?`)) return;
