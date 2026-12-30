@@ -301,7 +301,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     const bureau = DOCS.filter(f => !f.saisie).flatMap(f => (f.lignes || []).filter(l => !l.ign && (l.d || '').startsWith(mois)));
     const recus = questions().filter(q => !q.auto).reverse();
     const Lm = [...L, ...bureau].filter(l => !l.ign && l.m > 0);
-    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${window.PTG.onglets('caisse')}
+    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${window.PTG.onglets('caisse', MOI)}
     <main class="cx-main">
       <h1>${esc(INFO?.nom || MOI.nom || 'Ma caisse')}</h1>
       <div class="cx-fig"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>

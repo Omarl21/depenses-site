@@ -1,8 +1,8 @@
 // Connexion et enregistrement (Firebase) pour la version hébergée sur depenses.erratel.com.
 // L'app attend window.claude.use('db' | 'user' | 'sample') : on lui donne Firestore une fois la personne connectée.
 (function () {
-  const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
-  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'pointages', 'resume'];
+  const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse', pointage: 'Pointage seulement', attente: 'En attente' };
+  const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'pointages', 'pointeurs', 'resume'];
   const PHOTO = ['bons', 'pieces'], RESTO = [...COLS, ...PHOTO]; let ARESTAURER = null; // les photos viennent de la sauvegarde quotidienne
   // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
   window.gapi = { load: (_, o) => o.ontimeout() };
@@ -19,6 +19,13 @@
   let ouverture = HORS_LIGNE; const envoiReseau = window.fetch.bind(window);
   if (HORS_LIGNE) window.fetch = (u, o) => { if (!ouverture || !/(identitytoolkit|securetoken)\.googleapis\.com/.test(String(u?.url || u))) return envoiReseau(u, o);
     const c = new AbortController(), t = setTimeout(() => c.abort(), 5000); return envoiReseau(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); };
+
+  // Identifiant court (« brahim ») à la place d'un e-mail. Firebase veut un e-mail : on en fabrique un, jamais montré, avec un numéro de version.
+  // Un nouveau mot de passe donné par l'administrateur crée la version suivante ; l'ancienne ne marche plus.
+  const DOM = '@identifiant.depenses.erratel.com', mailDe = (log, n) => `${log}+${n}${DOM}`, estLog = e => String(e || '').endsWith(DOM), nomLog = e => String(e || '').split('+')[0];
+  const normLog = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '.');
+  const LOG_OK = /^[a-z0-9][a-z0-9._-]{2,29}$/, montrer = m => m.log || (estLog(m.email) ? nomLog(m.email) : m.email);
+  async function mailPour(v) { if (v.includes('@')) return v; const log = normLog(v); if (!LOG_OK.test(log)) throw { code: 'auth/invalid-credential' }; const s = await fs.collection('identifiants').doc(log).get(); return mailDe(log, s.exists && s.data().n || 1); }
 
   let resoudre, MOI = null, UID = null;
   const pret = new Promise(r => { resoudre = r; });
@@ -93,7 +100,7 @@
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
   const ERR = {
     'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/missing-password': 'Entrez votre mot de passe.',
-    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.', 'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+    'auth/invalid-credential': 'Identifiant ou mot de passe incorrect.', 'auth/wrong-password': 'Identifiant ou mot de passe incorrect.', 'auth/user-not-found': 'Identifiant ou mot de passe incorrect.',
     'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : connectez-vous.', 'auth/weak-password': 'Mot de passe trop court : 6 caractères au moins.',
     'auth/too-many-requests': 'Trop d’essais : réessayez dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
     'auth/user-disabled': 'Ce compte a été désactivé.', 'unavailable': 'Pas de connexion internet : réessayez dès que le réseau revient.'
@@ -113,10 +120,10 @@
   function formConnexion(mode = 'in', note = '') {
     const ins = mode === 'up', oubli = mode === 'reset';
     voirEcran(`<h1>${ins ? 'Créer un compte' : oubli ? 'Mot de passe oublié' : 'Suivi des dépenses'}</h1>
-      <p class="ac-mu">${ins ? 'Après la création, l’administrateur doit vous donner l’accès.' : oubli ? 'Vous recevrez un e-mail pour choisir un nouveau mot de passe.' : 'Connectez-vous pour continuer.'}</p>
+      <p class="ac-mu">${ins ? 'Après la création, l’administrateur doit vous donner l’accès.' : oubli ? 'Vous recevrez un e-mail pour choisir un nouveau mot de passe. Si vous vous connectez avec un identifiant sans e-mail, demandez-en un nouveau à l’administrateur.' : 'Connectez-vous pour continuer.'}</p>
       <form id="ac-f" novalidate>
         ${ins ? '<label>Nom<input id="ac-n" autocomplete="name" required></label>' : ''}
-        <label>E-mail<input id="ac-e" type="email" autocomplete="email" required></label>
+        <label>${ins || oubli ? 'E-mail' : 'Identifiant ou e-mail'}<input id="ac-e" ${ins || oubli ? 'type="email" autocomplete="email"' : 'type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"'} required></label>
         ${oubli ? '' : `<label>Mot de passe<input id="ac-p" type="password" autocomplete="${ins ? 'new-password' : 'current-password'}" required minlength="6"></label>`}
         <p class="ac-err" id="ac-err" role="alert">${esc(note)}</p>
         <button class="ac-btn" type="submit">${ins ? 'Créer le compte' : oubli ? 'Envoyer l’e-mail' : 'Se connecter'}</button>
@@ -131,14 +138,14 @@
       try {
         if (oubli) { await auth.sendPasswordResetEmail(e); err.classList.add('ok'); err.textContent = 'E-mail envoyé, s’il existe un compte à cette adresse. Pensez à regarder dans les indésirables.'; }
         else if (ins) { const nom = document.getElementById('ac-n').value.trim(); NOM_INSCRIPTION = nom; const c = await auth.createUserWithEmailAndPassword(e, p); await c.user.updateProfile({ displayName: nom }); }
-        else await auth.signInWithEmailAndPassword(e, p);
+        else await auth.signInWithEmailAndPassword(await mailPour(e), p);
       } catch (x) { err.textContent = msgErr(x); }
       btn.disabled = false;
     };
     ecran.querySelectorAll('[data-ac]').forEach(a => a.onclick = ev => { ev.preventDefault(); formConnexion(a.dataset.ac); });
     (document.getElementById(ins ? 'ac-n' : 'ac-e'))?.focus();
   }
-  let NOM_INSCRIPTION = '';
+  let NOM_INSCRIPTION = '', NOTE = '';
 
   function ecranAttente(m) {
     voirEcran(`<h1>Accès en attente</h1>
@@ -150,9 +157,10 @@
   async function membre(u) {
     const ref = fs.collection('membres').doc(u.uid);
     // sa feuille est sur ce téléphone : on l'ouvre tout de suite, l'accès est vérifié juste après (onSnapshot, plus bas)
-    if (HORS_LIGNE) { const c = await ref.get({ source: 'cache' }).catch(() => null); if (c?.exists && c.data().role === 'caisse' && c.data().personne) return c.data(); }
+    if (HORS_LIGNE) { const c = await ref.get({ source: 'cache' }).catch(() => null); if (c?.exists && ['caisse', 'pointage'].includes(c.data().role) && c.data().personne) return c.data(); }
     let s = await ref.get();
     if (s.exists) return s.data();
+    if (estLog(u.email)) { NOTE = 'Votre accès a changé : demandez votre nouveau mot de passe à l’administrateur.'; return null; } // compte donné par l'admin, retiré ou remplacé
     const base = { email: u.email || '', nom: (NOM_INSCRIPTION || u.displayName || (u.email || '').split('@')[0]).slice(0, 60), cree: new Date().toISOString() };
     try { // le tout premier compte devient administrateur
       const b = fs.batch(); b.set(ref, { ...base, role: 'admin' }); b.set(fs.collection('config').doc('init'), { admin: u.uid, le: base.cree }); await b.commit();
@@ -161,20 +169,21 @@
   }
 
   auth.onAuthStateChanged(async u => { ouverture = false;
-    if (!u) { if (UID) location.reload(); else formConnexion(); return; }
+    if (!u) { if (UID && !NOTE) location.reload(); else { UID = null; formConnexion('in', NOTE); NOTE = ''; } return; }
     UID = u.uid;
     voirEcran('<p class="ac-mu">Connexion…</p>');
     let m;
     try { m = await membre(u); } catch (e) { voirEcran(`<h1>Connexion impossible</h1><p class="ac-mu">${esc(msgErr(e))}</p><div class="ac-liens"><a href="#" onclick="location.reload();return false">Réessayer</a></div>`); return; }
+    if (!m) { try { localStorage.removeItem('erratel-caisse'); } catch { /* stockage bloqué */ } await auth.signOut(); return; }
     // un changement de rôle (accès donné ou retiré) recharge la page
-    fs.collection('membres').doc(u.uid).onSnapshot(s => { if (s.metadata.hasPendingWrites) return; const r = s.exists ? s.data().role : 'supprime'; if (MOI && (r !== MOI.role || (s.exists && s.data().personne !== MOI.personne))) location.reload(); if (!MOI && r !== 'attente') location.reload(); }, () => {});
+    fs.collection('membres').doc(u.uid).onSnapshot(s => { if (s.metadata.hasPendingWrites) return; const r = s.exists ? s.data().role : 'supprime'; if (MOI && (r !== MOI.role || (s.exists && ['personne', 'pt', 'ptch'].some(k => JSON.stringify(s.data()[k] ?? null) !== JSON.stringify(MOI[k] ?? null))))) location.reload(); if (!MOI && r !== 'attente') location.reload(); }, () => {});
     if (!ROLES[m.role] || m.role === 'attente') { ecranAttente(m); return; }
     MOI = m; window.__ouvrirCompte = ouvrirCompte;
-    if (m.role === 'caisse') {
+    if (m.role === 'caisse' || m.role === 'pointage') {
       if (!m.personne) { voirEcran('<h1>Compte pas encore relié</h1><p class="ac-mu">L’administrateur doit relier votre compte à votre caisse. Cette page s’ouvrira toute seule.</p><div class="ac-liens"><a href="#" id="ac-out">Se déconnecter</a></div>'); document.getElementById('ac-out').onclick = ev => { ev.preventDefault(); auth.signOut().then(() => location.reload()); }; return; }
       // première connexion sur cet appareil : on recharge une fois pour que la feuille soit gardée pour les moments sans réseau
       if (!HORS_LIGNE) { try { localStorage.setItem('erratel-caisse', '1'); } catch { /* stockage bloqué */ } if (estCaisse()) { location.reload(); return; } }
-      cacherEcran(); window.ouvrirCaisse(fs, m); return;
+      cacherEcran(); if (m.role === 'pointage') window.ouvrirPointage(fs, m); else window.ouvrirCaisse(fs, m); return;
     }
     try { localStorage.removeItem('erratel-caisse'); } catch { /* stockage bloqué */ }
     cacherEcran(); poserBouton(); if (m.role === 'admin') suivreMembres(); resoudre(m);
@@ -207,9 +216,10 @@
     window.__poserMoi = poser;
   }
 
-  let MEMBRES = [], PERS = [], attenteCaisse = {};
+  let MEMBRES = [], PERS = [], CHANT = [];
   function suivreMembres() {
     fs.collection('personnes').onSnapshot(s => { PERS = s.docs.map(d => ({ id: d.id, nom: d.data().nom || '', parti: !!d.data().parti })).sort((a, b) => a.nom.localeCompare(b.nom)); if (dlg.open) dessinerCompte(); }, () => {});
+    fs.collection('chantiers').onSnapshot(s => { CHANT = s.docs.map(d => ({ id: d.id, nom: d.data().nom || '', clos: !!d.data().clos })).sort((a, b) => a.nom.localeCompare(b.nom)); if (dlg.open) dessinerCompte(); }, () => {});
     fs.collection('membres').onSnapshot(s => {
       MEMBRES = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.role === 'attente' ? 0 : 1) - (b.role === 'attente' ? 0 : 1) || (a.nom || '').localeCompare(b.nom || ''));
       enAttente = MEMBRES.filter(m => m.role === 'attente').length; window.__poserMoi?.();
@@ -217,23 +227,86 @@
     }, () => {});
   }
 
+  // ---------- utilisateurs : l'administrateur crée les comptes, choisit le rôle et ce que chacun pointe ----------
+  const PTT = [['p', 'Personnel'], ['g', 'Gasoil'], ['m', 'Matériaux']];
+  const ROLES_AIDE = { caisse: 'Tient de l’argent liquide : saisit sa propre feuille depuis son téléphone, et pointe si vous le cochez.', pointage: 'Pointe seulement, depuis son téléphone. Ne voit aucun montant.', direction: 'Voit seulement le tableau des totaux.', editeur: 'Bureau : voit et modifie tout, sauf les utilisateurs.', admin: 'Tout, y compris les utilisateurs.' };
+  const resumeDroits = m => { if (m.role === 'attente') return 'Attend que vous lui donniez un accès'; if (m.role !== 'caisse' && m.role !== 'pointage') return ''; const pt = PTT.filter(([k]) => !Array.isArray(m.pt) || m.pt.includes(k)).map(t => t[1].toLowerCase()), nc = Array.isArray(m.ptch) ? m.ptch.length : 0;
+    return [m.role === 'caisse' ? `feuille de ${PERS.find(p => p.id === m.personne)?.nom || '?'}` : '', pt.length ? 'pointe ' + (pt.length === 3 ? 'tout' : pt.join(' et ')) : 'ne pointe pas', pt.length ? Array.isArray(m.ptch) ? nc === 1 ? CHANT.find(c => c.id === m.ptch[0])?.nom || '1 chantier' : nc + ' chantiers' : 'tous les chantiers' : ''].filter(Boolean).join(' · '); };
+  const alea = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a]; };
+  const motDePasse = () => { const C = 'bcdfgjkmnprstvz', V = 'aeiou', r = alea(12); return [0, 1, 2].map(i => C[r[i * 2] % 15] + V[r[i * 2 + 1] % 5]).join('') + '-' + r.slice(6, 11).map(x => x % 10).join(''); };
+  // le compte est créé dans une deuxième connexion : l'administrateur reste connecté
+  async function creerCompte(email, mdp) { const app = firebase.initializeApp(window.FIREBASE_CONFIG, 'nouveau-' + Date.now()), a = app.auth(); if (window.EMULATEUR) a.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
+    try { await a.setPersistence('none'); const c = await a.createUserWithEmailAndPassword(email, mdp); return { uid: c.user.uid, annuler: () => c.user.delete().catch(() => {}), fin: () => a.signOut().then(() => app.delete()).catch(() => {}) }; } catch (e) { app.delete().catch(() => {}); throw e; } }
+  async function creerIdentifiant(log, mdp) { const s = await fs.collection('identifiants').doc(log).get({ source: 'server' }); let n = s.exists ? (s.data().n || 0) + 1 : 1; // une version jamais utilisée
+    for (let i = 0; ; i++, n++) try { return { n, email: mailDe(log, n), ...await creerCompte(mailDe(log, n), mdp) }; } catch (e) { if (e?.code !== 'auth/email-already-in-use' || i > 20) throw e; } }
+  const fen = el('<dialog id="dlg-util"></dialog>'); document.body.appendChild(fen);
+  const donner = (nom, log, mdp, titre) => { // les identifiants à transmettre : montrés une seule fois
+    const t = `depenses.erratel.com\nIdentifiant : ${log}\nMot de passe : ${mdp}`;
+    fen.innerHTML = `<div class="ac-dlg"><div class="ac-h"><h2>${esc(titre)}</h2></div><p class="ac-mu">Transmettez ceci à ${esc(nom)}. Le mot de passe ne sera plus affiché après.</p><div class="ac-id"><span>Adresse</span><b>depenses.erratel.com</b><span>Identifiant</span><b>${esc(log)}</b><span>Mot de passe</span><b>${esc(mdp)}</b></div><p class="ac-err" role="status"></p>
+      <div class="ac-act ac-bas">${navigator.share ? '<button class="btn" data-part>Partager</button>' : ''}<button class="btn" data-copie>Copier</button><button class="btn p" data-fin>Terminé</button></div></div>`;
+    const ok = m => { const p = fen.querySelector('.ac-err'); p.classList.add('ok'); p.textContent = m; };
+    fen.querySelector('[data-fin]').onclick = () => fen.close(); fen.querySelector('[data-copie]').onclick = async () => { try { await navigator.clipboard.writeText(t); ok('Copié.'); } catch { ok('Copie impossible : notez-le.'); } }; const p = fen.querySelector('[data-part]'); if (p) p.onclick = () => navigator.share({ text: t }).catch(() => {}); };
+  function formUtil(id) { const m = id ? MEMBRES.find(x => x.id === id) : null; if (id && !m) return; const neuf = !m, att = m?.role === 'attente';
+    const st = { role: neuf || att ? 'caisse' : m.role, pt: new Set(m && !att ? PTT.map(t => t[0]).filter(k => !Array.isArray(m.pt) || m.pt.includes(k)) : ['p', 'g', 'm']), tous: !Array.isArray(m?.ptch), ch: new Set(m?.ptch || []) }, prises = new Set(MEMBRES.filter(x => x.id !== id && x.role === 'caisse').map(x => x.personne));
+    fen.innerHTML = `<form class="ac-dlg ac-util" novalidate><div class="ac-h"><div><h2>${neuf ? 'Nouvel utilisateur' : esc(m.nom || 'Utilisateur')}</h2>${neuf ? '' : `<div class="ac-mu">${esc(montrer(m))}</div>`}</div><button type="button" class="btn" data-x aria-label="Fermer">✕</button></div>
+      <label>Nom<input class="in" id="ut-n" maxlength="60" autocomplete="off" value="${esc(m?.nom || '')}"></label>
+      ${neuf ? `<label>Identifiant<input class="in" id="ut-l" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex. brahim"><small>Ce qu’il tape pour se connecter. Une adresse e-mail marche aussi.</small></label>
+      <label>Mot de passe<span class="ac-mdp"><input class="in" id="ut-p" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${motDePasse()}"><button type="button" class="btn" data-autre>Un autre</button></span></label>` : ''}
+      <label>Rôle<select class="in" id="ut-r">${['caisse', 'pointage', 'editeur', 'direction', 'admin'].map(k => `<option value="${k}" ${k === st.role ? 'selected' : ''}>${ROLES[k]}</option>`).join('')}</select><small id="ut-ra"></small></label>
+      <label id="ut-cl">Sa caisse<select class="in" id="ut-c"><option value="">Choisir la personne…</option><option value="+">Nouvelle caisse à son nom</option>${PERS.filter(p => !p.parti || p.id === m?.personne).map(p => `<option value="${esc(p.id)}" ${p.id === m?.personne ? 'selected' : ''}>${esc(p.nom)}${prises.has(p.id) ? ' (a déjà un compte)' : ''}</option>`).join('')}</select></label>
+      <fieldset id="ut-pt"><legend>Pointage</legend>${PTT.map(([k, l]) => `<label class="chk"><input type="checkbox" data-upt="${k}" ${st.pt.has(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}
+        <div id="ut-chz"><label>Sur quels chantiers<select class="in" id="ut-ct"><option value="tous">Tous, même les prochains</option><option value="choix" ${st.tous ? '' : 'selected'}>Seulement ceux que je coche</option></select></label><div id="ut-chl">${CHANT.filter(c => !c.clos || st.ch.has(c.id)).map(c => `<label class="chk"><input type="checkbox" data-uch="${esc(c.id)}" ${st.ch.has(c.id) ? 'checked' : ''}><span>${esc(c.nom)}</span></label>`).join('') || '<p class="ac-mu">Aucun chantier pour l’instant.</p>'}</div></div></fieldset>
+      <p class="ac-err" id="ut-e" role="alert"></p>
+      ${neuf ? '' : `<div class="ac-act"><button type="button" class="btn" data-mdpn>${m.log ? 'Donner un nouveau mot de passe' : 'Envoyer un e-mail pour changer de mot de passe'}</button><button type="button" class="btn" data-retire="${esc(m.id)}">Retirer l’accès</button></div>`}
+      <div class="ac-act ac-bas"><button type="button" class="btn" data-x>Annuler</button><button class="btn p">${neuf ? 'Créer le compte' : att ? 'Donner l’accès' : 'Enregistrer'}</button></div></form>`;
+    const q = s => fen.querySelector(s), err = t => { const e = q('#ut-e'); if (e) { e.classList.remove('ok'); e.textContent = t; } }, f = q('form');
+    const voir = () => { const r = q('#ut-r').value, saisit = r === 'caisse' || r === 'pointage', pt = fen.querySelectorAll('[data-upt]:checked').length; q('#ut-ra').textContent = ROLES_AIDE[r]; q('#ut-cl').hidden = r !== 'caisse'; q('#ut-pt').hidden = !saisit; q('#ut-chz').hidden = !pt; q('#ut-chl').hidden = q('#ut-ct').value === 'tous'; };
+    f.onchange = voir; voir(); fen.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => fen.close(); });
+    if (neuf) { let touche = false; q('#ut-l').oninput = () => { touche = true; }; q('#ut-n').oninput = () => { if (!touche) q('#ut-l').value = normLog(q('#ut-n').value.trim().split(/\s+/)[0]).replace(/[^a-z0-9._-]/g, ''); }; q('[data-autre]').onclick = () => { q('#ut-p').value = motDePasse(); }; }
+    else { q('[data-retire]').onclick = async () => { if (!window.confirm(`Retirer l’accès de ${m.nom || montrer(m)} ? Ce qu’il a déjà saisi est gardé.`)) return; try { await fs.runTransaction(async tx => { tx.delete(fs.collection('membres').doc(m.id)); }); fen.close(); } catch (e) { err(msgErr(e)); } };
+      q('[data-mdpn]').onclick = async ev => { const b = ev.target; if (!m.log) { b.disabled = true; try { await auth.sendPasswordResetEmail(m.email); const e = q('#ut-e'); e.classList.add('ok'); e.textContent = 'E-mail envoyé à ' + m.email + '.'; } catch (x) { err(msgErr(x)); b.disabled = false; } return; }
+        if (!window.confirm(`Donner un nouveau mot de passe à ${m.nom} ? L’ancien ne marchera plus, et son téléphone sera déconnecté.`)) return; b.disabled = true; err(''); const mdp = motDePasse(); let c = null;
+        try { c = await creerIdentifiant(m.log, mdp); await fs.runTransaction(async tx => { const s = await tx.get(fs.collection('membres').doc(m.id)); if (!s.exists) throw new Error('retiré'); tx.set(fs.collection('membres').doc(c.uid), { ...s.data(), email: c.email }); tx.delete(fs.collection('membres').doc(m.id)); tx.set(fs.collection('identifiants').doc(m.log), { n: c.n }); }); c.fin(); donner(m.nom, m.log, mdp, 'Nouveau mot de passe'); } catch (x) { if (c) { await c.annuler(); c.fin(); } err(msgErr(x)); b.disabled = false; } }; }
+    f.onsubmit = async ev => { ev.preventDefault(); err(''); const nom = q('#ut-n').value.replace(/\s+/g, ' ').trim(), role = q('#ut-r').value, saisit = role === 'caisse' || role === 'pointage'; if (!nom) return err('Entrez son nom.');
+      const brut = neuf ? q('#ut-l').value.trim() : '', mail = brut.includes('@'), log = mail ? '' : normLog(brut), mdp = neuf ? q('#ut-p').value.trim() : '';
+      if (neuf) { if (mail ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(brut) || estLog(brut.toLowerCase()) : !LOG_OK.test(log)) return err(mail ? 'Adresse e-mail invalide.' : 'Identifiant : 3 lettres ou chiffres au moins, sans espace.'); if (mdp.length < 8) return err('Mot de passe : 8 caractères au moins.'); if (log && MEMBRES.some(x => x.log === log)) return err(`« ${log} » est déjà pris : choisissez un autre identifiant.`); }
+      const pt = [...fen.querySelectorAll('[data-upt]:checked')].map(b => b.dataset.upt), choix = q('#ut-ct').value === 'choix', ptch = [...fen.querySelectorAll('[data-uch]:checked')].map(b => b.dataset.uch), cs = q('#ut-c').value;
+      if (role === 'caisse' && !cs) return err('Choisissez sa caisse, ou « Nouvelle caisse à son nom ».'); if (role === 'pointage' && !pt.length) return err('Cochez au moins un pointage.'); if (saisit && pt.length && choix && !ptch.length) return err('Cochez au moins un chantier.');
+      const frais = () => Date.now().toString(36) + alea(1)[0].toString(36), nouvelle = role === 'caisse' && cs === '+' ? frais() : '', personne = role === 'caisse' ? nouvelle || cs : role === 'pointage' ? m?.personne || 'pt-' + frais() : m?.personne || '';
+      const b = f.querySelector('.ac-bas .p'); b.disabled = true; let c = null;
+      try { if (neuf) c = mail ? { email: brut.toLowerCase(), ...await creerCompte(brut, mdp) } : await creerIdentifiant(log, mdp);
+        await fs.runTransaction(async tx => { const D = { nom, role, ...(personne ? { personne } : {}), ...(saisit ? { pt, ...(pt.length && choix ? { ptch } : {}) } : {}) }, ote = firebase.firestore.FieldValue.delete();
+          if (neuf) { tx.set(fs.collection('membres').doc(c.uid), { ...D, email: c.email, cree: new Date().toISOString(), ...(log ? { log } : {}) }); if (log) tx.set(fs.collection('identifiants').doc(log), { n: c.n }); }
+          else tx.update(fs.collection('membres').doc(m.id), { ...D, ...('pt' in D ? {} : { pt: ote }), ...('ptch' in D ? {} : { ptch: ote }) });
+          if (nouvelle) tx.set(fs.collection('personnes').doc(nouvelle), { nom, role: '', depart: 0, cree: new Date().toISOString() });
+          if (role === 'pointage' && !PERS.some(p => p.id === personne)) tx.set(fs.collection('pointeurs').doc(personne), { nom }); });
+        c?.fin(); if (neuf) donner(nom, log || c.email, mdp, 'Compte créé'); else fen.close();
+      } catch (x) { if (c) { await c.annuler(); c.fin(); } b.disabled = false; err(x?.code === 'auth/email-already-in-use' ? 'Cette adresse a déjà un compte. Demandez-lui de se connecter une fois : il apparaîtra ici, en attente.' : x?.code === 'permission-denied' ? 'Refusé par la base de données : rechargez la page et réessayez.' : msgErr(x)); } };
+    if (!fen.open) fen.showModal(); if (neuf) q('#ut-n').focus(); }
+
+  function monMotDePasse() { // compte à identifiant : pas d'e-mail, on le change ici
+    fen.innerHTML = `<form class="ac-dlg ac-util" novalidate><div class="ac-h"><h2>Changer mon mot de passe</h2></div><label>Mot de passe actuel<input class="in" id="mp-a" type="password" autocomplete="current-password"></label><label>Nouveau mot de passe<input class="in" id="mp-n" type="password" autocomplete="new-password"><small>8 caractères au moins.</small></label><p class="ac-err" role="alert"></p><div class="ac-act ac-bas"><button type="button" class="btn" data-x>Annuler</button><button class="btn p">Changer</button></div></form>`;
+    const e = fen.querySelector('.ac-err'), b = fen.querySelector('.btn.p'); fen.querySelector('[data-x]').onclick = () => fen.close();
+    fen.querySelector('form').onsubmit = async ev => { ev.preventDefault(); e.classList.remove('ok'); const a = fen.querySelector('#mp-a').value, n = fen.querySelector('#mp-n').value; if (n.length < 8) { e.textContent = 'Nouveau mot de passe : 8 caractères au moins.'; return; } b.disabled = true; e.textContent = '';
+      try { const u = auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, a)); await u.updatePassword(n); e.classList.add('ok'); e.textContent = 'Mot de passe changé.'; setTimeout(() => fen.close(), 1200); } catch (x) { e.textContent = /credential|wrong-password/.test(x?.code) ? 'Mot de passe actuel incorrect.' : msgErr(x); b.disabled = false; } };
+    if (!fen.open) fen.showModal(); }
+
   const dlg = el('<dialog id="dlg-moi"></dialog>');
   document.body.appendChild(dlg);
   dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
   async function ouvrirCompte() { if (MOI.role === 'admin') await lireCle().catch(() => {}); dessinerCompte(); if (!dlg.open) dlg.showModal(); }
   function dessinerCompte() {
     const admin = MOI.role === 'admin';
-    const lignes = MEMBRES.map(m => `<tr><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(m.email)}</div></td>
-      <td>${m.id === UID ? `<span class="ac-mu">${ROLES[m.role]} (vous)</span>` : `<select class="in" data-role="${esc(m.id)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}"${k === (attenteCaisse[m.id] ? 'caisse' : m.role) ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        ${m.role === 'caisse' || attenteCaisse[m.id] ? `<select class="in ac-pers${m.personne || !attenteCaisse[m.id] ? '' : ' manque'}" data-pers="${esc(m.id)}"><option value="">Sa caisse : choisir la personne…</option>${PERS.filter(p => !p.parti || p.id === m.personne).map(p => `<option value="${esc(p.id)}"${p.id === m.personne ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select>` : ''}`}</td>
-      <td>${m.id === UID ? '' : `<button class="btn" data-retire="${esc(m.id)}" title="Retirer ce compte">Retirer</button>`}</td></tr>`).join('');
+    const lignes = MEMBRES.map(m => `<tr data-m="${esc(m.id)}"><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(montrer(m))}</div></td>
+      <td>${ROLES[m.role] || ''}${m.id === UID ? ' <span class="ac-mu">(vous)</span>' : `<div class="ac-mu${m.role === 'attente' ? ' acc' : ''}">${esc(resumeDroits(m))}</div>`}</td>
+      <td>${m.id === UID ? '' : `<button class="btn${m.role === 'attente' ? ' p' : ''}" data-util="${esc(m.id)}">${m.role === 'attente' ? 'Donner l’accès' : 'Modifier'}</button>`}</td></tr>`).join('');
     dlg.innerHTML = `<div class="ac-dlg">
-      <div class="ac-h"><div><h2>${esc(MOI.nom || 'Mon compte')}</h2><div class="ac-mu">${esc(MOI.email)} · ${ROLES[MOI.role]}</div></div><button class="btn" data-ferme aria-label="Fermer">✕</button></div>
+      <div class="ac-h"><div><h2>${esc(MOI.nom || 'Mon compte')}</h2><div class="ac-mu">${esc(montrer(MOI))} · ${ROLES[MOI.role]}</div></div><button class="btn" data-ferme aria-label="Fermer">✕</button></div>
       ${admin || MOI.role === 'editeur' ? `<h3>Ma caisse</h3><p class="ac-mu">Quand quelqu’un note vous avoir remis de l’argent, ou en avoir reçu de vous, une fenêtre vous demande de confirmer.</p>
         <div class="ac-act"><select class="in" data-macaisse aria-label="Ma caisse"><option value="">Je ne tiens pas d’argent liquide</option>${(window.__personnes?.() || []).map(p => `<option value="${esc(p.id)}"${p.id === window.__moiCaisse?.() ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select></div><p class="ac-err" id="ac-mc"></p>` : ''}
       ${admin ? `<h3>Utilisateurs</h3>
-        <p class="ac-mu">Chaque personne crée son compte sur cette page (lien « Créer un compte »), puis vous choisissez son accès ici. <b>Éditeur</b> : voit et modifie tout. <b>Direction</b> : voit seulement le tableau des totaux. <b>Caisse</b> : une personne qui tient de l’argent liquide ; elle saisit seulement sa propre feuille, depuis son téléphone.</p>
-        ${enAttente ? `<p class="ac-note">${enAttente} compte${enAttente > 1 ? 's' : ''} en attente d’accès.</p>` : ''}
+        <p class="ac-mu">Créez un compte pour chaque personne : son identifiant, son mot de passe, son rôle et ce qu’elle a le droit de pointer.</p>
+        <div class="ac-act" style="margin-bottom:12px"><button class="btn p" data-util="">Nouvel utilisateur</button></div>
         <div class="ac-tab"><table><tbody>${lignes}</tbody></table></div>
         <h3>Lecture des photos et scans</h3>
         <p class="ac-mu">Les photos, scans et PDF scannés sont lus par Claude avec la clé API de l’entreprise (platform.claude.com › API Keys). Chaque lecture est facturée sur ce compte : fixez une limite de dépenses mensuelle dans la console. Les éditeurs peuvent techniquement voir cette clé : si quelqu’un quitte l’entreprise, remplacez-la.</p>
@@ -252,12 +325,6 @@
   dlg.addEventListener('change', async ev => {
     const s = ev.target;
     if (s.dataset.macaisse !== undefined) { try { await fs.collection('membres').doc(UID).update({ personne: s.value }); } catch { document.getElementById('ac-mc').textContent = 'Changement refusé. Réessayez.'; } } // la page se recharge toute seule
-    else if (s.dataset.role) { const id = s.dataset.role, m = MEMBRES.find(x => x.id === id);
-      if (s.value === 'caisse' && !m?.personne) { attenteCaisse[id] = 1; dessinerCompte(); return; } // d'abord choisir sa caisse
-      delete attenteCaisse[id];
-      try { await fs.collection('membres').doc(id).update({ role: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
-    else if (s.dataset.pers) { const id = s.dataset.pers; if (!s.value) return; delete attenteCaisse[id];
-      try { await fs.collection('membres').doc(id).update({ role: 'caisse', personne: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
     else if (s.dataset.import !== undefined && s.files?.length) {
       const F = [...s.files], T = {}; s.value = '';
       for (const f of F) { let cols = null; try { cols = JSON.parse(await f.text())?.collections; } catch { /* pas du JSON */ } if (!cols || typeof cols !== 'object') { svErr(`« ${f.name} » n’est pas une sauvegarde valide.`); return; }
@@ -280,10 +347,9 @@ t.disabled = true; out.textContent = 'Vérification…'; const err = await poser
     else if (t.dataset.out !== undefined) { const n = window.__attente?.() || 0, s = n > 1;
       if (n && !window.confirm(`${n} modification${s ? 's ne sont' : ' n’est'} pas encore arrivée${s ? 's' : ''} au bureau. ${s ? 'Elles restent' : 'Elle reste'} sur cet appareil et ${s ? 'partiront' : 'partira'} quand vous vous reconnecterez ici. Se déconnecter quand même ?`)) return;
       await auth.signOut(); location.reload(); }
+    else if (t.dataset.mdp !== undefined && estLog(MOI.email)) monMotDePasse();
     else if (t.dataset.mdp !== undefined) { try { await auth.sendPasswordResetEmail(MOI.email); t.textContent = 'E-mail envoyé à ' + MOI.email; t.disabled = true; } catch (e) { t.textContent = msgErr(e); } }
-    else if (t.dataset.retire) { const m = MEMBRES.find(x => x.id === t.dataset.retire); dlg.close();
-      if (await demander(`Retirer l’accès de ${m?.nom || m?.email || 'ce compte'} ? Il ne pourra plus rien voir. S’il se reconnecte, son compte repassera « en attente ».`)) { try { await fs.collection('membres').doc(t.dataset.retire).delete(); } catch { /* refusé */ } }
-      ouvrirCompte(); }
+    else if (t.dataset.util !== undefined) formUtil(t.dataset.util);
     else if (t.dataset.resto && ARESTAURER) { const R = ARESTAURER, tout = t.dataset.resto === 'T', X = tout ? R.T : R.M, k = tout ? R.n : R.m; dlg.close();
       if (tout && !await demander(`Revenir à « ${R.nom} » ? ${k} enregistrement${k > 1 ? 's reprennent leur' : ' reprend son'} ancienne valeur : ce qui a été changé depuis dans ces éléments est perdu. Ce qui a été ajouté depuis est gardé.`)) { ouvrirCompte(); return; }
       await ouvrirCompte(); sv('Restauration…'); let faits = 0;

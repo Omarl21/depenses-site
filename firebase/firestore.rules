@@ -5,7 +5,9 @@ rules_version = '2';
 //   editeur   : lit et modifie toutes les données
 //   direction : lit seulement le résumé (tableau de bord des totaux)
 //   caisse    : une personne qui tient une caisse ; voit et saisit seulement sa propre feuille (champ « personne »)
+//   pointage  : pointe seulement (personnel, gasoil, matériaux), sans caisse
 //   attente   : compte créé, pas encore d'accès
+// Pour caisse et pointage : « pt » = pointages permis parmi p, g, m (absent : tous) ; « ptch » = chantiers permis (absent : tous).
 // Le tout premier compte créé devient admin (document config/init).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,18 +20,37 @@ service cloud.firestore {
     function maCaisse(compte) { return a(['caisse']) && compte == 'p:' + maP(); }
     function lignesOk(L) { return L is list && L.size() <= 400; }
 
+    function membreOk(d) {
+      return d.role in ['admin', 'editeur', 'direction', 'caisse', 'pointage', 'attente']
+        && (!(d.role in ['caisse', 'pointage']) || (d.get('personne', '') is string && d.get('personne', '').size() > 0))
+        && (d.get('pt', null) == null || (d.pt is list && d.pt.hasOnly(['p', 'g', 'm'])))
+        && (d.get('ptch', null) == null || (d.ptch is list && d.ptch.size() <= 200))
+        && d.nom is string && d.nom.size() > 0 && d.nom.size() <= 60;
+    }
+    // identifiant choisi par l'admin (« brahim ») : dit seulement à quelle version du compte se connecter
+    match /identifiants/{log} {
+      allow get: if true;
+      allow list, write: if a(['admin']);
+    }
+
     match /membres/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || a(['admin']));
       // inscription : on se crée soi-même, en attente ; ou admin si c'est le tout premier compte
+      // (jamais avec une adresse d'identifiant : ces comptes-là, seul l'admin les donne)
       allow create: if connecte() && request.auth.uid == uid
+        && !request.auth.token.email.lower().matches('.*@identifiant[.]depenses[.]erratel[.]com')
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'cree'])
         && (request.resource.data.role == 'attente'
             || (request.resource.data.role == 'admin' && !exists(init()) && existsAfter(init())));
-      // l'admin change le rôle des autres (jamais le sien, pour ne pas se retirer l'accès)
+      // l'admin crée le compte de quelqu'un d'autre
+      allow create: if a(['admin']) && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'cree', 'log', 'personne', 'pt', 'ptch'])
+        && request.resource.data.email is string && membreOk(request.resource.data);
+      // l'admin change le rôle et les droits des autres (jamais le sien, pour ne pas se retirer l'accès)
       allow update: if a(['admin']) && uid != request.auth.uid
-        && request.resource.data.role in ['admin', 'editeur', 'direction', 'caisse', 'attente']
-        && (request.resource.data.role != 'caisse' || request.resource.data.personne is string)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'personne']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'personne', 'nom', 'pt', 'ptch'])
+        && membreOk(request.resource.data);
       // bureau : chacun choisit sa propre caisse, pour qu'on lui demande de confirmer les remises
       allow update: if a(['admin', 'editeur']) && uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['personne'])
@@ -85,7 +106,7 @@ service cloud.firestore {
         || (a(['caisse']) && resource.data.p == maP() && moisOuvert(resource.data.mois));
     }
     match /caisses/{p} {
-      allow read: if a(['caisse']) && p == maP();
+      allow read: if a(['caisse', 'pointage']) && p == maP();
     }
 
     // remises entre deux personnes : celle qui note prévient l'autre (avis), l'autre répond (reponses). Chacun n'écrit que les siens
@@ -116,13 +137,22 @@ service cloud.firestore {
         && request.time > timestamp.date(int(m[0:4]), int(m[5:7]), 1) - duration.value(1, 'd')
         && request.time < timestamp.date(int(m[0:4]), int(m[5:7]), 1) + duration.value(64, 'd');
     }
+    // seulement les pointages et les chantiers que l'admin a donnés ; « dj » = le jour touché par cette écriture
+    function droitPointage(d, avant) {
+      let m = get(moi()).data;
+      return (m.get('ptch', null) == null || d.ch in m.ptch)
+        && (m.get('pt', null) == null || (d.get('dj', '') in d.j
+            && d.j.diff(avant).affectedKeys().hasOnly([d.dj])
+            && d.j[d.dj].diff(avant.get(d.dj, {})).affectedKeys().hasOnly(m.pt)));
+    }
     match /pointages/{id} {
-      allow read: if a(['caisse']) && (resource == null ? id.matches(maP() + '_.+') : resource.data.par == maP());
-      allow create, update: if a(['caisse']) && request.resource.data.par == maP()
+      allow read: if a(['caisse', 'pointage']) && (resource == null ? id.matches(maP() + '_.+') : resource.data.par == maP());
+      allow create, update: if a(['caisse', 'pointage']) && request.resource.data.par == maP()
         && request.resource.data.ch is string && moisRecent(request.resource.data.mois)
         && id == maP() + '_' + request.resource.data.ch + '_' + request.resource.data.mois
-        && request.resource.data.keys().hasOnly(['par', 'ch', 'mois', 'le', 'j'])
-        && request.resource.data.j is map && request.resource.data.j.size() <= 31;
+        && request.resource.data.keys().hasOnly(['par', 'ch', 'mois', 'le', 'j', 'dj'])
+        && request.resource.data.j is map && request.resource.data.j.size() <= 31
+        && droitPointage(request.resource.data, resource == null ? {} : resource.data.j);
     }
 
     match /resume/{doc} {
@@ -131,7 +161,7 @@ service cloud.firestore {
     }
 
     match /{col}/{doc} {
-      allow read, write: if col != 'membres' && col != 'config' && col != 'resume' && a(['admin', 'editeur']);
+      allow read, write: if col != 'membres' && col != 'config' && col != 'resume' && col != 'identifiants' && a(['admin', 'editeur']);
     }
   }
 }

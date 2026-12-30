@@ -33,7 +33,7 @@ window.PTG = (() => {
 
   // o = { par, docs(), ouvriers(), chantiers(), ecrire(document, changement), redessiner(), min, bureau }
   function jour(o) {
-    const st = { ch: '', d: auj(), t: 'p' }, ajoutes = {};
+    const types = o.types || TYPES.map(t => t[0]), TY = TYPES.filter(([k]) => types.includes(k)), st = { ch: '', d: auj(), t: TY[0]?.[0] || 'p' }, ajoutes = {};
     const nomCh = c => o.chantiers().find(x => x.id === String(c))?.nom || 'Chantier supprimé';
     const duJour = () => o.docs().filter(f => f.d === st.d), ici = () => duJour().filter(f => String(f.ch) === st.ch);
     const moi = () => ({ par: o.par, ch: st.ch, d: st.d }), opt = new Map(); // ce qui vient d'être touché, montré avant la réponse du serveur
@@ -57,10 +57,10 @@ window.PTG = (() => {
       ${L.length ? `<div class="cx-liste">${L.map(x => `<button type="button" class="cx-c" data-pe="${esc(x.id)}"><span class="cx-c-t"><b>${esc(titreE(t, x))}</b><small>${esc(detailE(t, x))}</small></span><span class="cx-c-m ${x.s === 'e' ? 'pos' : ''}">${x.s === 'e' ? '+' : '−'}${qt(x.q)} ${esc(t === 'g' ? 'L' : x.u || '')}</span></button>`).join('')}</div>` : `<p class="cx-vide">Rien de noté ce jour-là.</p>`}
       <div class="ptg-b"><button type="button" class="btn p" data-pnew>${t === 'g' ? '+ Noter du gasoil' : '+ Noter un matériau'}</button></div>`; };
     function html() { const C = o.chantiers(), act = C.filter(c => !c.fini || c.id === st.ch); if (!C.some(c => c.id === st.ch) && !o.bureau) st.ch = (act.find(c => c.id === o.dernier?.()) || act[0])?.id || '';
-      if (!st.ch) return '<p class="cx-vide">Aucun chantier pour l’instant : le bureau doit d’abord en créer un.</p>'; const lk = verrou();
+      if (!st.ch) return `<p class="cx-vide">Aucun chantier pour l’instant : ${o.types ? 'le bureau doit d’abord vous en donner un' : 'le bureau doit d’abord en créer un'}.</p>`; const lk = verrou();
       return `<div class="ptg">${o.bureau ? '' : `<label class="ptg-ch">Chantier<select data-pch>${act.map(c => `<option value="${esc(c.id)}" ${c.id === st.ch ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label>`}
         <div class="ptg-d"><button type="button" class="btn s" data-pd="-1" aria-label="Jour précédent" ${o.min && st.d <= o.min() ? 'disabled' : ''}>‹</button><label><b>${st.d === auj() ? 'Aujourd’hui' : esc(jourLong(st.d))}</b><input type="date" data-pdate value="${st.d}" max="${auj()}" ${o.min ? `min="${o.min()}"` : ''} aria-label="Jour du pointage"></label><button type="button" class="btn s" data-pd="1" aria-label="Jour suivant" ${st.d >= auj() ? 'disabled' : ''}>›</button></div>
-        <div class="cx-seg ptg-t">${TYPES.map(([k, l]) => { const n = k === 'p' ? Object.keys(presIci()).length : entrees(ici(), k).length; return `<button type="button" data-pt="${k}" class="${st.t === k ? 'on' : ''}">${l}${n ? ` <i>${n}</i>` : ''}</button>`; }).join('')}</div>
+        ${TY.length < 2 ? '' : `<div class="cx-seg ptg-t">${TY.map(([k, l]) => { const n = k === 'p' ? Object.keys(presIci()).length : entrees(ici(), k).length; return `<button type="button" data-pt="${k}" class="${st.t === k ? 'on' : ''}">${l}${n ? ` <i>${n}</i>` : ''}</button>`; }).join('')}</div>`}
         <fieldset ${lk ? 'disabled' : ''}>${st.t === 'p' ? vuP() : vuE(st.t)}</fieldset></div>`; }
 
     // ---------- petites fenêtres : une entrée de gasoil ou de matériau, un ouvrier à ajouter ----------
@@ -117,16 +117,19 @@ window.PTG = (() => {
     function aller(d) { if (d > auj()) d = auj(); if (o.min && d < o.min()) d = o.min(); st.d = d; o.surJour?.(d); o.redessiner(true); }
     return { st, html, clic, change, entree }; }
 
-  // ---------- page du chef : un onglet à côté de sa caisse ----------
+  // ce que l'administrateur a permis (membres : pt, ptch) ; rien d'écrit = tout, comme avant
+  const droits = m => Array.isArray(m.pt) ? TYPES.map(t => t[0]).filter(k => m.pt.includes(k)) : TYPES.map(t => t[0]);
+  // ---------- page du chef : un onglet à côté de sa caisse ; ou toute la page pour quelqu'un qui pointe sans tenir de caisse (racine absente) ----------
   function chef(fs, MOI, racine, info) {
+    const T = droits(MOI); if (racine && !T.length) return null;
     const P = MOI.personne, D = {}, S = {}; let ok = false, refus = '', attente = 0, page = ''; const el = document.createElement('div'); el.id = 'px'; el.hidden = true; document.body.appendChild(el);
     const min = () => { const [y, m] = auj().split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10); }; // ce mois-ci et le mois dernier
     const suivre = m => { if (S[m]) return; S[m] = fs.collection('pointages').where('par', '==', P).where('mois', '==', m).onSnapshot({ includeMetadataChanges: true }, s => { ok = true; D[m] = s.docs.map(d => ({ ...d.data(), id: d.id, att: d.metadata.hasPendingWrites })); attente = Object.values(D).flat().filter(f => f.att).length; dessiner(); }, () => { delete S[m]; refus = 'Le pointage n’a pas pu être lu. Vérifiez la connexion puis rechargez la page.'; dessiner(); }); };
-    const J = jour({ par: P, min, docs: () => aplatir(Object.values(D).flat()), ouvriers: () => info()?.ouvriers || [], chantiers: () => info()?.chantiers || [], dernier: () => { try { return localStorage.getItem('erratel-ptch:' + P); } catch { return ''; } }, choisi: c => { try { localStorage.setItem('erratel-ptch:' + P, c); } catch { /* stockage bloqué */ } },
-      ecrire: (id, o) => { refus = ''; fs.collection('pointages').doc(id).set(o, { merge: true }).catch(e => { refus = e?.code === 'permission-denied' ? 'Le bureau n’a pas pu recevoir ce pointage : appelez-le.' : 'Pointage pas enregistré : réessayez.'; dessiner(true); }); return true; }, redessiner: f => dessiner(f) });
+    const J = jour({ par: P, min, types: T, docs: () => aplatir(Object.values(D).flat()), ouvriers: () => info()?.ouvriers || [], chantiers: () => (info()?.chantiers || []).filter(c => !Array.isArray(MOI.ptch) || MOI.ptch.includes(String(c.id))), dernier: () => { try { return localStorage.getItem('erratel-ptch:' + P); } catch { return ''; } }, choisi: c => { try { localStorage.setItem('erratel-ptch:' + P, c); } catch { /* stockage bloqué */ } },
+      ecrire: (id, o) => { refus = ''; fs.collection('pointages').doc(id).set(Array.isArray(MOI.pt) ? { ...o, dj: Object.keys(o.j)[0] } : o, { merge: true }).catch(e => { refus = e?.code === 'permission-denied' ? 'Le bureau n’a pas pu recevoir ce pointage : appelez-le.' : 'Pointage pas enregistré : réessayez.'; dessiner(true); }); return true; }, redessiner: f => dessiner(f) });
     let appui = 0, aFaire = 0; el.addEventListener('pointerdown', () => { appui = Date.now(); }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { appui = 0; }, true);
     function dessiner(force) { if (el.hidden) return; if (!force && appui && Date.now() - appui < 3000) { clearTimeout(aFaire); aFaire = setTimeout(dessiner, 250); return; } if (!force && el.contains(document.activeElement) && document.activeElement.matches('select,input')) return;
-      const h = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" data-compte>${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${onglets('pointage')}<main class="cx-main"><h1>Pointage</h1>${refus ? `<p class="ac-note cx-att">${esc(refus)}</p>` : ''}${ok ? J.html() : '<p class="ac-mu">Chargement…</p>'}
+      const h = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" data-compte>${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${racine ? onglets('pointage', MOI) : ''}<main class="cx-main"><h1>Pointage${T.length === 1 ? ' · ' + TYPES.find(t => t[0] === T[0])[1] : ''}</h1>${refus ? `<p class="ac-note cx-att">${esc(refus)}</p>` : ''}${!T.length ? '<p class="cx-vide">L’administrateur ne vous a pas encore donné de pointage.</p>' : !ok ? '<p class="ac-mu">Chargement…</p>' : info() ? J.html() : '<p class="ac-mu">En attente des chantiers : ils arrivent dès que le bureau ouvre l’application.</p>'}
         <p class="cx-etat ${attente && !navigator.onLine ? 'att' : ''}" role="status">${attente ? navigator.onLine ? 'Enregistrement…' : 'Hors connexion : gardé sur cet appareil, envoi dès le retour du réseau' : ok ? 'Tout est enregistré' : ''}</p></main>`;
       if (h !== page || force) el.innerHTML = page = h; }
     el.addEventListener('click', e => { if (e.target.closest('[data-compte]')) window.__ouvrirCompte?.(); else if (!vers(e)) J.clic(e); });
@@ -135,10 +138,13 @@ window.PTG = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { mois(); dessiner(); } });
     const mois = () => { suivre(auj().slice(0, 7)); suivre(min().slice(0, 7)); };
     const vers = e => { const b = e.target.closest('[data-vue]'); if (!b) return false; const pt = b.dataset.vue === 'pointage'; el.hidden = !pt; racine.hidden = pt; history.replaceState(null, '', pt ? '#pointage' : '#'); if (pt) { mois(); dessiner(true); } window.scrollTo(0, 0); return true; };
-    racine.addEventListener('click', vers); if (location.hash.startsWith('#pointage')) { el.hidden = false; racine.hidden = true; mois(); }
+    if (!racine) { el.hidden = false; mois(); } else racine.addEventListener('click', vers); if (racine && location.hash.startsWith('#pointage')) { el.hidden = false; racine.hidden = true; mois(); }
     const av = window.__attente; window.__attente = () => (av?.() || 0) + attente;
     addEventListener('beforeunload', e => { if (attente && window.__sansCache) e.preventDefault(); }); // sinon les écritures en attente sont gardées par l'appareil
     dessiner(true); return { maj: () => dessiner() }; }
-  const onglets = v => `<nav class="cx-ong">${[['caisse', 'Caisse'], ['pointage', 'Pointage']].map(([k, l]) => `<button type="button" data-vue="${k}" class="${k === v ? 'on' : ''}">${l}</button>`).join('')}</nav>`;
+  const onglets = (v, moi) => !droits(moi).length ? '' : `<nav class="cx-ong">${[['caisse', 'Caisse'], ['pointage', 'Pointage']].map(([k, l]) => `<button type="button" data-vue="${k}" class="${k === v ? 'on' : ''}">${l}</button>`).join('')}</nav>`;
   return { jour, chef, onglets, aplatir, presences, entrees, qt, sansA, titreE, detailE, idDoc, plus, jourLong, immat };
 })();
+// quelqu'un qui pointe sans tenir de caisse (rôle « pointage »)
+window.ouvrirPointage = (fs, MOI) => { document.querySelector('.app').style.display = 'none'; let INFO = null; const PT = window.PTG.chef(fs, MOI, null, () => INFO);
+  fs.collection('caisses').doc(MOI.personne).onSnapshot(s => { INFO = s.exists ? s.data() : null; PT.maj(); }, () => {}); };

@@ -606,7 +606,7 @@ document.addEventListener('change', e => { if (e.target.matches('[data-fms]')) {
 
 // ---------- Espèces : personnes, lignes de caisse et salaires en espèces (enregistrés) ----------
 let db = null, dbEtat = 'attente';
-const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [], reponses: [], pointages: [] };
+const ENR = { personnes: [], imports: [], ouvriers: [], paies: [], chantiers: [], comptes: [], releves: [], ops: [], financements: [], cautions: [], previsions: [], regles: [], decomptes: [], reponses: [], pointages: [], pointeurs: [] };
 const recu = Object.fromEntries(Object.keys(ENR).map(k => [k, 0]));
 // id de chantier : celui du document enregistré (les anciens chantiers d’exemple avaient un numéro)
 const idCh = v => v === '' || v == null ? null : /^\d+$/.test(String(v)) ? Number(v) : String(v);
@@ -786,6 +786,9 @@ function calcCaisse(id) {
 async function ecrireCaisses() {
   if (!window.HEBERGE) return;
   for (const p of ENR.personnes) { const c = calcCaisse(p.id), j = JSON.stringify(c); if (caissesEcrit[p.id] === j) continue;
+    try { await db.collection('caisses').doc(p.id).set({ ...c, maj: new Date().toISOString() }); caissesEcrit[p.id] = j; } catch { return; } }
+  // ceux qui pointent sans tenir de caisse : seulement les chantiers et les ouvriers
+  for (const p of ENR.pointeurs) { if (pers(p.id)) continue; const { chantiers, ouvriers } = calcCaisse(p.id), c = { nom: p.nom, chantiers, ouvriers }, j = JSON.stringify(c); if (caissesEcrit[p.id] === j) continue;
     try { await db.collection('caisses').doc(p.id).set({ ...c, maj: new Date().toISOString() }); caissesEcrit[p.id] = j; } catch { return; } }
 }
 function planResume() { clearTimeout(resumeT); resumeT = setTimeout(async () => {
@@ -2489,7 +2492,7 @@ const NUL = '<span class="mu nul">—</span>';
 let ptGL = null; // défilement de la grille du mois : gardé, sinon amené sur aujourd'hui
 const ptGrille = () => { const g = $('.pt-gs'); if (!g) return; const a = g.querySelector('.auj'), nom = g.querySelector('th'); g.scrollLeft = ptGL ?? (a ? a.offsetLeft - g.clientWidth + a.offsetWidth * 2 : 0); g.onscroll = () => { ptGL = g.scrollLeft; }; };
 const maj1 = s => String(s || '').replace(/^./, c => c.toUpperCase());
-const ptPar = p => p === 'bureau' ? 'Bureau' : String(p).startsWith('imp-') ? 'Fichier importé' : nomP(p);
+const ptPar = p => p === 'bureau' ? 'Bureau' : String(p).startsWith('imp-') ? 'Fichier importé' : ENR.pointeurs.find(x => x.id === p)?.nom || nomP(p);
 const ptJ = window.PTG?.jour({ par: 'bureau', bureau: true, docs: ptDocs, ouvriers: () => ENR.ouvriers.filter(o => o.actif !== false || ptDocs().some(f => f.p[o.id])).map(o => ({ id: o.id, nom: o.nom, poste: o.poste, ch: o.actif === false ? null : o.ch })), chantiers: () => chs.map(c => ({ id: String(c.id), nom: c.nom, fini: !!c.clos })),
   ecrire: (id, o) => { if (!peutEnregistrer()) { toast(etatEnr() || 'Enregistrement indisponible'); return false; } return ecrire(() => db.collection('pointages').doc(id).fusion(o), ''); }, redessiner: f => { if (!location.hash.startsWith('#pointage/')) return; if (f) render(); else rafraichir(); }, surJour: d => { ptMois = d.slice(0, 7); } });
 // totaux d'un chantier sur un mois ; les restes comptent depuis le début
@@ -2506,7 +2509,7 @@ function vuePointages() { const qt = window.PTG.qt, L = chs.map(c => ({ c, x: pt
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
   ${L.length ? `${ptNav()}<div class="scroll"><table class="stack pt-tab"><thead><tr><th>Chantier</th><th class="n">Présents aujourd’hui</th><th class="n">Jours pointés</th><th class="n">Gasoil reçu</th><th class="n">Gasoil distribué</th><th class="n">Livraisons</th></tr></thead><tbody>
     ${L.map(({ c, x }) => `<tr data-href="#pointage/${esc(c.id)}"><td><a href="#pointage/${esc(c.id)}"><b>${esc(c.nom)}</b></a>${c.clos ? ' <span class="tag">terminé</span>' : ''}</td><td class="n">${x.auj || NUL}</td><td class="n">${x.jours ? `${qt(x.jours)} <span class="mu">(${x.nO} ouvrier${x.nO > 1 ? 's' : ''})</span>` : NUL}</td><td class="n">${x.ge ? qt(x.ge) + ' L' : NUL}</td><td class="n">${x.gs ? qt(x.gs) + ' L' : NUL}</td><td class="n">${x.mm.filter(y => y.s === 'e').length || NUL}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note">Ouvrez un chantier pour pointer. Les chefs de chantier pointent aussi depuis leur téléphone, dans l’onglet « Pointage » de leur page. Le pointage compte des jours, des litres et des quantités : il n’ajoute aucune dépense.</p>${vueFichiersPt('')}`
+    <p class="note">Ouvrez un chantier pour pointer. Les personnes choisies pointent aussi depuis leur téléphone. L’administrateur décide qui pointe quoi dans son menu Compte, « Utilisateurs ». Le pointage compte des jours, des litres et des quantités : il n’ajoute aucune dépense.</p>${vueFichiersPt('')}`
   : '<div class="vide"><h2>Aucun chantier</h2><p class="mu">Ajoutez d’abord un chantier : le pointage se fait chantier par chantier.</p><button class="btn p" data-newch>Ajouter un chantier</button></div>'}`; }
 const vuePointageCh = c => vuePointageCh0(c) + (ptOng === 'jour' ? '' : vueFichiersPt(String(c.id)));
 function vuePointageCh0(c) { const qt = window.PTG.qt, id = String(c.id); ptJ.st.ch = id;
