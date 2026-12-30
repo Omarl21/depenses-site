@@ -3,6 +3,7 @@
 (function () {
   const ROLES = { admin: 'Administrateur', editeur: 'Éditeur', direction: 'Direction (lecture seule)', caisse: 'Caisse (sa feuille)', attente: 'En attente' };
   const COLS = ['personnes', 'imports', 'ouvriers', 'paies', 'chantiers', 'comptes', 'releves', 'ops', 'financements', 'cautions', 'previsions', 'regles', 'decomptes', 'reponses', 'pointages', 'resume'];
+  const PHOTO = ['bons', 'pieces'], RESTO = [...COLS, ...PHOTO]; let ARESTAURER = null; // les photos viennent de la sauvegarde quotidienne
   // On se connecte par e-mail : l'assistant de fenêtres de Google ne sert pas, et les téléphones l'attendraient à chaque ouverture.
   window.gapi = { load: (_, o) => o.ontimeout() };
   firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -239,8 +240,8 @@
         <div class="ac-act"><input class="in" id="ac-cle" type="password" autocomplete="off" placeholder="${CLE ? 'Clé enregistrée : sk-ant-…' + esc(CLE.slice(-4)) : 'Coller la clé (sk-ant-…)'}" style="flex:1;min-width:220px"><button class="btn" data-cle>Enregistrer</button>${CLE ? '<button class="btn" data-sanscle>Retirer</button>' : ''}</div>
         <p class="ac-err" id="ac-ck"></p>
         <h3>Sauvegarde</h3>
-        <p class="ac-mu">Téléchargez de temps en temps une copie de toutes les données, sauf les photos et PDF joints. Elle sert aussi à les restaurer.</p>
-        <div class="ac-act"><button class="btn" data-export>Télécharger une sauvegarde</button><label class="btn">Restaurer une sauvegarde<input type="file" accept=".json,application/json" data-import hidden></label></div>
+        <p class="ac-mu">Téléchargez de temps en temps une copie de toutes les données, sauf les photos et PDF joints. « Restaurer » accepte aussi les fichiers de la sauvegarde quotidienne, photos comprises.</p>
+        <div class="ac-act"><button class="btn" data-export>Télécharger une sauvegarde</button><label class="btn">Restaurer une sauvegarde<input type="file" accept=".json,application/json" multiple data-import hidden></label></div>
         <p class="ac-err" id="ac-sv"></p>` : ''}
       <div class="ac-act ac-bas"><button class="btn" data-mdp>Changer mon mot de passe</button><button class="btn p" data-out>Se déconnecter</button></div>
     </div>`;
@@ -257,20 +258,16 @@
       try { await fs.collection('membres').doc(id).update({ role: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
     else if (s.dataset.pers) { const id = s.dataset.pers; if (!s.value) return; delete attenteCaisse[id];
       try { await fs.collection('membres').doc(id).update({ role: 'caisse', personne: s.value }); } catch { svErr('Changement refusé.'); dessinerCompte(); } }
-    else if (s.dataset.import !== undefined && s.files?.[0]) {
-      const f = s.files[0]; s.value = '';
-      let data; try { data = JSON.parse(await f.text()); } catch { svErr('Ce fichier n’est pas une sauvegarde valide.'); return; }
-      const cols = data?.collections; if (!cols || typeof cols !== 'object') { svErr('Ce fichier n’est pas une sauvegarde valide.'); return; }
-      const n = Object.entries(cols).filter(([c]) => COLS.includes(c)).reduce((t, [, l]) => t + (Array.isArray(l) ? l.length : 0), 0);
-      dlg.close();
-      if (!await demander(`Restaurer ${n} enregistrement${n > 1 ? 's' : ''} depuis « ${f.name} » ? Les éléments qui portent le même identifiant seront remplacés ; les autres sont gardés.`)) { ouvrirCompte(); return; }
-      ouvrirCompte(); sv('Restauration…');
-      try {
-        let b = fs.batch(), k = 0;
-        for (const [c, l] of Object.entries(cols)) { if (!COLS.includes(c) || !Array.isArray(l)) continue;
-          for (const d of l) { if (!d || typeof d.id !== 'string' || !d.id || d.id.includes('/')) continue; const { id, ...v } = d; b.set(fs.collection(c).doc(id), v); if (++k % 400 === 0) { await b.commit(); b = fs.batch(); } } }
-        await b.commit(); sv(`${k} enregistrement${k > 1 ? 's' : ''} restauré${k > 1 ? 's' : ''}.`);
-      } catch (e) { svErr('Restauration interrompue : ' + (e?.message || 'erreur')); }
+    else if (s.dataset.import !== undefined && s.files?.length) {
+      const F = [...s.files], T = {}; s.value = '';
+      for (const f of F) { let cols = null; try { cols = JSON.parse(await f.text())?.collections; } catch { /* pas du JSON */ } if (!cols || typeof cols !== 'object') { svErr(`« ${f.name} » n’est pas une sauvegarde valide.`); return; }
+        for (const [c, l] of Object.entries(cols)) if (RESTO.includes(c) && Array.isArray(l)) (T[c] ||= []).push(...l.filter(d => d && typeof d.id === 'string' && d.id && !d.id.includes('/'))); }
+      const n = Object.values(T).reduce((k, l) => k + l.length, 0); if (!n) { svErr('Rien à restaurer dans ce fichier.'); return; }
+      sv('Comparaison avec les données actuelles…'); const M = {};
+      try { for (const [c, l] of Object.entries(T)) { const E = PHOTO.includes(c) ? new Set((await Promise.all(l.map(async d => (await fs.collection(c).doc(d.id).get()).exists && d.id))).filter(Boolean)) : new Set((await fs.collection(c).get()).docs.map(d => d.id)); M[c] = l.filter(d => !E.has(d.id)); } }
+      catch { svErr('Lecture des données actuelles impossible. Vérifiez la connexion et réessayez.'); return; }
+      const m = Object.values(M).reduce((k, l) => k + l.length, 0), nom = F.length > 1 ? `${F.length} fichiers` : F[0].name, z = document.getElementById('ac-sv'); if (!z) return;
+      ARESTAURER = { T, M, n, m, nom }; z.classList.add('ok'); z.innerHTML = `« ${esc(nom)} » contient ${n} enregistrement${n > 1 ? 's' : ''} ; ${m ? `${m} ${m > 1 ? 'n’existent plus' : 'n’existe plus'} dans l’application` : 'tous existent encore dans l’application'}.<span class="ac-act">${m ? `<button class="btn p" data-resto="M">Remettre ce qui manque (${m})</button>` : ''}<button class="btn" data-resto="T">Revenir à cette sauvegarde</button></span>`;
     }
   });
   dlg.addEventListener('click', async ev => {
@@ -287,6 +284,12 @@ t.disabled = true; out.textContent = 'Vérification…'; const err = await poser
     else if (t.dataset.retire) { const m = MEMBRES.find(x => x.id === t.dataset.retire); dlg.close();
       if (await demander(`Retirer l’accès de ${m?.nom || m?.email || 'ce compte'} ? Il ne pourra plus rien voir. S’il se reconnecte, son compte repassera « en attente ».`)) { try { await fs.collection('membres').doc(t.dataset.retire).delete(); } catch { /* refusé */ } }
       ouvrirCompte(); }
+    else if (t.dataset.resto && ARESTAURER) { const R = ARESTAURER, tout = t.dataset.resto === 'T', X = tout ? R.T : R.M, k = tout ? R.n : R.m; dlg.close();
+      if (tout && !await demander(`Revenir à « ${R.nom} » ? ${k} enregistrement${k > 1 ? 's reprennent leur' : ' reprend son'} ancienne valeur : ce qui a été changé depuis dans ces éléments est perdu. Ce qui a été ajouté depuis est gardé.`)) { ouvrirCompte(); return; }
+      await ouvrirCompte(); sv('Restauration…'); let faits = 0;
+      try { let b = fs.batch(), nb = 0, poids = 0; const envoyer = async () => { if (nb) { await b.commit(); faits += nb; b = fs.batch(); nb = poids = 0; sv(`Restauration… ${faits} sur ${k}`); } };
+        for (const [c, l] of Object.entries(X)) for (const { id, ...v } of l) { const p = JSON.stringify(v).length; if (nb >= 300 || poids + p > 5e6) await envoyer(); b.set(fs.collection(c).doc(id), v); nb++; poids += p; }
+        await envoyer(); ARESTAURER = null; sv(`${faits} enregistrement${faits > 1 ? 's' : ''} restauré${faits > 1 ? 's' : ''}.`); } catch (e) { svErr(`Restauration interrompue après ${faits} sur ${k} : ${e?.message || 'erreur'}. Vous pouvez recommencer.`); } }
     else if (t.dataset.export !== undefined) {
       t.disabled = true; sv('Préparation…');
       try { const out = { app: 'erratel-depenses', le: new Date().toISOString(), collections: {} };

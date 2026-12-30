@@ -230,3 +230,4 @@ nav.cx-ong{position:static;display:flex;flex-direction:row;gap:4px;height:auto;p
 dialog.ac-cle{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw - 32px));color:var(--ink);background:var(--bg)}dialog.ac-cle::backdrop{background:rgba(0,0,0,.4)}.ac-cle form{padding:24px;display:grid;gap:12px}.ac-cle h2{margin:0;font-size:20px}.ac-cle p{margin:0}.ac-cle ol{margin:0;padding-left:20px;display:grid;gap:6px}.ac-cle a{text-decoration:underline}.ac-cle .in{width:100%;box-sizing:border-box}.ac-cle .ac-err:empty{display:none}.ac-cle .ac-act{justify-content:flex-end}
 #fpi .pi-e:empty{display:none}
 @media(max-width:600px){.stack tbody tr>td.nil{display:none}}
+#ac-sv .ac-act{display:flex;margin-top:10px}
