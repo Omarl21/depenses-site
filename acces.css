@@ -250,14 +250,15 @@ dialog.ac-cle{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw -
 .pj-r .c-x{border:0;background:none;color:var(--mute);font-size:14px;min-width:0;height:44px;padding:0;cursor:pointer;justify-self:end;width:44px}.pj-r .c-x:hover{color:var(--neg)}.pj-r:not(.plein) .c-x{visibility:hidden}
 .pj-n{margin:10px 0 0;font-size:13px;color:var(--mute)}.pj-msg:empty{display:none}
 .pj-msg .ac-note{margin:0 0 8px}.pj-a{display:block;border:0;background:none;font:500 14px Inter,sans-serif;color:var(--acc);text-decoration:underline;padding:10px 0;min-height:44px;cursor:pointer;text-align:left}
-@media(max-width:820px){
-.pj-r input,.pj-r select{font-size:16px;height:46px}.pj-r .c-x{height:46px;width:100%}
-.pj-gs .pj-h,.pj-gs .pj-r{grid-template:"eng eng q x" "cpt n n n"/112px minmax(0,1fr) 88px 38px}
-.pj.pj-m .pj-h,.pj.pj-m .pj-r{grid-template:"mat q u u" "im bl bl x" "fo n n n"/minmax(0,1fr) 78px 38px 38px}
-.pj .c-eng{grid-area:eng}.pj .c-q{grid-area:q}.pj .c-cpt{grid-area:cpt}.pj .c-n{grid-area:n}.pj .c-fo{grid-area:fo}.pj .c-mat{grid-area:mat}.pj .c-u{grid-area:u}.pj .c-im{grid-area:im}.pj .c-bl{grid-area:bl}.pj .c-x{grid-area:x}
-.pj-m .pj-h .c-n,.pj-r:not(.plein) .c-cpt,.pj-m .pj-h .c-fo,.pj-r:not(.plein) .c-n,.pj-m .pj-r:not(.plein) .c-fo{display:none}
-.pj-m .pj-r .c-im,.pj-m .pj-r .c-bl,.pj-r .c-n,.pj-r .c-cpt,.pj-m .pj-r .c-fo{border-top:1px solid var(--line)}.pj-r+.pj-r{border-top-width:2px}
-.pj-r .c-n::placeholder,.pj-r .c-cpt::placeholder,.pj-m .pj-r .c-fo::placeholder{color:#767b84}.pj-h span{padding:7px 10px}.pj-m .pj-h .c-im,.pj-m .pj-h .c-bl,.pj-gs .pj-h .c-cpt,.pj-gs .pj-h .c-n{padding-top:0}}
+.pj-n .tel{display:none}
+/* téléphone : une ligne = une ligne. Les cases utiles tiennent dans l'écran, le reste se glisse, la première colonne reste */
+@media(max-width:820px){.pj-n .tel{display:inline}
+.pj{--w:calc(100vw - 2*max(4vw,16px) - 2px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:calc(var(--w)*.45)}.pj.pj-m{scroll-padding-left:calc(var(--w)*.37)}.pj-gs .pj-h .c-q,.pj-m .pj-h .c-q,.pj-m .pj-h .c-bl,.pj-h .c-n{scroll-snap-align:start}.pj-h,.pj-r{width:max-content;min-width:100%}
+.pj-gs .pj-h,.pj-gs .pj-r{grid-template-columns:calc(var(--w)*.45) calc(var(--w)*.22) calc(var(--w)*.33) calc(var(--w)*.55 - 46px) 46px}
+.pj.pj-m .pj-h,.pj.pj-m .pj-r{grid-template-columns:calc(var(--w)*.37) calc(var(--w)*.16) calc(var(--w)*.13) calc(var(--w)*.34) calc(var(--w)*.27) calc(var(--w)*.36) calc(var(--w)*.63 - 46px) 46px}
+.pj-h span{padding:10px 7px;font-size:12.5px}.pj-r input,.pj-r select{font-size:14px;height:50px;padding:0 7px;text-overflow:ellipsis}.pj-r input:focus,.pj-r select:focus{font-size:16px}.pj-r input::-webkit-calendar-picker-indicator{display:none!important}.pj-r .c-x{height:50px;width:46px}
+.pj-r select{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;padding:0}.pj-h .c-u{text-align:center;padding:10px 0}
+.pj-r{background:#fff}.pj-h span:first-child,.pj-r>:first-child{position:sticky;left:0;z-index:2;background:inherit;border-right:2px solid #d5d8de}.pj-h span:first-child{background:var(--st)}.pj-r>:first-child:focus{z-index:3;background:#fff}.pj-r>.mq:first-child{background:var(--accs)}}
 /* le jour, bien visible, juste au-dessus du tableau */
 .ptg .ptg-d{margin-bottom:-6px}.ptg-d label{border:2px solid var(--sm);background:#fff;border-radius:14px;padding:8px 10px;gap:1px;text-align:center}
 .ptg-d label b{font:700 21px/1.2 'Space Grotesk',Inter,sans-serif;color:var(--ink)}.ptg-d label small{font-size:13px;font-weight:600;color:var(--s)}
@@ -301,7 +302,7 @@ dialog.ac-cle{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw -
 #main .mx td.po,#main .mx td.ci,.mx td.po,.mx td.ci{font-size:11.5px;padding:0 5px;text-align:left;overflow:hidden;text-overflow:ellipsis}.mx td.po{overflow-wrap:anywhere}#main .mx thead .po,#main .mx thead .ci,.mx thead .po,.mx thead .ci{text-align:left;padding:0 5px}
 .mx thead .j button,.mx thead .j span{display:grid;place-items:center;align-content:center;width:100%;height:43px;padding:0;border:0;background:none;font:600 12.5px Inter,sans-serif;color:inherit}.mx thead .j button{cursor:pointer}.mx thead .j button:hover{background:var(--sm);color:var(--ink)}.mx thead .j small{font-size:10px;font-weight:500}.mx thead .j span{opacity:.75}
 .mx input{display:block;width:100%;height:37px;border:0;border-radius:0;background:transparent;padding:0;margin:0;text-align:center;font:500 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:inherit;outline:none;min-width:0}
-.mx input:hover{box-shadow:inset 0 0 0 1px #c9cdd5}.mx input:focus{box-shadow:inset 0 0 0 2px var(--s);background:#fff;color:var(--ink)}
+@media(hover:hover){.mx input:hover{box-shadow:inset 0 0 0 1px #c9cdd5}}.mx input:focus{box-shadow:inset 0 0 0 2px var(--s);background:#fff;color:var(--ink)}
 #main .mx tbody td.dim,.mx tbody td.dim,#main .mx tfoot td.dim,.mx tfoot td.dim{background:#e9ebf0}#main .mx tbody td.no,.mx tbody td.no{background:#f1f2f5;color:var(--mute)}
 #main .mx thead th.auj,.mx thead th.auj{background:var(--s);color:#fff}.mx thead th.auj button:hover{background:var(--s);color:#fff}
 #main .mx tbody td.ec,.mx tbody td.ec{background:var(--st);color:var(--s)}.mx td.ec input{font-weight:700}
@@ -312,6 +313,16 @@ dialog.ac-cle{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw -
 .mx-f input{font:500 16px Inter,sans-serif;color:var(--ink);border:1px solid var(--line);border-radius:12px;height:48px;padding:0 12px;width:100%;min-width:0;background:#fff;outline:none}.mx-f input:focus{border-color:var(--s);box-shadow:0 0 0 3px var(--st)}.mx-f .btn{grid-column:1/-1;min-height:48px}.mx-g .ac-err:empty{display:none}
 @media(min-width:1500px){#main .mx,.mx{--nom:200px;--po:120px;--ci:92px;--to:72px}}
 @media(max-width:1150px){#main .mx,.mx{--j:38px}}
-@media(max-width:820px){#main .mx,.mx{--nom:122px;--po:0px;--ci:0px;--to:64px;--j:44px}.mx .po,.mx .ci{display:none}.mx th[scope=row] small.pc{display:block}.mx th[scope=row] small.pc:empty{display:none}.mx th[scope=row] b.tt{font-size:12px;font-weight:600;color:var(--s)}
-main:has(.mx-g){padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.mx input{height:47px;font-size:16px}#main .mx tbody td,.mx tbody td,#main .mx tbody th,.mx tbody th{height:48px}.mx-t>div{width:100%}.mx-t .btn{flex:1;min-height:46px;padding:0 8px;font-size:15px}.mx thead .j button,.mx thead .j span{font-size:15px}.mx thead .j small{font-size:11px}.ptg-d .m b{font-size:19px}}
-@media(max-width:380px){#main .mx,.mx{--nom:108px}}
+@media(max-width:820px){.mx-s{--j:47px;max-height:70vh;scroll-snap-type:x mandatory;scroll-padding-left:118px}#main .mx,.mx{--nom:118px;--j:inherit;--po:calc(var(--j)*2);--ci:calc(var(--j)*2);--to:var(--j)}.mx thead th:not(.no0){scroll-snap-align:start}
+.mx th[scope=row] small.pc{display:block}.mx th[scope=row] b.tt{font-size:12px;font-weight:600;color:var(--s)}.mx th[scope=row] b,.mx th[scope=row] button{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#main .mx tfoot th,#main .mx tfoot td,.mx tfoot th,.mx tfoot td{bottom:auto}#main .mx tfoot th,.mx tfoot th{z-index:1}#main .mx td.po,#main .mx td.ci,.mx td.po,.mx td.ci{font-size:12.5px}.mx td.to b{font-size:13px}.mx td.to small{white-space:nowrap;font-size:10.5px}
+main:has(.mx-g){padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.mx input{height:49px;font-size:16px}#main .mx tbody td,.mx tbody td,#main .mx tbody th,.mx tbody th{height:50px}.mx-t>div{width:100%}.mx-t .btn{flex:1;min-height:46px;padding:0 8px;font-size:15px}.mx thead .j button,.mx thead .j span{font-size:15px}.mx thead .j small{font-size:11px}.ptg-d .m b{font-size:19px}}
+/* sous le tableau du jour, au bureau : les totaux du mois */
+.pt-bas{margin-top:40px;padding-top:26px;border-top:1px solid var(--line)}
+@media(max-width:600px){.pt-act{width:100%}.pt-act .btn{flex:1}.top:has(.pt-act) h1{font-size:24px}.top:has(.pt-act) .sub{display:none}.pt-seg.mini .chip{min-height:44px;font-size:15px}
+/* listes courtes : titre et quantité sur une ligne, le détail dessous */
+.pt-c.stack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0;padding:11px 14px}.pt-c.stack td{display:block;order:3;padding:0;font-size:13px;color:var(--mute);text-align:left}.pt-c.stack td::before{content:attr(data-a);float:none;margin:0;width:auto;display:inline}.pt-c.stack td::after{content:attr(data-b)}
+.pt-c.stack tr::before{content:'';order:2;flex-basis:100%}.pt-c.stack td.t{order:0;flex:1 1 0;min-width:0;font-size:15px;font-weight:500;color:var(--ink);padding-right:12px}.pt-c.stack td.n:not(.s){order:1;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}.pt-c.stack td.n.pos{color:var(--pos)}
+.pt-c.stack td:not(.t):not(.n:not(.s)):not(.nil):has(~td:not(.t):not(.n:not(.s)):not(.nil))::after{content:attr(data-b) ' · ';white-space:pre}.pt-c .lienb{min-height:0;padding:0;font-size:13px}
+.pt-tab.stack td:first-child{padding-inline-start:0;font-size:16px;margin-bottom:4px}.pt-tab.stack td:first-child::before{content:none}}
+@media(max-width:380px){.ptg-t button{padding:0 2px;font-size:13px;white-space:nowrap}.ptg-t i{padding:1px 5px;margin-left:0}.mx-s{scroll-padding-left:106px}#main .mx,.mx{--nom:106px}}
