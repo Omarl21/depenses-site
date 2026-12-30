@@ -46,7 +46,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   const jourLong = d => { const s = new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
 
   document.querySelector('.app').style.display = 'none';
-  const racine = document.createElement('div'); racine.id = 'cx'; document.body.appendChild(racine);
+  const racine = document.createElement('div'); racine.id = 'cx'; racine.dataset.s = 'especes'; document.body.dataset.s = 'especes'; document.body.appendChild(racine);
 
   const saisie = m => DOCS.find(f => f.id === docId(m));
   const verrou = m => !!saisie(m)?.valide;
@@ -304,7 +304,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${window.PTG.onglets('caisse', MOI)}
     <main class="cx-main">
       <h1>${esc(INFO?.nom || MOI.nom || 'Ma caisse')}</h1>
-      <div class="cx-fig"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>
+      <div class="cx-fig${enMain < 0 ? ' moins' : ''}"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>
       ${noteBloquees()}${noteRefus()}
       ${recus.length ? `<section class="cx-sec"><h2>À confirmer</h2><p class="ac-mu cx-aide">« Oui » ajoute la ligne à votre feuille.</p>
         ${recus.map(r => `<div class="cx-r"><div><b>${dh(r.m)} DH</b><small>${fd(r.d)}/${r.d.slice(0, 4)} · ${r.ligne ? `corrigé par ${esc(r.nom)}` : r.sens === 'remis' ? r.de ? 'remis par ' + esc(r.nom) : esc(r.nom) : 'reçu de vous par ' + esc(r.nom)}</small></div><span class="cx-r-b"><button class="btn s" data-nonq="${esc(r.cle)}">Non</button><button class="btn s p" data-conf="${esc(r.cle)}">Oui</button></span></div>`).join('')}</section>` : ''}

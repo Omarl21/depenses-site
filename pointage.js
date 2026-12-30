@@ -122,7 +122,7 @@ window.PTG = (() => {
   // ---------- page du chef : un onglet à côté de sa caisse ; ou toute la page pour quelqu'un qui pointe sans tenir de caisse (racine absente) ----------
   function chef(fs, MOI, racine, info) {
     const T = droits(MOI); if (racine && !T.length) return null;
-    const P = MOI.personne, D = {}, S = {}; let ok = false, refus = '', attente = 0, page = ''; const el = document.createElement('div'); el.id = 'px'; el.hidden = true; document.body.appendChild(el);
+    const P = MOI.personne, D = {}, S = {}; let ok = false, refus = '', attente = 0, page = ''; const el = document.createElement('div'); el.id = 'px'; el.dataset.s = 'pointage'; if (!racine) document.body.dataset.s = 'pointage'; el.hidden = true; document.body.appendChild(el);
     const min = () => { const [y, m] = auj().split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10); }; // ce mois-ci et le mois dernier
     const suivre = m => { if (S[m]) return; S[m] = fs.collection('pointages').where('par', '==', P).where('mois', '==', m).onSnapshot({ includeMetadataChanges: true }, s => { ok = true; D[m] = s.docs.map(d => ({ ...d.data(), id: d.id, att: d.metadata.hasPendingWrites })); attente = Object.values(D).flat().filter(f => f.att).length; dessiner(); }, () => { delete S[m]; refus = 'Le pointage n’a pas pu être lu. Vérifiez la connexion puis rechargez la page.'; dessiner(); }); };
     const J = jour({ par: P, min, types: T, docs: () => aplatir(Object.values(D).flat()), ouvriers: () => info()?.ouvriers || [], chantiers: () => (info()?.chantiers || []).filter(c => !Array.isArray(MOI.ptch) || MOI.ptch.includes(String(c.id))), dernier: () => { try { return localStorage.getItem('erratel-ptch:' + P); } catch { return ''; } }, choisi: c => { try { localStorage.setItem('erratel-ptch:' + P, c); } catch { /* stockage bloqué */ } },
@@ -137,8 +137,8 @@ window.PTG = (() => {
     for (const ev of ['online', 'offline']) addEventListener(ev, () => dessiner());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { mois(); dessiner(); } });
     const mois = () => { suivre(auj().slice(0, 7)); suivre(min().slice(0, 7)); };
-    const vers = e => { const b = e.target.closest('[data-vue]'); if (!b) return false; const pt = b.dataset.vue === 'pointage'; el.hidden = !pt; racine.hidden = pt; history.replaceState(null, '', pt ? '#pointage' : '#'); if (pt) { mois(); dessiner(true); } window.scrollTo(0, 0); return true; };
-    if (!racine) { el.hidden = false; mois(); } else racine.addEventListener('click', vers); if (racine && location.hash.startsWith('#pointage')) { el.hidden = false; racine.hidden = true; mois(); }
+    const vers = e => { const b = e.target.closest('[data-vue]'); if (!b) return false; const pt = b.dataset.vue === 'pointage'; el.hidden = !pt; racine.hidden = pt; document.body.dataset.s = pt ? 'pointage' : 'especes'; history.replaceState(null, '', pt ? '#pointage' : '#'); if (pt) { mois(); dessiner(true); } window.scrollTo(0, 0); return true; };
+    if (!racine) { el.hidden = false; mois(); } else racine.addEventListener('click', vers); if (racine && location.hash.startsWith('#pointage')) { el.hidden = false; racine.hidden = true; document.body.dataset.s = 'pointage'; mois(); }
     const av = window.__attente; window.__attente = () => (av?.() || 0) + attente;
     addEventListener('beforeunload', e => { if (attente && window.__sansCache) e.preventDefault(); }); // sinon les écritures en attente sont gardées par l'appareil
     dessiner(true); return { maj: () => dessiner() }; }

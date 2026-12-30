@@ -14,7 +14,7 @@ if (location.protocol === 'http:' && location.hostname === 'depenses.erratel.com
 <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/inter.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/space-grotesk.woff2">
 <style>
-:root,:root[data-theme],:root[data-theme=dark]{color-scheme:only light;--bg:#ffffff;--ink:#111214;--mute:#6b6f76;--line:#ebebea;--soft:#f4f4f2;--acc:#e8590c;--mint:#b8f5d0;--mintd:#0f6b3e;--neg:#c8281c;--pos:#127a4a;--mid:#b9bcc2}
+:root,:root[data-theme],:root[data-theme=dark]{color-scheme:only light;--bg:#ffffff;--page:#f5f6f8;--ink:#111214;--mute:#5f646c;--line:#e4e6ea;--soft:#f3f4f7;--acc:#b04008;--accf:#c94a06;--accs:#ffeddf;--mint:#b8f5d0;--mintd:#0f6b3e;--neg:#c0261b;--pos:#0f7043;--mid:#9aa3b2}
 html{background:#ffffff}
 
 *{box-sizing:border-box;min-width:0}
@@ -265,6 +265,62 @@ dialog .cx-qn{display:grid;gap:12px;margin-top:20px;padding:0}.cx-qn label{displ
 .hist .src2{display:none}.hist tbody tr.mh.pli{padding:0;display:block}.hist tr.mh.pli>td{display:block;padding:0}.hist tr.mh.pli button{flex-wrap:wrap;gap:2px 8px;padding:12px}.hist tr.mh.pli button span{flex-basis:100%;padding-left:21px}
 .tools select.haut{flex:1 1 100%;max-width:none}}
 @media(max-width:480px){nav a{font-size:10px;padding:6px 0}nav a span[data-c]{font-size:0}nav a span[data-c]::after{content:attr(data-c);font-size:10px}}
+
+/* ===== couleurs : une couleur = un endroit de l'application ; vert, orange et rouge = un état ; noir = le bouton principal =====
+   --s texte et icônes, --sm barres et traits, --st fond. Teintes contrôlées (contraste, daltonisme) ; toujours avec une icône ou un nom. */
+:root,[data-s=accueil]{--s:#33415c;--sm:#5b6b8c;--st:#e8ecf4}
+[data-s=especes]{--s:#0b6f66;--sm:#1ab5a3;--st:#dcf4f0}
+[data-s=banque]{--s:#1d58b8;--sm:#2b7fe6;--st:#e3edfc}
+[data-s=chantiers]{--s:#5a2fb0;--sm:#5a2fb0;--st:#ede7fb}
+[data-s=pointage]{--s:#7d5200;--sm:#e8a800;--st:#fdf0cc}
+[data-s=fin]{--s:#9c2479;--sm:#cf3fa4;--st:#fbe6f5}
+body{background:var(--page)}
+nav{background:#fff}
+nav a svg{color:var(--s)}nav a:hover{background:var(--st);color:var(--s)}nav a.on{background:var(--st);color:var(--s);font-weight:600}
+nav a b,.tabs a b,.seg .chip b{background:var(--accf)}
+.tabs a:hover{color:var(--s)}.tabs a.on{color:var(--s);border-color:var(--s);font-weight:600}
+.btn{background:#fff}.btn.p{background:var(--ink)}.btn.lien{background:none}.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(--sm)}
+.mois-chips .chip,.tools .chip{background:#fff}.chip.on,.mois-chips .chip.on{background:var(--st);border-color:var(--s);color:var(--s);font-weight:500}
+.tools input{background:#fff}
+/* chiffres : le premier porte la couleur de la page, les autres sont blancs ; orange s'il faut agir, rouge si négatif */
+.fig,.fig+.fig{background:#fff;border:1px solid var(--line)}
+.figs>.fig:first-child,.fig[data-s]{background:var(--st);border-color:transparent}.figs>.fig:first-child>span,.fig[data-s]>span{color:var(--s);font-weight:500}
+.fig[data-s] small,.figs>.fig:first-child small{color:#4c525b}
+.fig:has(strong.acc){background:var(--accs)!important;border-color:transparent!important}.fig:has(strong.acc)>span{color:var(--acc)!important;font-weight:500}
+strong:has(>.neg),b:has(>.neg){color:var(--neg)}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fig>span:has(.ico),.hero-s span:has(.ico){display:flex;align-items:center;gap:8px}
+/* accueil */
+.hero-m.dep{background:#25324a;color:#fff}.hero-m.dep>span,.hero-m.dep .hero-s span{color:#c9d3e6}.hero-m.dep .hero-s>div{background:rgba(255,255,255,.1)}
+.hero-m.moins{background:#fde8e6}.hero-s a{background:#fff}.hero-s a:hover{background:var(--st)}.hero-s a>span{color:var(--s);font-weight:500}
+.todo,.grid2>section,.hero>section,article.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+article.card{border-top:4px solid var(--sm)}
+.todo .alert:last-child,.grid2>section>.chl:last-child{border-bottom:0}.todo .alert:first-of-type,.chl:first-of-type{border-top:0}
+.todo .alert i{width:36px;height:36px;border-radius:10px;background:var(--st);color:var(--s);display:grid;place-items:center;position:relative;transform:none}.todo .alert i svg{stroke:currentColor;stroke-width:1.8}
+.todo .alert.w i::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--accf);border:2px solid #fff}
+.meter{background:#eceef2}.meter span{background:var(--sm)}.meter span.trop{background:var(--neg)}
+.cat .tr,.drow .tr,.fll .tr{background:#eceef2}.cat .tr span,.drow .tr span{background:var(--sm)}
+.cl .ci{color:var(--s);opacity:1}
+/* tableaux : cartes blanches, titres dans la couleur de la page */
+main table{border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+main th{background:var(--st);color:var(--s);border-bottom:0}main tbody tr:last-child>td{border-bottom:0}
+main .scroll{border-radius:14px}
+tbody tr:nth-child(even)>td{background:#f8f9fb}tbody tr:hover>td{background:color-mix(in srgb,var(--st) 55%,#fff)}
+tr.mh>td,tbody tr.mh:hover>td{background:#eceef2}
+.plist tbody tr:hover td{background:color-mix(in srgb,var(--st) 55%,#fff)}
+.av{background:var(--st);color:var(--s)}.pcard:hover{border-color:var(--s)}.pcard:has(strong .neg),.pcard:has(strong.neg){border-color:#f0b9b4}
+.pcard.add{background:none}.vide,.recon{background:#fff}.recon{border:1px solid var(--line);border-radius:14px}.recon div,.recon div+div{padding:18px}
+.flag{background:var(--accs);border-color:transparent;font-weight:500}.tag{background:#fff}.tag.a{background:var(--accs);border-color:transparent}
+.enr,.warn{border-left:0;background:var(--accs);border-radius:12px;padding:12px 16px}.enr{background:var(--st);color:var(--s)}.banner{background:var(--accs)}
+.csel-l [role=option][aria-selected=true]{background:var(--st);color:var(--s)}
+.panel{border:1px solid var(--line);border-radius:16px;background:#fff;padding:20px}
+.fluxg{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.seg{background:#eceef2}.seg .chip,.tools .seg .chip{background:none}.tools .seg .chip.on{background:#fff}.drow>span:first-child .cl,.cat .cl{overflow:hidden;text-overflow:ellipsis}.seg button.on,.seg a.on,.seg .chip.on{background:#fff;color:var(--s);font-weight:600}
+html{background:var(--page)}body.lecteur nav{background:none}
+nav .moi,nav .moi:hover{color:var(--mute);background:none}nav .moi svg{color:var(--mute)}nav .moi:hover{color:var(--ink)}
+.fig:has(strong .neg),.fig:has(strong.neg),.figs>.fig:first-child:has(strong .neg){background:#fde8e6;border-color:transparent}.fig:has(strong .neg)>span,.fig:has(strong.neg)>span{color:#8a2119!important}
+@media(min-width:901px){.grid2{gap:24px}.grid2 .drow{grid-template-columns:minmax(0,150px) minmax(40px,1fr) 78px 38px}main th,main td{padding-left:9px;padding-right:9px}main th:first-child,main td:first-child{padding-left:14px}main th:last-child,main td:last-child{padding-right:14px}}
+@media(max-width:600px){.todo,.grid2>section,.hero>section,article.card{padding:16px}.stack tbody tr:nth-child(even){background:#f8f9fb}.stack tbody tr.mh{background:#eceef2}.fluxg{padding:10px 6px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="acces.css">
 </head><body>
@@ -372,11 +428,12 @@ const GROUPES = [
   ...(window.PTG ? [['pointage', 'Pointage', [['pointage', 'Pointage']]]] : []), // écran partagé avec les chefs, fourni par le site
   ['fin', 'Financement', [['tresorerie', 'Trésorerie'], ['emprunts', 'Emprunts & leasing'], ['cautions', 'Cautions']]]];
 const groupeDe = v => GROUPES.find(g => g[2].some(([k]) => k.split('/')[0] === v)) || GROUPES[0];
+const secDe = l => groupeDe(String(l || '').replace('#', '').split('/')[0])[0], icoS = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[id]}</svg>`;
 const badges = () => ({ decomptes: DC.retard.length, especes: ES.aVerifier, operations: BQ.aClasser, banque: Object.values(BQ.parC).reduce((s, c) => s + c.trous.length + c.faux, 0), emprunts: BQ.fins.reduce((s, f) => s + f.ech.filter(e => e.retard).length, 0), cautions: ENR.cautions.filter(k => k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ).length });
 function drawNav(v) {
   const badge = badges(), g0 = groupeDe(v);
   $('#nav').innerHTML = `<div class="logo"><i></i>ERRATEL</div>` + GROUPES.map(([id, l, pages]) => { const n = pages.reduce((s, [k]) => s + (badge[k] || 0), 0);
-    return `<a href="#${pages[0][0]}" class="${g0[0] === id ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[id]}</svg><span${id === 'fin' ? ' data-c="Finances"' : ''}>${l}</span>${n ? `<b>${n}</b>` : ''}</a>`; }).join('')
+    return `<a href="#${pages[0][0]}" data-s="${id}" class="${g0[0] === id ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[id]}</svg><span${id === 'fin' ? ' data-c="Finances"' : ''}>${l}</span>${n ? `<b>${n}</b>` : ''}</a>`; }).join('')
     + `<div class="foot">${esc(etatEnr() || 'Tout ce que vous saisissez ou importez est enregistré et partagé avec les autres utilisateurs.')}</div>`;
 }
 
@@ -417,29 +474,29 @@ V.tableau = () => {
   return `<div class="top"><div><h1>Vue d’ensemble</h1><div class="sub">Situation au ${fd(AUJ)}</div></div><div class="acts-top"><button class="btn" data-xls="">Exporter en Excel</button><button class="btn p" data-add>Nouvelle opération</button></div></div>
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
   <div class="hero">
-    <div class="hero-m"><span>Argent disponible</span><strong class="${b + e < 0 ? 'neg' : ''}">${sg(b + e)} DH</strong>
-      <div class="hero-s"><a href="#banque"><span>${banques.length ? `${banques.length > 1 ? banques.length + ' banques' : esc(banques[0].nom)}${aus.length ? ' · au ' + fd(aus[0]) : ''}` : 'Aucun compte bancaire'}</span><b>${sg(b)} DH</b></a><a href="#especes"><span>Espèces chez ${nbC} personne${nbC > 1 ? 's' : ''}</span><b>${sg(e)} DH</b></a></div></div>
-    <div class="todo"><h2>À faire</h2>${al.length ? al.slice(0, 8).map(([n, t, m, l]) => `<a class="alert ${n}" href="${l}"><i></i><span>${esc(t)}${m ? `<em>${m}</em>` : ''}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`).join('') + (al.length > 8 ? `<p class="mu" style="font-size:13px">… et ${al.length - 8} autres</p>` : '') : '<p class="mu">Rien à traiter pour l’instant.</p>'}</div>
+    <div class="hero-m${b + e < 0 ? ' moins' : ''}"><span>Argent disponible</span><strong class="${b + e < 0 ? 'neg' : ''}">${sg(b + e)} DH</strong>
+      <div class="hero-s"><a href="#banque" data-s="banque"><span>${icoS('banque')}${banques.length ? `${banques.length > 1 ? banques.length + ' banques' : esc(banques[0].nom)}${aus.length ? ' · au ' + fd(aus[0]) : ''}` : 'Aucun compte bancaire'}</span><b>${sg(b)} DH</b></a><a href="#especes" data-s="especes"><span>${icoS('especes')}Espèces chez ${nbC} personne${nbC > 1 ? 's' : ''}</span><b>${sg(e)} DH</b></a></div></div>
+    <div class="todo"><h2>À faire</h2>${al.length ? al.slice(0, 8).map(([n, t, m, l]) => `<a class="alert ${n}" href="${l}" data-s="${secDe(l)}"><i>${icoS(secDe(l))}</i><span>${esc(t)}${m ? `<em>${m}</em>` : ''}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`).join('') + (al.length > 8 ? `<p class="mu" style="font-size:13px">… et ${al.length - 8} autres</p>` : '') : '<p class="mu">Rien à traiter pour l’instant.</p>'}</div>
   </div>
   <div class="figs">
-    <a class="fig" href="#operations"><span>Dépenses de ${nomMois(cur.mois)}</span><strong>${dh(cur.fixe + cur.chantier + cur.non_classe)} DH</strong><small>banque et espèces${cur.non_classe ? ` · dont ${dh(cur.non_classe)} à classer` : ''}</small></a>
-    <a class="fig" href="#chantiers"><span>Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT${cH.some(c => c.ff > .005) && !cH.some(manqueFF) ? `<br>${sg(mgN)} DH après frais fixes` : ''}` : chs.length ? 'ajoutez un décompte' : 'aucun chantier'}</small></a>
-    <a class="fig" href="#emprunts"><span>Emprunts & leasing restants</span><strong>${dh(dette)} DH</strong><small>${BQ.fins.length} financement${BQ.fins.length > 1 ? 's' : ''}</small></a>
+    <a class="fig" data-s="accueil" href="#operations"><span>Dépenses de ${nomMois(cur.mois)}</span><strong>${dh(cur.fixe + cur.chantier + cur.non_classe)} DH</strong><small>banque et espèces${cur.non_classe ? ` · dont ${dh(cur.non_classe)} à classer` : ''}</small></a>
+    <a class="fig" data-s="chantiers" href="#chantiers"><span>${icoS('chantiers')}Marge des chantiers</span><strong>${cH.length ? sg(mg) + ' DH' : '—'}</strong><small>${cH.length ? `sur ${dh(cH.reduce((s, c) => s + c.ht, 0))} DH de travaux HT${cH.some(c => c.ff > .005) && !cH.some(manqueFF) ? `<br>${sg(mgN)} DH après frais fixes` : ''}` : chs.length ? 'ajoutez un décompte' : 'aucun chantier'}</small></a>
+    <a class="fig" data-s="fin" href="#emprunts"><span>${icoS('fin')}Emprunts & leasing restants</span><strong>${dh(dette)} DH</strong><small>${BQ.fins.length} financement${BQ.fins.length > 1 ? 's' : ''}</small></a>
   </div>
   <div class="grid2">
     <section><h2>Dépenses par mois</h2>
-      ${pm.length ? `<div class="leg"><span><i style="background:var(--ink)"></i>Chantiers</span><span><i style="background:var(--mid)"></i>Frais fixes</span><span><i style="background:var(--acc)"></i>À classer</span></div>
+      ${pm.length ? `<div class="leg"><span><i style="background:#5a2fb0"></i>Chantiers</span><span><i style="background:var(--mid)"></i>Frais fixes</span><span><i style="background:var(--accf)"></i>À classer</span></div>
       <div class="bars">${pm.map(m => { const t = m.fixe + m.chantier + m.non_classe; return `<div class="bar"><span>${moisA(m.mois, pm.map(x => x.mois))}</span><div class="tr" title="${esc(`${mois(m.mois)} : chantiers ${dh(m.chantier)} · fixes ${dh(m.fixe)} · à classer ${dh(m.non_classe)} DH`)}">
-        ${[[m.chantier, 'var(--ink)'], [m.fixe, 'var(--mid)'], [m.non_classe, 'var(--acc)']].filter(x => x[0] > 0).map(([v, c]) => `<span style="width:${v / max * 100}%;background:${c}"></span>`).join('')}</div><span>${dh(t / 1000)} k</span></div>`; }).join('')}</div>`
+        ${[[m.chantier, '#5a2fb0'], [m.fixe, 'var(--mid)'], [m.non_classe, 'var(--accf)']].filter(x => x[0] > 0).map(([v, c]) => `<span style="width:${v / max * 100}%;background:${c}"></span>`).join('')}</div><span>${dh(t / 1000)} k</span></div>`; }).join('')}</div>`
       : '<p class="mu">Les dépenses apparaîtront ici dès qu’un relevé ou une feuille d’espèces sera importé.</p>'}</section>
-    <section><h2>Chantiers</h2>${chs.filter(c => !c.clos).map(c => { const pc = c.ht ? Math.round(marge(c) / c.ht * 100) : 0; return `<a class="chl" href="#chantiers"><b>${esc(c.nom)}</b><span class="mu">${c.ht ? `Marge ${sg(marge(c))} DH · ${pc} %` : 'Aucun décompte saisi'}</span><div class="meter"><span style="width:${Math.max(0, Math.min(100, c.ht ? c.dep / c.ht * 100 : 0))}%"></span></div><small class="mu">Dépensé ${dh(c.dep)}${c.ht ? ` sur ${dh(c.ht)} DH de travaux` : ' DH'}${c.aEnc > 1 ? ` · ${dh(c.aEnc)} DH à encaisser` : ''}</small></a>`; }).join('') || (chs.length ? '<p class="mu">Tous vos chantiers sont terminés. <a href="#chantiers">Les voir</a></p>' : '') || '<p class="mu">Aucun chantier. <a href="#chantiers">Ajoutez vos chantiers</a> pour y imputer les dépenses.</p>'}</section>
+    <section data-s="chantiers"><h2>Chantiers</h2>${chs.filter(c => !c.clos).map(c => { const pc = c.ht ? Math.round(marge(c) / c.ht * 100) : 0; return `<a class="chl" href="#chantiers"><b>${esc(c.nom)}</b><span class="mu">${c.ht ? `Marge ${sg(marge(c))} DH · ${pc} %` : 'Aucun décompte saisi'}</span><div class="meter"><span class="${c.ht && c.dep > c.ht ? 'trop' : ''}" style="width:${Math.max(0, Math.min(100, c.ht ? c.dep / c.ht * 100 : 0))}%"></span></div><small class="mu">Dépensé ${dh(c.dep)}${c.ht ? ` sur ${dh(c.ht)} DH de travaux` : ' DH'}${c.aEnc > 1 ? ` · ${dh(c.aEnc)} DH à encaisser` : ''}</small></a>`; }).join('') || (chs.length ? '<p class="mu">Tous vos chantiers sont terminés. <a href="#chantiers">Les voir</a></p>' : '') || '<p class="mu">Aucun chantier. <a href="#chantiers">Ajoutez vos chantiers</a> pour y imputer les dépenses.</p>'}</section>
   </div>`;
 };
 
 const carteCh = c => { const mx = Math.max(...c.cats.map(x => x[1]), 1), cau = ENR.cautions.filter(k => memeCh(k.ch, c.id)), pc = c.ht ? Math.round(c.dep / c.ht * 100) : null;
     return `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><h3>${esc(c.nom)}${c.clos ? ' <span class="tag">terminé</span>' : ''}</h3><button class="btn s" data-editch="${esc(c.id)}" style="flex:none">Modifier</button></div>
     <div class="mu">${[c.marche && 'Marché ' + c.marche, c.client].filter(Boolean).map(esc).join(' · ') || 'Marché non renseigné'}</div>
-    <div class="meter" title="Dépenses / travaux"><span style="width:${pc == null ? 0 : Math.min(100, pc)}%"></span></div>
+    <div class="meter" title="Dépenses / travaux"><span class="${pc > 100 ? 'trop' : ''}" style="width:${pc == null ? 0 : Math.min(100, pc)}%"></span></div>
     <div class="mu" style="font-size:13px">${pc == null ? 'Aucun décompte saisi : la marge n’est pas encore calculable' : `Les dépenses représentent ${pc} % des travaux réalisés${c.montant ? ` · ${Math.round((c.ttc || c.ht * 1.2) / c.montant * 100)} % du marché exécuté` : ''}`}</div>
     <div class="kv"><div><span>Travaux HT${c.num ? ` (déc. n° ${esc(c.num)})` : ''}</span><b>${c.ht ? dh(c.ht) : '—'}</b></div><div><span>Dépenses</span><b>${dh(c.dep)}</b></div><div><span>Marge directe</span><b class="${c.ht && marge(c) < 0 ? 'neg' : ''}">${c.ht ? dh(marge(c)) : '—'}</b></div></div>
     <div class="kv"><div><span>Durée</span><b style="font-size:14px">${c.debut ? `${fd(c.debut)} → ${c.fin ? fd(c.fin) : 'en cours'}` : '—'}</b></div><div><span>Part frais fixes</span><b>${manqueFF(c) ? '—' : dh(c.ff)}</b></div><div><span>Marge après frais fixes</span><b class="${c.ht && margeN(c) < 0 ? 'neg' : ''}">${c.ht && !manqueFF(c) ? dh(margeN(c)) : '—'}</b></div></div>
@@ -468,8 +525,8 @@ function dessinerCourbe() {
   const bi = vs.indexOf(Math.min(...vs)); const lx = x(bi), ly = y(vs[bi]);
   svg.innerHTML = tk.map(v => `<line x1="${g}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? 'var(--mid)' : 'var(--line)'}"/><text x="${g - 8}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '0' : n0.format(v / 1000) + ' k'}</text>`).join('')
     + pts.map((p, i) => p.d.endsWith('-01') ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${mois(p.d.slice(0, 7))}</text>` : '').join('')
-    + `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.s).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`
-    + `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${Math.min(lx + 10, W - 170)}" y="${ly + (ly > H - 50 ? -10 : 18)}" style="fill:var(--ink)">Point bas ${n0.format(vs[bi])} DH</text>`
+    + `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.s).toFixed(1)).join('')}" fill="none" stroke="var(--sm)" stroke-width="2.5" stroke-linejoin="round"/>`
+    + `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--accf)" stroke="var(--bg)" stroke-width="2"/><text x="${Math.min(lx + 10, W - 170)}" y="${ly + (ly > H - 50 ? -10 : 18)}" style="fill:var(--ink)">Point bas ${n0.format(vs[bi])} DH</text>`
     + `<line id="cur" y1="${t}" y2="${H - b}" stroke="var(--ink)" stroke-width="1" opacity="0"/><rect x="${g}" y="0" width="${W - g - r}" height="${H}" fill="transparent" id="hit"/>`;
   const hit = $('#hit'), cur = $('#cur'), tip = $('#tip');
   hit.onpointermove = e => { const bx = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - bx.left - g) / (W - g - r) * (pts.length - 1))));
@@ -519,33 +576,34 @@ V.flux = () => { const f = fluxData(), M = moisFlux();
     <select class="in haut" data-fms aria-label="Mois">${optMois(M, fluxMois)}</select></div>
   <div class="figs">
     <div class="fig"><span>Dépenses réelles d’ERRATEL</span><strong>${dh(f.total)} DH</strong><small>comptées une seule fois, quand l’argent sort</small></div>
-    <div class="fig"><span>Remises d’espèces</span><strong style="color:var(--acc)">${dh(f.remises)} DH</strong><small>l’argent change de main : pas une dépense</small></div>
+    <div class="fig"><span>Remises d’espèces</span><strong>${dh(f.remises)} DH</strong><small>l’argent change de main : pas une dépense</small></div>
   </div>
-  ${f.N.length ? `<div class="leg"><span><i style="background:var(--mid)"></i>Entrée d’argent</span><span><i style="background:var(--acc)"></i>Remise à une autre personne</span><span><i style="background:var(--ink)"></i>Dépense</span><span>Touchez une case pour voir le détail</span></div>
+  ${f.N.length ? `<div class="leg"><span><i style="background:var(--mid)"></i>Entrée d’argent</span><span><i style="background:#2b7fe6"></i>Payé par la banque</span><span><i style="background:#1ab5a3"></i>Payé en espèces</span><span><i style="background:#33415c"></i>Remise à une autre personne</span><span>Touchez une case pour voir le détail</span></div>
   <div class="fluxg cw"><svg id="flux" class="flux" role="img" aria-label="Schéma des flux d’argent entre les comptes, les personnes et les catégories de dépenses"></svg><div class="tip" id="ftip"></div></div>
   <aside class="panel bas" id="panel">${panneau(f)}</aside>
   <div class="fluxl">${fluxListe(f)}</div>` : '<p class="mu">Rien à montrer pour l’instant : importez un relevé ou une feuille d’espèces.</p>'}`; };
 // sur téléphone : les mêmes sommes en listes, sous le schéma
+const coulF = n => n?.kind === 'banque' ? '#2b7fe6' : n?.kind === 'source' ? 'var(--mid)' : '#1ab5a3', fondF = n => n.kind === 'banque' ? ['#e3edfc', '#1d58b8'] : ['#dcf4f0', '#0b6f66'];
 function fluxListe(f) {
-  const bloc = (t, L, val, coul, sous) => { L = L.filter(n => val(n) > .005).sort((a, b) => val(b) - val(a)); const mx = Math.max(1, ...L.map(val)); return L.length ? `<section><h2>${t}</h2>${L.map(n => `<button class="fll ${fluxSel === n.id ? 'on' : ''}" data-node="${esc(n.id)}"><span>${n.kind === 'cat' ? catLib(n.nom) : esc(n.nom)}</span><b>${dh(val(n))}</b><div class="tr"><i style="width:${val(n) / mx * 100}%;background:${coul}"></i></div>${sous ? `<small>${sous(n)}</small>` : ''}</button>`).join('')}</section>` : ''; };
-  return bloc('D’où vient l’argent', f.N.filter(n => n.kind === 'source'), n => n.entrees, 'var(--mid)') + bloc('Qui le tient', f.N.filter(n => n.kind !== 'source' && n.kind !== 'cat'), n => Math.max(n.recu, n.remis + n.depense), 'var(--acc)', n => `reçu ${dh(n.recu)} · remis ${dh(n.remis)} · dépensé ${dh(n.depense)}`) + bloc('À quoi il sert', f.N.filter(n => n.kind === 'cat'), n => n.depense, 'var(--ink)');
+  const bloc = (t, L, val, coul, sous) => { L = L.filter(n => val(n) > .005).sort((a, b) => val(b) - val(a)); const mx = Math.max(1, ...L.map(val)); return L.length ? `<section><h2>${t}</h2>${L.map(n => `<button class="fll ${fluxSel === n.id ? 'on' : ''}" data-node="${esc(n.id)}"><span>${n.kind === 'cat' ? catLib(n.nom) : esc(n.nom)}</span><b>${dh(val(n))}</b><div class="tr"><i style="width:${val(n) / mx * 100}%;background:${typeof coul === 'function' ? coul(n) : coul}"></i></div>${sous ? `<small>${sous(n)}</small>` : ''}</button>`).join('')}</section>` : ''; };
+  return bloc('D’où vient l’argent', f.N.filter(n => n.kind === 'source'), n => n.entrees, 'var(--mid)') + bloc('Qui le tient', f.N.filter(n => n.kind !== 'source' && n.kind !== 'cat'), n => Math.max(n.recu, n.remis + n.depense), coulF, n => `reçu ${dh(n.recu)} · remis ${dh(n.remis)} · dépensé ${dh(n.depense)}`) + bloc('À quoi il sert', f.N.filter(n => n.kind === 'cat'), n => n.depense, 'var(--sm)');
 }
 function panneau(f) {
   const n = f.N.find(x => x.id === fluxSel);
-  if (!n) return `<h2>Comment lire ce graphe</h2><p class="mu">Chaque case est une personne, un compte ou une catégorie ; plus un trait est épais, plus la somme est grande. Les traits orange sont des remises : quand vous donnez 10 000 DH à quelqu’un qui les dépense, seuls les 10 000 DH dépensés comptent dans les dépenses d’ERRATEL.</p>
+  if (!n) return `<h2>Comment lire ce graphe</h2><p class="mu">Chaque case est une personne, un compte ou une catégorie ; plus un trait est épais, plus la somme est grande. Les traits bleus partent d’une banque, les verts d’une personne qui paie en espèces. Les traits foncés sont des remises : quand vous donnez 10 000 DH à quelqu’un qui les dépense, seuls les 10 000 DH dépensés comptent dans les dépenses d’ERRATEL.</p>
     <div class="fluxq"><h2 style="margin-top:22px">Qui dépense</h2>${f.N.filter(x => x.depense && x.kind !== 'cat').sort((a, b) => b.depense - a.depense).map(x => `<button class="who" data-node="${x.id}"><span>${esc(x.nom)}</span><b>${dh(x.depense)}</b></button>`).join('')}</div>`;
   if (n.kind === 'cat') { const par = f.E.filter(e => e.b === n.id).sort((a, b) => b.m - a.m); const mx = Math.max(...par.map(e => e.m));
     return `<button class="btn s" data-node="">← Tout</button><h2 style="font-size:24px;margin:14px 0 4px">${esc(n.nom)}</h2><p class="mu" style="margin:0 0 16px">${dh(n.depense)} DH dépensés</p>
-    ${par.map(e => `<div class="cat"><span>${esc(f.N.find(x => x.id === e.a)?.nom)}</span><div class="tr"><span style="width:${e.m / mx * 100}%;background:var(--ink)"></span></div><span>${dh(e.m)}</span></div>`).join('')}`; }
+    ${par.map(e => `<div class="cat"><span>${esc(f.N.find(x => x.id === e.a)?.nom)}</span><div class="tr"><span style="width:${e.m / mx * 100}%;background:${coulF(f.N.find(x => x.id === e.a))}"></span></div><span>${dh(e.m)}</span></div>`).join('')}`; }
   const cid = n.id.slice(1); const mine = f.L.filter(m => m.c === cid || m.cd === cid);
   const dep = mine.filter(m => m.t === 'depense' && m.c === cid).sort((a, b) => b.m - a.m);
   const parCat = {}; dep.forEach(m => parCat[m.cat || 'À classer'] = (parCat[m.cat || 'À classer'] || 0) + m.m);
   const cats = Object.entries(parCat).sort((a, b) => b[1] - a[1]); const mx = cats[0]?.[1] || 1;
   const rem = mine.filter(m => m.t === 'transfert');
   return `<button class="btn s" data-node="">← Tout</button><h2 style="font-size:24px;margin:14px 0 4px">${esc(n.nom)}</h2><p class="mu" style="margin:0">${n.kind === 'banque' ? 'Compte bancaire' + (cpt(cid)?.det ? ' · ' + esc(cpt(cid).det) : '') : esc(cpt(cid)?.det || 'Caisse')}</p>${cpt(cid)?.perso ? `<a class="btn s" style="margin-top:10px" href="#especes/p/${esc(cpt(cid).perso)}">Voir tout son historique</a>` : ''}
-  <div class="kv"><div><span>Reçu</span><b>${dh(n.recu)}</b></div><div><span>Remis à d’autres</span><b style="color:var(--acc)">${dh(n.remis)}</b></div><div><span>Dépensé</span><b>${dh(n.depense)}</b></div></div>
-  ${cats.length ? `<h2 style="font-size:14px">Dépenses par catégorie</h2>${cats.map(([c, v]) => `<div class="cat"><span>${catLib(c)}</span><div class="tr"><span style="width:${v / mx * 100}%;background:var(--ink)"></span></div><span>${dh(v)}</span></div>`).join('')}` : ''}
-  ${rem.length ? `<h2 style="font-size:14px;margin-top:20px">Remises</h2>${rem.slice(0, 12).map(m => `<div class="ln"><span>${fd(m.d)}</span><span>${m.c === cid ? 'à ' + esc(cpt(m.cd)?.nom.replace(/^Caisse /, '')) : 'de ' + esc(cpt(m.c)?.nom.replace(/^Caisse /, ''))}</span><b style="color:var(--acc)">${m.c === cid ? '−' : '+'}${dh(m.m)}</b></div>`).join('')}` : ''}
+  <div class="kv"><div><span>Reçu</span><b>${dh(n.recu)}</b></div><div><span>Remis à d’autres</span><b>${dh(n.remis)}</b></div><div><span>Dépensé</span><b>${dh(n.depense)}</b></div></div>
+  ${cats.length ? `<h2 style="font-size:14px">Dépenses par catégorie</h2>${cats.map(([c, v]) => `<div class="cat"><span>${catLib(c)}</span><div class="tr"><span style="width:${v / mx * 100}%;background:${coulF(n)}"></span></div><span>${dh(v)}</span></div>`).join('')}` : ''}
+  ${rem.length ? `<h2 style="font-size:14px;margin-top:20px">Remises</h2>${rem.slice(0, 12).map(m => `<div class="ln"><span>${fd(m.d)}</span><span>${m.c === cid ? 'à ' + esc(cpt(m.cd)?.nom.replace(/^Caisse /, '')) : 'de ' + esc(cpt(m.c)?.nom.replace(/^Caisse /, ''))}</span><b class="${m.c === cid ? '' : 'pos'}">${m.c === cid ? '−' : '+'}${dh(m.m)}</b></div>`).join('')}` : ''}
   ${dep.length ? `<h2 style="font-size:14px;margin-top:20px">Dépenses (${dep.length})</h2>${dep.slice(0, 40).map(m => `<div class="ln"><span>${fd(m.d)}</span><span>${esc(m.lib || '—')}<em>${esc(m.cat || 'à classer')}</em></span><b>${dh(m.m)}</b></div>`).join('')}${dep.length > 40 ? `<p class="mu">… et ${dep.length - 40} autres</p>` : ''}` : ''}`;
 }
 function dessinerFlux() {
@@ -556,17 +614,17 @@ function dessinerFlux() {
   const byCol = {}; f.N.forEach(n => (byCol[f.depth[n.id]] ||= []).push(n));
   const vol = n => Math.max(n.depense + n.remis, n.recu, n.entrees), H = Math.max(...Object.values(byCol).map(c => c.length)) * (HC + GAP) + 4;
   const P = {}, HT = Math.max(H, 200); Object.entries(byCol).forEach(([d, l]) => { l.sort((a, b) => vol(b) - vol(a)); const h = l.length * (HC + GAP) - GAP; l.forEach((n, i) => { P[n.id] = { x: Number(d) * pas, y: (HT - h) / 2 + i * (HC + GAP), w: LC, n }; }); });
-  const maxE = Math.max(...f.E.map(e => e.m), 1), sel = fluxSel, lie = e => !sel || e.a === sel || e.b === sel, col = { entree: 'var(--mid)', remise: 'var(--acc)', depense: 'var(--ink)' }, ep = e => Math.max(1.5, (tel ? 9 : 14) * Math.sqrt(e.m / maxE));
+  const maxE = Math.max(...f.E.map(e => e.m), 1), sel = fluxSel, lie = e => !sel || e.a === sel || e.b === sel, col = e => e.kind === 'entree' ? 'var(--mid)' : e.kind === 'remise' ? '#33415c' : coulF(P[e.a].n), ep = e => Math.max(1.5, (tel ? 9 : 14) * Math.sqrt(e.m / maxE));
   const E = [...f.E].filter(e => P[e.a] && P[e.b]).sort((a, b) => b.m - a.m), voisin = id => E.some(e => lie(e) && (e.a === id || e.b === id));
   // les traits partent et arrivent à des hauteurs différentes de la case, dans l'ordre de leurs destinations
   const port = (id, cle, autre) => { const L = E.filter(e => e[cle] === id).sort((a, b) => P[a[autre]].y - P[b[autre]].y); L.forEach((e, i) => { e['y' + cle] = P[id].y + HC / 2 + (L.length > 1 ? (i / (L.length - 1) - .5) * (HC - 16) : 0); }); };
   let trace; if (tel) trace = fluxDebout(f, E, byCol, P, W, HC, svg); else { svg.style.height = HT + 'px'; for (const id of Object.keys(P)) { port(id, 'a', 'b'); port(id, 'b', 'a'); }
     trace = e => { const a = P[e.a], b = P[e.b], x1 = a.x + LC, avant = b.x > a.x, x2 = avant ? b.x : b.x + LC, c = avant ? (x2 - x1) / 2 : 34; return avant ? `M${x1},${e.ya} C${x1 + c},${e.ya} ${x2 - c},${e.yb} ${x2},${e.yb}` : `M${x1},${e.ya} C${Math.min(x1 + c, W)},${e.ya} ${Math.min(x2 + c, W)},${e.yb} ${x2},${e.yb}`; }; }
   svg.innerHTML = E.map((e, i) => { const d = trace(e), w = ep(e);
-    return `<g class="ed ${lie(e) ? '' : 'dim'}" data-e="${i}"><path d="${d}" stroke="${col[e.kind]}" stroke-width="${ep(e)}" fill="none" opacity="${sel && lie(e) ? .45 : e.kind === 'depense' ? .13 : .28}"/><path class="flow" d="${d}" stroke="${col[e.kind]}" stroke-width="${Math.max(2, w * .4).toFixed(1)}" fill="none" style="animation-duration:${(2.4 - Math.min(1.2, w / 10)).toFixed(2)}s"/><path d="${d}" stroke="transparent" stroke-width="${Math.max(12, ep(e))}" fill="none"/></g>`; }).join('')
-    + Object.values(P).map(({ x, y, w, n }) => { const on = sel === n.id, faded = sel && !on && !voisin(n.id), src = n.kind === 'source', cat = n.kind === 'cat', fond = src ? 'var(--soft)' : cat ? 'var(--bg)' : 'var(--ink)', enc = src || cat ? 'var(--ink)' : '#fff';
+    return `<g class="ed ${lie(e) ? '' : 'dim'}" data-e="${i}"><path d="${d}" stroke="${col(e)}" stroke-width="${ep(e)}" fill="none" opacity="${sel && lie(e) ? .45 : e.kind === 'depense' ? .2 : .28}"/><path class="flow" d="${d}" stroke="${col(e)}" stroke-width="${Math.max(2, w * .4).toFixed(1)}" fill="none" style="animation-duration:${(2.4 - Math.min(1.2, w / 10)).toFixed(2)}s"/><path d="${d}" stroke="transparent" stroke-width="${Math.max(12, ep(e))}" fill="none"/></g>`; }).join('')
+    + Object.values(P).map(({ x, y, w, n }) => { const on = sel === n.id, faded = sel && !on && !voisin(n.id), src = n.kind === 'source', cat = n.kind === 'cat', fond = src ? 'var(--soft)' : cat ? 'var(--bg)' : fondF(n)[0], enc = src || cat ? 'var(--ink)' : fondF(n)[1];
       const v = src ? n.entrees : cat || n.depense > .005 ? n.depense : n.remis > .005 ? n.remis : n.recu, mot = src ? 'entré ' : cat ? '' : n.depense > .005 ? 'dépensé ' : n.remis > .005 ? 'remis ' : 'reçu ', L = w - 20, txt = coupe(mot + dh(v), L, '12px Inter') === mot + dh(v) ? mot + dh(v) : dh(v);
-      return `<g class="nd ${faded ? 'dim' : ''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.nom)} : ${esc(mot)}${dh(v)} DH"><title>${esc(n.nom)}</title><rect x="${x + .75}" y="${y + .75}" width="${w - 1.5}" height="${HC - 1.5}" rx="11" fill="${fond}" stroke="${on ? 'var(--acc)' : cat ? 'var(--mid)' : src ? 'var(--line)' : 'var(--ink)'}" stroke-width="${on ? 3 : 1.5}"/>
+      return `<g class="nd ${faded ? 'dim' : ''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.nom)} : ${esc(mot)}${dh(v)} DH"><title>${esc(n.nom)}</title><rect x="${x + .75}" y="${y + .75}" width="${w - 1.5}" height="${HC - 1.5}" rx="11" fill="${fond}" stroke="${on ? 'var(--ink)' : cat ? '#cfd4dc' : src ? 'var(--line)' : coulF(n)}" stroke-width="${on ? 3 : 1.5}"/>
         <text x="${x + 10}" y="${y + 20}" class="nm" style="fill:${enc}">${esc(coupe(n.nom, L, '500 13px Inter'))}</text><text x="${x + 10}" y="${y + 37}" class="vl" style="fill:${enc}">${txt}</text></g>`; }).join('');
   const tip = $('#ftip'); tip.style.display = 'none';
   svg.querySelectorAll('.ed').forEach(g => { g.onpointermove = ev => { const e = E[g.dataset.e], r = svg.getBoundingClientRect();
@@ -867,11 +925,11 @@ const typeEsp = l => l.t === 'depense' ? 'Dépense' : l.t === 'transfert' ? `Rem
 const cherche = (l, q) => { const t = sansAcc([l.lib, l.cat, l.t === 'depense' ? imputation(l) : '', l.t === 'transfert' ? 'remis a ' + nomP(l.vers) : l.t === 'entree' ? 'recu ' + (l.de ? nomP(l.de) : '') : '', nomP(l.p), l.m, dh(l.m), fd(l.d)].join(' ')) + ' ' + String(l.m); return sansAcc(q).split(' ').every(w => t.includes(w)); };
 const chercheP = (x, q) => { const t = sansAcc(['salaires en especes', MOIS_LONG(x.mois), x.fichier, nomP(x.p), dh(x.total), fd(x.date), ...x.lignes.flatMap(l => [l.nom, imputation(l)])].join(' ')); return sansAcc(q).split(' ').every(w => t.includes(w)); };
 function trEsp({ l, x }, qui) {
-  if (x) return `<tr><td>${fd(x.date)}</td><td>Salaires en espèces · ${esc(MOIS_LONG(x.mois))}<div class="mu src">${qui ? `<a href="#especes/p/${esc(x.p)}">${esc(nomP(x.p))}</a> · ` : ''}${x.fichier ? esc(x.fichier) : 'paie saisie'} · ${x.lignes.length} ouvrier${x.lignes.length > 1 ? 's' : ''}</div></td><td>Dépense</td><td>${catLib('Salaires')}<div class="mu" style="font-size:12px">${esc([...new Set(x.lignes.map(imputation).filter(Boolean))].join(', '))}</div></td><td class="n"><span class="neg">−${dh(x.total, 1)}</span></td><td class="n actl"><button class="btn s" data-popen="${esc(x.id)}">Détail</button></td></tr>`;
+  if (x) return `<tr><td>${fd(x.date)}</td><td>Salaires en espèces · ${esc(MOIS_LONG(x.mois))}<div class="mu src">${qui ? `<a href="#especes/p/${esc(x.p)}">${esc(nomP(x.p))}</a> · ` : ''}${x.fichier ? esc(x.fichier) : 'paie saisie'} · ${x.lignes.length} ouvrier${x.lignes.length > 1 ? 's' : ''}</div></td><td>Dépense</td><td>${catLib('Salaires')}<div class="mu" style="font-size:12px">${esc([...new Set(x.lignes.map(imputation).filter(Boolean))].join(', '))}</div></td><td class="n"><span>−${dh(x.total, 1)}</span></td><td class="n actl"><button class="btn s" data-popen="${esc(x.id)}">Détail</button></td></tr>`;
   const F = l.flags.length && !l.ign;
   return `<tr class="${l.ign ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">—</span>'}<div class="mu src">${qui ? `<a href="#especes/p/${esc(l.p)}">${esc(nomP(l.p))}</a> · ` : ''}<span class="src2">${esc(l.src)}</span>${l.ign ? ' · ne compte pas' : ''}</div>${l.ign ? '' : l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}${l.paie && !l.ign && !l.flags.length ? `<span class="ok">✓ liste de paie : ${l.paie.reduce((s, x) => s + x.lignes.length, 0)} ouvriers</span>` : ''}${l.match && !l.ign && l.ecart == null ? `<span class="ok">✓ ${l.t === 'transfert' ? 'confirmé par ' + esc(nomP(l.vers)) : l.banque ? 'remis depuis le compte ' + esc(nomCpt(l.banque.c)) : 'confirmé par ' + esc(nomP(l.de))}</span>` : ''}</td>
       <td>${typeEsp(l)}</td><td>${l.t === 'depense' ? `${l.cat ? catLib(l.cat) : `<span class="acc cl">${catIco('?')}catégorie ?</span>`}<div class="mu" style="font-size:12px">${l.aff ? esc(imputation(l)) : '<span class="acc">chantier ou frais fixes ?</span>'}</div>` : '<span class="mu">—</span>'}</td>
-      <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span style="color:var(--acc)">−${dh(l.m, 1)}</span>` : `<span class="neg">−${dh(l.m, 1)}</span>`}</td>
+      <td class="n">${l.t === 'entree' ? `<span class="pos">+${dh(l.m, 1)}</span>` : l.t === 'transfert' ? `<span>−${dh(l.m, 1)}</span>` : `<span>−${dh(l.m, 1)}</span>`}</td>
       <td class="n actl">${btnPj(l, 'e:' + l.key)} <button class="btn s ${F ? 'p' : ''}" data-edit="${esc(l.key)}">${F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }
 function tableEsp(rows, { ctx, qui, ouvert, vide }) {
   const M = [...new Set(rows.map(r => r.d.slice(0, 7)))].sort().reverse(), LIM = innerWidth <= 600 ? 30 : 100;
@@ -951,8 +1009,8 @@ function vuePersonne(id) {
   ${etatEnr() ? `<p class="enr">${esc(etatEnr())}</p>` : ''}
   <div class="figs">
     <div class="fig"><span>En main${m ? ' aujourd’hui' : ''}</span><strong>${sg(s.solde, 1)} DH</strong><small>${s.depart ? `dont ${dh(s.depart)} DH au départ` : 'selon ses propres lignes'}</small></div>
-    <div class="fig"><span>Reçu${de}</span><strong>${dh(t.recu)} DH</strong><small>entrées notées dans sa feuille</small></div>
-    <div class="fig"><span>Remis à d’autres${de}</span><strong style="color:var(--acc)">${dh(t.remis)} DH</strong><small>pas une dépense</small></div>
+    <div class="fig"><span>Reçu${de}</span><strong class="pos">${dh(t.recu)} DH</strong><small>entrées notées dans sa feuille</small></div>
+    <div class="fig"><span>Remis à d’autres${de}</span><strong>${dh(t.remis)} DH</strong><small>pas une dépense</small></div>
     <div class="fig"><span>Dépensé${de}</span><strong>${dh(t.dep)} DH</strong><small>${t.sal ? `dont ${dh(t.sal)} DH de salaires` : 'compté dans les dépenses d’ERRATEL'}</small></div>
   </div>
   ${id === moiCaisse() && aConfirmer().length ? `<div class="warn"><b>À confirmer : ${aConfirmer().length}</b><button class="btn s" data-qb>Répondre</button></div>` : ''}
@@ -1369,7 +1427,7 @@ function apercu(personne, fichier, lignes, opt = {}) {
   dlg.innerHTML = `<form id="fi" data-garde><h2 style="font-size:22px;margin:0">Importer « ${esc(fichier)} »</h2>
     <p class="mu" style="margin:0">Feuille de <b style="color:var(--ink)">${esc(nomP(personne))}</b>${dates.length ? ` · du ${fd(dates[0])} au ${fd(dates.at(-1))}` : ''}</p>
     <div class="imp-fig"><div><span>Dépenses</span><strong>${dh(somme(dep), 1)}</strong><small>${dep.length} ligne${dep.length > 1 ? 's' : ''}</small></div>
-      <div><span>Remises à d’autres</span><strong style="color:var(--acc)">${dh(somme(tr), 1)}</strong><small>${tr.length} ligne${tr.length > 1 ? 's' : ''} · pas des dépenses</small></div>
+      <div><span>Remises à d’autres</span><strong>${dh(somme(tr), 1)}</strong><small>${tr.length} ligne${tr.length > 1 ? 's' : ''} · pas des dépenses</small></div>
       <div><span>Argent reçu</span><strong>${dh(somme(en), 1)}</strong><small>${en.length} ligne${en.length > 1 ? 's' : ''}</small></div>
       ${dbl ? `<div><span>Déjà importées</span><strong>${dbl}</strong><small>ignorées</small></div>` : ''}</div>
     ${opt.claude ? `<p class="warn" style="margin:0">Lu par Claude : vérifiez les dates et les montants avant d’importer. Une ligne mal lue se corrige ensuite sur sa page avec « Modifier ».</p>` : ''}
@@ -1407,13 +1465,13 @@ function vueDirection() {
   const chP = fus('ch'), htDe = n => (R.chantiers || []).find(c => c.nom === n), B = R.banques || [];
   return `${apercu}<div class="top"><div><h1>Dépenses ERRATEL</h1><div class="sub">${R.maj ? `Mis à jour le ${new Date(R.maj).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ')}` : 'Pas encore enregistré'}</div></div></div>
   <div class="mois-chips"><button class="chip ${sel === 'tout' ? 'on' : ''}" data-dmois="tout">12 derniers mois</button>${[...der].reverse().map(k => `<button class="chip ${sel === k ? 'on' : ''}" data-dmois="${k}">${esc(MOIS_LONG(k))}</button>`).join('')}</div>
-  <div class="hero"><div class="hero-m"><span>Dépensé · ${esc(lib)}</span><strong>${dh(tot)} DH</strong>
+  <div class="hero"><div class="hero-m dep"><span>Dépensé · ${esc(lib)}</span><strong>${dh(tot)} DH</strong>
     <div class="hero-s"><div><span>par virement et chèque</span><b>${dh(bq)} DH</b></div><div><span>en espèces</span><b>${dh(esp)} DH</b></div><div><span>dont salaires</span><b>${dh(sal)} DH</b></div></div></div>
-    <section><h2>Dépenses par mois</h2><div class="bars">${der.map(k => `<button class="bar dbar ${k === sel ? 'on' : ''}" data-dmois="${k}"><span>${moisA(k, der)}</span><div class="tr"><span style="width:${R.mois[k].t / mx * 100}%;background:${k === sel ? 'var(--ink)' : 'var(--mid)'}"></span></div><span>${dh(R.mois[k].t / 1000)} k</span></button>`).join('') || '<p class="mu">Aucune donnée.</p>'}</div></section></div>
-  <div class="figs">${B.map(b => `<div class="fig"><span>${esc(b.nom)}</span><strong>${sg(b.solde)} DH</strong><small>${b.au ? 'solde au ' + fd(b.au) : 'solde'}</small></div>`).join('')}<div class="fig"><span>Espèces en main</span><strong>${sg(enMain)} DH</strong><small>chez ${RP.length} personne${RP.length > 1 ? 's' : ''}, aujourd’hui</small></div></div>
-  <div class="grid2"><section><h2>Par chantier</h2>${barres(chP)}${chP.some(([n]) => htDe(n)?.ht) ? `<p class="mu" style="font-size:13px;margin-top:10px">Travaux réalisés HT : ${chP.filter(([n]) => htDe(n)?.ht).map(([n]) => `${esc(n.split(' -')[0])} ${dh(htDe(n).ht)} DH${htDe(n).num ? ` (décompte n° ${esc(htDe(n).num)})` : ''}`).join(' · ')}</p>` : ''}</section>
+    <section><h2>Dépenses par mois</h2><div class="bars">${der.map(k => `<button class="bar dbar ${k === sel ? 'on' : ''}" data-dmois="${k}"><span>${moisA(k, der)}</span><div class="tr"><span style="width:${R.mois[k].t / mx * 100}%;background:${k === sel ? 'var(--s)' : '#b9c2d3'}"></span></div><span>${dh(R.mois[k].t / 1000)} k</span></button>`).join('') || '<p class="mu">Aucune donnée.</p>'}</div></section></div>
+  <div class="figs">${B.map(b => `<div class="fig" data-s="banque"><span>${icoS('banque')}${esc(b.nom)}</span><strong>${sg(b.solde)} DH</strong><small>${b.au ? 'solde au ' + fd(b.au) : 'solde'}</small></div>`).join('')}<div class="fig" data-s="especes"><span>${icoS('especes')}Espèces en main</span><strong>${sg(enMain)} DH</strong><small>chez ${RP.length} personne${RP.length > 1 ? 's' : ''}, aujourd’hui</small></div></div>
+  <div class="grid2"><section data-s="chantiers"><h2>Par chantier</h2>${barres(chP)}${chP.some(([n]) => htDe(n)?.ht) ? `<p class="mu" style="font-size:13px;margin-top:10px">Travaux réalisés HT : ${chP.filter(([n]) => htDe(n)?.ht).map(([n]) => `${esc(n.split(' -')[0])} ${dh(htDe(n).ht)} DH${htDe(n).num ? ` (décompte n° ${esc(htDe(n).num)})` : ''}`).join(' · ')}</p>` : ''}</section>
     <section><h2>Par catégorie</h2>${barres(fus('cat'), 1)}</section></div>
-  <div class="grid2"><section><h2>Espèces, par personne</h2>${RP.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th class="n">Dépensé · ${esc(sel === 'tout' ? '12 mois' : mois(sel))}</th><th class="n">En main aujourd’hui</th></tr></thead><tbody>
+  <div class="grid2"><section data-s="especes"><h2>Espèces, par personne</h2>${RP.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Personne</th><th class="n">Dépensé · ${esc(sel === 'tout' ? '12 mois' : mois(sel))}</th><th class="n">En main aujourd’hui</th></tr></thead><tbody>
     ${RP.map(p => { const v = depP(p); return `<tr><td>${esc(p.nom)}<div class="mu" style="font-size:13px">${esc(p.role)}</div></td><td class="n">${dh(v)}</td><td class="n">${sg(p.enMain)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mu">Aucune personne.</p>'}</section>
     <section><h2>À savoir</h2><p class="mu">Ces chiffres comprennent les paiements par virement et par chèque lus sur les relevés de banque, les dépenses en espèces et les salaires payés en espèces. L’argent remis en espèces à quelqu’un n’est compté qu’une fois, quand il est dépensé. Pour un emprunt, seuls les intérêts sont une dépense ; un loyer de leasing l’est en entier.</p>${R.aVerifier ? `<p class="mu">${R.aVerifier} ligne${R.aVerifier > 1 ? 's sont' : ' est'} encore en cours de vérification ou de classement par l’équipe.</p>` : ''}</section></div>`;
 }
@@ -1816,13 +1874,13 @@ V.operations = () => {
     const tete = i && A[i - 1].d.slice(0, 7) === mo ? '' : (() => { const M = L.filter(x => x.d.slice(0, 7) === mo && !x.ign);
       const fr = regr ? M.filter(estFrais) : [];
       return `<tr class="mh"><td colspan="5" data-l=""><b>${new Date(mo + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><span>${M.length} opérations · sorties ${dh(M.reduce((s, x) => s + (x.deb || 0), 0))} DH · entrées ${dh(M.reduce((s, x) => s + (x.cre || 0), 0))} DH</span></td></tr>`
-        + (fr.length ? `<tr class="fr"><td class="mu">${fr.length} lignes</td><td>Frais et commissions bancaires<div><button class="lienb" data-frais>Voir le détail</button></div></td><td>Frais fixes<div class="mu" style="font-size:13px">${catLib('Frais bancaires')}</div></td><td class="n"><span class="neg">−${dh(fr.reduce((s, x) => s + x.deb, 0), 1)}</span></td><td></td></tr>` : ''); })();
+        + (fr.length ? `<tr class="fr"><td class="mu">${fr.length} lignes</td><td>Frais et commissions bancaires<div><button class="lienb" data-frais>Voir le détail</button></div></td><td>Frais fixes<div class="mu" style="font-size:13px">${catLib('Frais bancaires')}</div></td><td class="n"><span>−${dh(fr.reduce((s, x) => s + x.deb, 0), 1)}</span></td><td></td></tr>` : ''); })();
     const rapide = F && l.deb && (!l.ty || (l.ty === 'depense' && !l.parts?.length)), h = rapide && CHOIX.get(l.key) || l; if (!rapide) CHOIX.delete(l.key);
     return `${tete}<tr class="${F ? 'nc' : ''}${l.ign ? ' off' : ''}"><td style="white-space:nowrap">${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">(sans libellé)</span>'}${l.op ? ' <span class="tag a">en attente du relevé</span>' : ''}
       <div class="mu" style="font-size:13px">${esc(nomCpt(l.c))}${l.ref ? ' · réf. ' + esc(l.ref) : ''}${l.num ? ' · chèque n° ' + esc(l.num) : ''}${l.note ? ' · ' + esc(l.note) : ''}${l.ign ? ' · ne compte pas' : ''}</div>
       ${F && !rapide ? l.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('') : ''}${l.ty === 'remise' && l.match && !l.ign ? l.ecart == null ? `<span class="ok">✓ reçu dans la feuille de ${esc(nomP(l.vers))}</span>` : `<span class="flag">Montant différent : ${dh(l.ecart, 1)} DH dans la feuille de ${esc(nomP(l.vers))}</span>` : ''}</td>
     <td>${rapide ? `<div class="classer"><select class="in" data-aff="${esc(l.key)}">${optImput(h.aff === 'fixe' ? 'fixe' : h.ch)}</select><select class="in" data-ico data-cat="${esc(l.key)}">${optCat(h.cat)}</select><button class="btn s" data-ok="${esc(l.key)}">Classer</button></div>` : htmlType(l)}</td>
-    <td class="n">${l.deb ? `<span class="neg">−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td>
+    <td class="n">${l.deb ? `<span>−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td>
     <td class="n actl">${btnPj(l, 'b:' + l.key)} <button class="btn s" data-cl="${esc(l.key)}">${rapide ? 'Autre…' : F ? 'Compléter' : 'Modifier'}</button></td></tr>`; }).join('') || `<tr><td colspan="5" class="mu">${filtre.t === 'classer' ? 'Tout est classé.' : 'Aucune opération.'}</td></tr>`}</tbody></table></div>
   ${Lv.length > filtre.lim ? `<p><button class="btn" data-more>Afficher plus (${Lv.length - filtre.lim})</button></p>` : ''}${filtre.frais ? `<p><button class="btn" data-frais>Regrouper les frais bancaires</button></p>` : ''}`;
 };
@@ -1880,7 +1938,7 @@ V.cautions = () => { const K = [...ENR.cautions].sort((a, b) => (a.statut === 'l
   <div class="scroll"><table class="stack"><thead><tr><th>Caution</th><th>Chantier</th><th>Banque</th><th>Libération prévue</th><th class="n">Montant</th><th>État</th><th></th></tr></thead><tbody>
   ${K.map(k => `<tr class="${k.statut === 'liberee' ? 'off' : ''}"><td>${esc(TYC[k.type] || k.type)}${k.ref ? ' · ' + esc(k.ref) : ''}<div class="mu" style="font-size:13px">${esc(k.beneficiaire || '')}${k.emise ? ` · émise le ${fd(k.emise)}` : ''}</div></td><td>${k.ch != null ? esc(nomCh(k.ch)) : '<span class="mu">—</span>'}</td><td>${esc(k.banque || '')}</td>
     <td>${k.echeance ? fd(k.echeance) : '—'}${k.statut !== 'liberee' && k.echeance && k.echeance <= AUJ ? ' <span class="flag">échue</span>' : ''}</td><td class="n">${dh(k.montant, 1)}</td>
-    <td>${k.statut === 'liberee' ? `<span class="tag">libérée${k.liberee ? ' le ' + fd(k.liberee) : ''}</span>` : '<span class="tag a">en cours</span>'}</td><td class="n"><button class="btn s" data-editcau="${esc(k.id)}">Modifier</button></td></tr>`).join('')}</tbody></table></div>`
+    <td>${k.statut === 'liberee' ? `<span class="tag">libérée${k.liberee ? ' le ' + fd(k.liberee) : ''}</span>` : '<span class="tag">en cours</span>'}</td><td class="n"><button class="btn s" data-editcau="${esc(k.id)}">Modifier</button></td></tr>`).join('')}</tbody></table></div>`
   : `<div class="vide"><h2>Aucune caution</h2><p class="mu">Ajoutez les cautions émises par la banque pour vos marchés. Celles dont la date de libération est passée apparaissent dans « À faire » pour penser à demander la mainlevée.</p><button class="btn p" data-newcau>Ajouter une caution</button></div>`}`; };
 
 // --- trésorerie prévisionnelle ---
@@ -1909,13 +1967,13 @@ V.tresorerie = () => {
   const aus = ENR.comptes.map(c => BQ.parC[c.id]?.au).filter(Boolean).sort();
   return `<div class="top"><div><h1>Trésorerie prévisionnelle</h1><div class="sub">Part du solde des banques${aus.length ? ` au dernier relevé (${fd(aus[0])}${aus.at(-1) !== aus[0] ? ' à ' + fd(aus.at(-1)) : ''})` : ''}, puis ajoute ce qui est prévu</div></div>
     <div class="acts-top"><div class="seg" style="min-width:240px">${[30, 60, 90].map(h => `<button data-h="${h}" class="${h === horizon ? 'on' : ''}">${h} jours</button>`).join('')}</div><button class="btn p" data-newprev>Ajouter une prévision</button></div></div>
-  <div class="figs"><div class="fig"><span>Aujourd’hui</span><strong>${sg(dep)} DH</strong><small>${ENR.comptes.length} compte${ENR.comptes.length > 1 ? 's' : ''}</small></div><div class="fig"><span>Entrées prévues</span><strong>${dh(ent)} DH</strong></div>
+  <div class="figs"><div class="fig"><span>Aujourd’hui</span><strong>${sg(dep)} DH</strong><small>${ENR.comptes.length} compte${ENR.comptes.length > 1 ? 's' : ''}</small></div><div class="fig"><span>Entrées prévues</span><strong class="pos">${dh(ent)} DH</strong></div>
   <div class="fig"><span>Sorties prévues</span><strong>${dh(-sor)} DH</strong></div><div class="fig"><span>Point le plus bas</span><strong>${sg(bas.s)} DH</strong><small>le ${fd(bas.d)}</small></div></div>
   ${DC.retard.length ? `<div class="warn"><b>${DC.retard.length > 1 ? `${DC.retard.length} décomptes en retard ne sont pas comptés` : 'Un décompte en retard n’est pas compté'} dans cette prévision</b>${DC.retard.map(k => `<div>${esc(nomDec(k))} · ${esc(nomCh(k.ch))} : ${dh(k.reste)} DH, prévu le ${fd(k.pv)} <button class="btn s" data-editdec="${esc(k.id)}">Changer la date</button></div>`).join('')}</div>` : ''}
   ${dbl.length ? `<div class="warn"><b>${dbl.length > 1 ? 'Ces prévisions sont déjà des décomptes : elles ne sont pas comptées' : 'Cette prévision est déjà un décompte : elle n’est pas comptée'}</b>${dbl.map(p => `<div>${esc(p.lib || 'Prévision')} · ${dh(p.m)} DH <button class="btn s" data-editprev="${esc(p.id)}">Voir ou supprimer</button></div>`).join('')}</div>` : ''}
   <section class="sec cw"><svg class="chart" id="chart" role="img" aria-label="Solde bancaire prévu"></svg><div class="tip" id="tip"></div></section>
   <section class="sec"><h2>Mouvements prévus</h2>${it.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Libellé</th><th>Origine</th><th class="n">Montant</th><th></th></tr></thead><tbody>
-  ${it.map(i => `<tr><td>${fd(i.d)}</td><td>${esc(i.lib)}</td><td class="mu">${SRC[i.s] || ''}</td><td class="n">${i.m < 0 ? `<span class="neg">−${dh(-i.m)}</span>` : `<span class="pos">+${dh(i.m)}</span>`}</td><td class="n">${i.id ? `<button class="btn s" data-editprev="${esc(i.id)}">Modifier</button>` : i.dec ? `<button class="btn s" data-editdec="${esc(i.dec)}">Modifier</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+  ${it.map(i => `<tr><td>${fd(i.d)}</td><td>${esc(i.lib)}</td><td class="mu">${SRC[i.s] || ''}</td><td class="n">${i.m < 0 ? `<span>−${dh(-i.m)}</span>` : `<span class="pos">+${dh(i.m)}</span>`}</td><td class="n">${i.id ? `<button class="btn s" data-editprev="${esc(i.id)}">Modifier</button>` : i.dec ? `<button class="btn s" data-editdec="${esc(i.dec)}">Modifier</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
     : '<p class="mu">Rien de prévu sur cette période. Ajoutez les salaires, les loyers… avec « Ajouter une prévision ». Les décomptes à encaisser, les échéances d’emprunt et les chèques en attente s’ajoutent tout seuls.</p>'}</section>`;
 };
 
@@ -1972,7 +2030,7 @@ function apercuReleve(r, fichier, compte0) {
       ${[...pris, ...lignes.filter(l => l.doublon)].slice(0, 300).map(l => { const c = l.doublon ? null : cl[pris.indexOf(l)];
         return `<tr class="${l.doublon ? 'off' : ''}"><td>${fd(l.d)}</td><td>${esc(l.lib) || '<span class="mu">(sans libellé)</span>'}${l.doublon ? ' <span class="tag">déjà importée</span>' : ''}${l.doublon && l.doublon.sur !== 'meme' ? `<div class="mu" style="font-size:13px">enregistrée le ${fd(l.doublon.x.d)} : ${esc(l.doublon.x.lib || '(sans libellé)')} <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ajouter quand même</button></div>` : l.choix === 'oui' ? ` <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">Ne pas ajouter</button>` : l.doute ? `<div style="font-size:13px"><span class="acc">peut-être déjà enregistrée</span> <span class="mu">le ${fd(l.doute.d)} : ${esc(l.doute.lib || '(sans libellé)')}</span> <button type="button" class="lienb" data-forcer="${lignes.indexOf(l)}">C’est la même</button></div>` : ''}</td>
         <td>${!c ? '' : c.t === 'depense' ? `${c.cat ? catLib(c.cat) : '<span class="acc">catégorie ?</span>'} · ${c.aff ? esc(libImput(c.aff, c.ch)) : '<span class="acc">imputation ?</span>'}` : c.t === 'remise' ? `Remise à ${c.vers ? esc(nomP(c.vers)) : '<span class="acc">?</span>'}` : c.t ? esc(TYB[c.t]) : '<span class="acc">à classer</span>'}</td>
-        <td class="n">${l.deb ? `<span class="neg">−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td></tr>`; }).join('')}</tbody></table></div>
+        <td class="n">${l.deb ? `<span>−${dh(l.deb, 1)}</span>` : `<span class="pos">+${dh(l.cre, 1)}</span>`}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="acts"><button type="button" class="btn" id="r-x">Annuler</button><button class="btn p" ${pris.length ? '' : 'disabled'}>Importer ${pris.length} ligne${pris.length > 1 ? 's' : ''}</button></div></form>`;
     $('#r-c').onchange = e => { compte = e.target.value; draw(); };
     $('#r-x').onclick = () => dlg.close(); if (meprise) $('#r-m').onclick = () => { compte = meprise.c.id; draw(); };
@@ -2014,7 +2072,7 @@ function classerLigne(key, nouvelleOp) {
       <div class="row2"><label>Compte<select id="o-c" required>${ENR.comptes.map(c => `<option value="${esc(c.id)}" ${c.id === l.c ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label><label>Sens<select id="o-s"><option value="D" ${sens === 'D' ? 'selected' : ''}>Sortie (chèque, virement émis)</option><option value="C" ${sens === 'C' ? 'selected' : ''}>Entrée attendue</option></select></label></div>
       <div class="row2"><label>Date<input id="o-d" type="date" required value="${esc(l.d)}"></label><label>Montant (DH)<input id="o-m" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${m || ''}"></label></div>
       <div class="row2"><label>Bénéficiaire ou libellé<input id="o-l" maxlength="120" value="${esc(l.lib || '')}" placeholder="Fournisseur, objet…"></label><label>N° de chèque<input id="o-n" maxlength="20" value="${esc(l.num || '')}"></label></div>`
-      : `<div class="kline"><span>${fd(l.d)} · ${esc(nomCpt(l.c))}</span><b>${esc(l.lib) || '(sans libellé)'}</b><strong class="${l.deb ? 'neg' : 'pos'}">${l.deb ? '−' : '+'}${dh(m, 1)} DH</strong></div>`}
+      : `<div class="kline"><span>${fd(l.d)} · ${esc(nomCpt(l.c))}</span><b>${esc(l.lib) || '(sans libellé)'}</b><strong class="${l.deb ? '' : 'pos'}">${l.deb ? '−' : '+'}${dh(m, 1)} DH</strong></div>`}
     <div class="seg">${types().map(k => `<button type="button" data-kt="${k}" class="${k === t ? 'on' : ''}">${TYB[k]}</button>`).join('')}</div>
     ${t === 'depense' ? (reparti ? `<div class="parts">${l.parts.map((p, i) => `<div class="part"><input class="in" data-pm="${i}" type="number" step="0.01" inputmode="decimal" value="${p.m || ''}" placeholder="Montant" aria-label="Montant"><select class="in" data-ico data-pc="${i}" aria-label="Catégorie">${optCat(p.cat)}</select><select class="in" data-pi="${i}" aria-label="Imputation">${optImput(p.aff === 'fixe' ? 'fixe' : p.ch, 1)}</select><button type="button" class="btn s lien" data-pdel="${i}" aria-label="Retirer">✕</button></div>`).join('')}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button type="button" class="btn s" id="k-padd">Ajouter une ligne</button><span class="${Math.abs(reste) > .01 ? 'acc' : 'mu'}" id="k-reste">${Math.abs(reste) > .01 ? `Reste à répartir : ${dh(reste, 1)} DH` : 'Tout est réparti'}</span></div>
@@ -2254,7 +2312,7 @@ V.decomptes = () => {
   ${T.length ? `<div class="figs"><div class="fig"><span>À encaisser</span><strong>${dh(tot(du, k => k.reste))} DH</strong><small>${du.length} décompte${du.length > 1 ? 's' : ''}, compté${du.length > 1 ? 's' : ''} dans la <a href="#tresorerie">trésorerie</a></small></div>
     <div class="fig"><span>En retard</span><strong class="${DC.retard.length ? 'acc' : ''}">${dh(tot(DC.retard, k => k.reste))} DH</strong><small>${DC.retard.length ? `${DC.retard.length} décompte${DC.retard.length > 1 ? 's' : ''} : date de paiement dépassée` : 'aucun décompte'}</small></div>
     <div class="fig"><span>Retenue de garantie</span><strong>${dh(retenue)} DH</strong><small>gardée par les clients jusqu’à la réception</small></div>
-    <div class="fig"><span>Encaissé</span><strong>${dh(tot(T, k => k.recu))} DH</strong><small>sur ces décomptes</small></div></div>` : ''}
+    <div class="fig"><span>Encaissé</span><strong class="pos">${dh(tot(T, k => k.recu))} DH</strong><small>sur ces décomptes</small></div></div>` : ''}
   ${anc.length ? `<div class="warn"><b>${anc.length > 1 ? 'Ces chantiers ont' : 'Ce chantier a'} des travaux saisis à la main, sans date</b>${anc.map(c => `<div>${esc(c.nom)} : ${dh(c.ht)} DH HT${c.num ? `, décompte n° ${esc(c.num)}` : ''} <button class="btn s" data-newdec="${esc(c.id)}">Enregistrer ce décompte</button></div>`).join('')}</div>` : ''}
   ${DC.libres.length ? `<div class="warn"><b>${DC.libres.length} encaissement${DC.libres.length > 1 ? 's' : ''} sans décompte</b>${DC.libres.slice(0, 6).map(l => `<div>${fd(l.d)} · ${dh(l.cre)} DH · ${esc(nomCh(l.ch))} <button class="btn s" data-cl="${esc(l.key)}">Choisir le décompte</button></div>`).join('')}</div>` : ''}
   ${T.length ? `<div class="tools">${Object.keys(DC.parCh).length > 1 ? `<select class="in haut" data-dch aria-label="Chantier"><option value="">Tous les chantiers</option>${chs.filter(c => c.dec).map(c => `<option value="${esc(c.id)}" ${String(c.id) === fDec.ch ? 'selected' : ''}>${esc(c.nom.split(' -')[0])}</option>`).join('')}</select>` : ''}<div class="seg mini">${chip('', 'Tous')}${chip('du', `À encaisser${du.length ? ` <b>${du.length}</b>` : ''}`)}${chip('retard', 'En retard')}${chip('paye', 'Payés')}</div></div>
@@ -2763,6 +2821,7 @@ $('#dlg').addEventListener('close', () => render());
 // ---------- rendu & événements ----------
 function render() {
   const [h0, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'); const v = VIEWS.some(([k]) => k === h0) || h0 === 'caisses' ? h0 : 'tableau';
+  if (!document.querySelector('#cx,#px')) document.body.dataset.s = MODE === 'lecteur' ? 'accueil' : secDe(v); // la couleur de la rubrique
   if (MODE === 'lecteur') { $('#nav').innerHTML = '<div class="logo"><i></i>ERRATEL</div>'; $('#main').innerHTML = vueDirection(); return; }
   const av = document.activeElement, foc = av?.id && av.matches('input[type=search]') && $('#main').contains(av) ? [av.id, av.selectionStart] : null; // recherche en cours
   drawNav(v); const g = groupeDe(v), ici = [v, ...rest].join('/'), badge = badges();
