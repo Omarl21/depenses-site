@@ -105,9 +105,32 @@ window.ouvrirCaisse = function (fs, MOI) {
   function oter(m, l) { const a = (ATT[m] ||= {})[l.id]; if (a && !a.x && !a.ok && !a.b && !a.e && !brut(m, l.id)) { delete ATT[m][l.id]; garder(m, l.id); if (PH[l.id]) oublierPhoto(l.id); return; } // jamais partie : rien à envoyer
     ATT[m][l.id] = { x: 1, l: propre(l) }; toucher(m, l.id); if (l.bon) photo(l.id, m, null); }
   function photo(lid, m, img) { // nouvelle photo du bon, ou photo à effacer
-    refusPh = ''; if (img) BONS.set(lid, img); else BONS.delete(lid); PH[lid] = { m, n: numero(), ...(img ? {} : { x: 1 }) };
-    if (!img) { garderPh(lid); boite('readwrite', b => b.delete(bonId(lid))).catch(() => {}); return; }
+    refusPh = ''; if (img) BONS.set(lid, img); else BONS.delete(lid); PH[lid] = { m, n: numero(), ...(img ? {} : { x: 1, ap: Date.now() + 6e5 }) }; // effacée du serveur dix minutes plus tard : on peut annuler
+    if (!img) { garderPh(lid); return; }
     PH[lid].mem = 1; boite('readwrite', b => b.put(img, bonId(lid))).then(() => { if (PH[lid] && !PH[lid].x) garderPh(lid); }, () => {}); }
+
+  // ---------- annuler et rétablir ----------
+  const H = window.PTG.histo(), voir = (m, id) => lignesMois(m).find(l => l.id === id), photoGardee = id => boite('readonly', b => b.get(bonId(id))).catch(() => null);
+  // la photo d'avant revient : encore sur le serveur, encore sur l'appareil, ou reprise de la mémoire
+  async function rendrePhoto(m, id, img) { const i = PH[id] ? await photoGardee(id) : null;
+    if (PH[id]?.x && PH[id].ap > Date.now() && !imgOk(i)) { oublierPhoto(id); if (img) BONS.set(id, img); return true; }
+    const j = img || i; if (!imgOk(j)) return false; photo(id, m, j); return true; }
+  // op : ligne avant (av) et après (ap), null = pas de ligne ; ph = { av, ap }, photo avant et après ({ img } ou null) ; rep = réponse à une remise
+  function retenir(mot, m, id, av, ap, ph, rep) { const op = { mot, m, id, av: av && propre(av), ap: ap && propre(ap), faire: async s => {
+      const [de, a] = s < 0 ? [op.ap, op.av] : [op.av, op.ap], cur = voir(m, id); let sans = false;
+      if (verrou(m)) return `${moisLong(m)} est validé par le bureau : il ne peut plus être modifié.`; if (a && de && !cur) return 'Cette ligne n’existe plus : rien n’a été changé.';
+      if (ph) { const x = s < 0 ? ph.av : ph.ap; if (x) sans = !await rendrePhoto(m, id, x.img); else if (a && cur?.bon) photo(id, m, null); }
+      if (!a) { if (cur) oter(m, cur); } else { const v = de && cur ? { ...cur } : { ...a }; if (de && cur) for (const k of new Set([...Object.keys(a), ...Object.keys(de)])) if ((a[k] ?? null) !== (de[k] ?? null)) v[k] = a[k] ?? null;
+        if (sans && !cur?.bon) v.bon = null; const x = ATT[m]?.[id]?.x, b = x ? null : connue(m, id); if (de || a) poser(m, v, b ? propre(b) : null); }
+      if (rep) { const r = s < 0 ? rep.av : rep.ap, C = fs.collection('reponses').doc(P + '|' + rep.cle); plusTard.add(rep.q); if (r) { (REP ||= {})[rep.cle] = r; C.set(r).catch(() => {}); } else { delete REP?.[rep.cle]; C.delete().catch(() => {}); } }
+      mois = m; dessiner(true); planifier(60); return sans ? 'C’est fait, mais la photo du bon est à reprendre.' : true; } }; return H.ajouter(op); }
+  const hist = s => { window.PTG.finirSaisie(); return H.aller(s); }, motL = l => `${nomLigne(l)}${l.m > 0 ? ` · ${dh(l.m)} DH` : ''}`;
+  async function supprimerLigne(m, l) { const img = l.bon ? BONS.get(l.id) || (PH[l.id] && !PH[l.id].x ? await photoGardee(l.id) : null) : null;
+    retenir('suppression de ' + motL(l), m, l.id, l, null, l.bon ? { av: { img }, ap: null } : null); oter(m, l); dessiner(true); planifier(60); window.PTG.dire('Ligne supprimée', () => hist(-1)); }
+  const sur = l => window.confirm(`Supprimer « ${motL(l)} » ?\nVous pourrez annuler juste après.`);
+  // réponse à une remise : la ligne ajoutée ou corrigée et la réponse reviennent ensemble
+  function repondreSuivi(q, fn) { const m = (q.ligne ? q.ligne.d : q.d).slice(0, 7), avant = new Map(lignesMois(m).map(l => [l.id, propre(l)])), r0 = REP?.[q.cle] || null; if (fn() === false) return false;
+    const l = lignesMois(m).find(l => JSON.stringify(propre(l)) !== JSON.stringify(avant.get(l.id))), id = l?.id || q.ligne?.id || '-'; retenir(`réponse à ${q.nom} · ${dh(q.m)} DH`, m, id, avant.get(id) || null, l || avant.get(id) || null, null, { cle: q.cle, q: cleQ(q), av: r0, ap: REP?.[q.cle] || null }); return true; }
 
   // ---------- envoi : fusion ligne par ligne avec la version du serveur ----------
   let minuteur = null, enCours = false, essais = 0, lent = false, dernier = 0, recu = 0, refus = '', vu = false, etatEnr = '', etatAtt = false;
@@ -165,7 +188,8 @@ window.ouvrirCaisse = function (fs, MOI) {
   }
   async function envoyerPhotos() { // après les lignes, une par une : une photo lente ne retient jamais une ligne
     clearTimeout(minuteurPh); if (photoEnCours || hors()) return;
-    const F = Object.entries(PH).filter(([lid, p]) => !p.r && !verrou(p.m) && !(ATT[p.m]?.[lid] && change(ATT[p.m][lid]))); if (!F.length) { dire(); return; }
+    const du = p => !(p.x && p.ap > Date.now()), plusLoin = () => { const T = Object.values(PH).filter(p => p.x && !du(p)).map(p => p.ap); if (T.length) minuteurPh = setTimeout(envoyerPhotos, Math.min(...T) - Date.now() + 500); };
+    const F = Object.entries(PH).filter(([lid, p]) => !p.r && !verrou(p.m) && du(p) && !(ATT[p.m]?.[lid] && change(ATT[p.m][lid]))); if (!F.length) { plusLoin(); dire(); return; }
     photoEnCours = true; dire(); let err = false;
     for (const [lid, p] of F) { const ref = fs.collection('bons').doc(bonId(lid)); let fini = true;
       try { const img = p.x ? null : BONS.get(lid) || await boite('readonly', b => b.get(bonId(lid))).catch(() => null);
@@ -175,7 +199,7 @@ window.ouvrirCaisse = function (fs, MOI) {
         else if (!p.x) { fini = false; if (PH[lid]) PH[lid].r = 1; refusPh = 'Une photo de bon n’a pas pu être envoyée : ouvrez la ligne et reprenez la photo.'; } } // photo déjà absente : rien à effacer
       if (fini && PH[lid]?.n === p.n) { delete PH[lid]; garderPh(lid); boite('readwrite', b => b.delete(bonId(lid))).catch(() => {}); } }
     photoEnCours = false; essaisPh = err ? essaisPh + 1 : 0; dire();
-    if (err) minuteurPh = setTimeout(envoyerPhotos, Math.min(120000, 5000 * 2 ** essaisPh)); else if (Object.values(PH).some(p => !p.r && !verrou(p.m))) minuteurPh = setTimeout(envoyerPhotos, 1500);
+    if (err) minuteurPh = setTimeout(envoyerPhotos, Math.min(120000, 5000 * 2 ** essaisPh)); else if (Object.values(PH).some(p => !p.r && !verrou(p.m) && du(p))) minuteurPh = setTimeout(envoyerPhotos, 1500); else plusLoin();
   }
   // ce qui n'est pas encore au bureau, dit clairement
   function dire() {
@@ -259,7 +283,7 @@ window.ouvrirCaisse = function (fs, MOI) {
         : `<div class="cx-qa"><button class="btn p" data-q="oui">${q.ligne ? `Oui, c’est ${dh(q.m)} DH` : `Oui, je l’ai ${r ? 'reçu' : 'remis'}`}</button><button class="btn" data-q="non">${q.ligne ? `Non, c’est bien ${dh(q.ligne.m)} DH` : 'Non'}</button></div>
       <button class="cx-ql" data-q="tard">Plus tard</button>${reste > 1 ? `<p class="cx-q4">Encore ${reste - 1} après celle-ci</p>` : ''}`}</div>`; boiteQ.dataset.n = reste;
     const f = boiteQ.querySelector('form'); if (f) f.onsubmit = ev => { ev.preventDefault(); const v = nb(f.querySelector('#cq-m').value); if (!(v > 0)) { f.querySelector('#cq-err').textContent = 'Entrez le montant.'; return; } finQ(() => accepter(QQ, v)); }; }
-  const finQ = fn => { if (fn() === false) return; QQ = null; boiteQ.close(); dessiner(true); };
+  const finQ = fn => { if (repondreSuivi(QQ, fn) === false) return; QQ = null; boiteQ.close(); dessiner(true); };
   boiteQ.addEventListener('click', ev => { const k = ev.target.closest('[data-q]')?.dataset.q, q = QQ; if (!k || !q) return;
     if (k === 'oui') finQ(() => accepter(q)); else if (k === 'non' && q.ligne) finQ(() => repondre(q, 'oui', q.ligne.m)); else if (k === 'rien') finQ(() => repondre(q, 'non'));
     else if (k === 'non' || k === 'retour') { etape = k === 'non' ? 1 : 0; dessinerQ(Number(boiteQ.dataset.n)); } else boiteQ.close(); });
@@ -301,7 +325,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     const bureau = DOCS.filter(f => !f.saisie).flatMap(f => (f.lignes || []).filter(l => !l.ign && (l.d || '').startsWith(mois)));
     const recus = questions().filter(q => !q.auto).reverse();
     const Lm = [...L, ...bureau].filter(l => !l.ign && l.m > 0);
-    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></header>${window.PTG.onglets('caisse', MOI)}
+    const html = `<header class="cx-h"><div class="ac-logo"><i></i>ERRATEL</div><span class="cx-hd">${H.html()}<button class="btn s" id="cx-moi">${esc((MOI.nom || 'Compte').split(' ')[0])}</button></span></header>${window.PTG.onglets('caisse', MOI)}
     <main class="cx-main">
       <h1>${esc(INFO?.nom || MOI.nom || 'Ma caisse')}</h1>
       <div class="cx-fig${enMain < 0 ? ' moins' : ''}"><span>En main</span><strong class="${enMain < 0 ? 'neg' : ''}">${dh(enMain)} DH</strong><small>Reçu ${dh(somme(T, 'entree') + (INFO?.depart || 0))} · dépensé ${dh(somme(T, 'depense') + (INFO?.paies || 0))} · remis ${dh(somme(T, 'transfert'))}</small></div>
@@ -373,15 +397,16 @@ window.ouvrirCaisse = function (fs, MOI) {
       feuille.querySelector('[data-bonc]')?.addEventListener('click', () => feuille.querySelector('[data-bonch]').click());
       feuille.querySelector('[data-bonx]')?.addEventListener('click', () => { lireForm(); if (img) img = null; else aRetirer = true; draw(); });
       const im = feuille.querySelector('#cf-img'); if (im && !img) lireBon(st.id).then(i => { if (i) im.src = i; else im.alt = 'Photo pas encore disponible'; });
-      feuille.querySelector('[data-suppr]')?.addEventListener('click', () => { if (!window.confirm('Supprimer cette ligne ?')) return;
-        oter(mois, src); feuille.close(); dessiner(true); planifier(60); });
+      feuille.querySelector('[data-suppr]')?.addEventListener('click', () => { if (!sur(src)) return; feuille.close(); supprimerLigne(mois, src); });
       feuille.querySelector('form').onsubmit = ev => { ev.preventDefault(); lireForm(); const err = feuille.querySelector('#cf-err');
         if (!(st.m > 0)) { err.textContent = 'Entrez le montant.'; feuille.querySelector('#cf-m').focus(); return; }
         if (st.t === 'depense' && (!st.cat || !st.aff)) { err.textContent = 'Choisissez la catégorie et le chantier (ou Frais fixes).'; return; }
         if (st.t === 'transfert' && !st.vers) { err.textContent = 'À qui avez-vous remis cet argent ?'; return; }
         if (prep) { err.textContent = 'Attendez la fin de la préparation de la photo.'; return; }
         if (st.t !== 'depense') { st.cat = null; st.aff = null; st.ch = null; if (st.bon) aRetirer = true; img = null; } if (st.t !== 'transfert') st.vers = null; if (st.t !== 'entree') st.de = null;
-        if (img) { st.bon = true; photo(st.id, mois, img); } else if (aRetirer && st.bon) { st.bon = null; photo(st.id, mois, null); }
+        const avPh = src?.bon ? { img: BONS.get(st.id) || null } : null; let ph = null;
+        if (img) { st.bon = true; ph = { av: avPh, ap: { img } }; photo(st.id, mois, img); } else if (aRetirer && st.bon) { st.bon = null; ph = { av: avPh, ap: null }; photo(st.id, mois, null); }
+        if (ph || !src || JSON.stringify(propre(src)) !== JSON.stringify(propre(st))) retenir((src ? 'modification de ' : 'ajout de ') + motL(st), mois, st.id, src, st, ph);
         poser(mois, st, base); feuille.close(); dessiner(true); planifier(60); };
     };
     draw(); feuille.showModal(); if (!src) setTimeout(() => { if (!document.activeElement?.matches('#cx-f input,#cx-f select')) feuille.querySelector('#cf-m')?.focus(); }, 60); // pas si la personne a déjà commencé ailleurs
@@ -399,35 +424,41 @@ window.ouvrirCaisse = function (fs, MOI) {
   }
   racine.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
-    if (b.id === 'cx-moi') window.__ouvrirCompte?.();
+    if (b.dataset.hi) hist(Number(b.dataset.hi));
+    else if (b.id === 'cx-moi') window.__ouvrirCompte?.();
     else if (b.id === 'cx-add') nouvelle();
     else if (b.dataset.open) ouvrirLigne(b.dataset.open);
     else if (b.dataset.mois) { mois = decal(mois, Number(b.dataset.mois)); dessiner(); }
     else if (b.dataset.del !== undefined) { const id = b.closest('.cx-l').dataset.id, l = lignesMois(mois).find(x => x.id === id);
-      if (!l) return; if ((l.m || l.lib) && !window.confirm('Supprimer cette ligne ?')) return;
+      if (!l) return; if (l.m || l.lib) { if (sur(l)) supprimerLigne(mois, l); return; }
       oter(mois, l); dessiner(); planifier(60); }
     else if (b.dataset.oublier) { const m = b.dataset.oublier; if (!window.confirm(`Effacer ce qui n’a pas été envoyé pour ${moisLong(m).toLowerCase()} ? Le bureau ne le recevra jamais.`)) return;
       for (const [id, a] of Object.entries(ATT[m] || {})) if (change(a)) { delete ATT[m][id]; garder(m, id); }
       for (const [id, p] of Object.entries(PH)) if (p.m === m) oublierPhoto(id);
       dire(); dessiner(true); }
     else if (b.dataset.conf || b.dataset.nonq) { const q = questions().find(x => x.cle === (b.dataset.conf || b.dataset.nonq)); if (!q) return;
-      if (b.dataset.nonq) { if (q.ligne) repondre(q, 'oui', q.ligne.m); else { demanderQ(q, 1); return; } } else accepter(q); dessiner(true); }
+      if (b.dataset.nonq) { if (q.ligne) repondreSuivi(q, () => repondre(q, 'oui', q.ligne.m)); else { demanderQ(q, 1); return; } } else repondreSuivi(q, () => accepter(q)); dessiner(true); }
     else if (b.dataset.voir) { const [m, id] = b.dataset.voir.split('|'); mois = m; dessiner(true); ouvrirLigne(id); }
   });
-  const lire = el => { const row = el.closest('.cx-l'); return { row, l: row?.dataset.id ? copie(mois, row.dataset.id)?.l : null }; };
-  const modifie = l => { toucher(mois, l.id); planifier(); };
-  racine.addEventListener('input', ev => { const el = ev.target; if (!el.matches('.cx-in')) return; const { l } = lire(el); if (!l) return;
+  // av : la ligne avant ce changement (null si elle vient d'être ouverte et n'existe pas encore)
+  const lire = el => { const row = el.closest('.cx-l'), a = row?.dataset.id ? copie(mois, row.dataset.id) : null; return { row, l: a?.l || null, av: a && (a.n || a.b || brut(mois, a.l.id)) ? propre(a.l) : null }; };
+  const CHAMPS = { d: 'date', t: 'type', lib: 'libellé', cat: 'catégorie', imp: 'chantier', vers: 'personne', de: 'personne', m: 'montant' }; let casse = 0; // une case en cours de frappe = une seule action
+  racine.addEventListener('focusin', ev => { if (ev.target.matches('.cx-in')) casse++; });
+  const modifie = (l, av, f) => { const x = H.dernier(), clef = `${casse}|${l.id}|${f}`; if (x?.clef === clef) x.ap = propre(l); else if (JSON.stringify(propre(l)) !== JSON.stringify(av)) { const op = retenir('', mois, l.id, av, l); op.clef = clef; Object.defineProperty(op, 'mot', { get: () => op.av ? `${CHAMPS[f]} de ${nomLigne(op.ap)}` : 'ajout de ' + motL(op.ap) }); }
+    toucher(mois, l.id); planifier(); };
+  racine.addEventListener('input', ev => { const el = ev.target; if (!el.matches('.cx-in')) return; const { l, av } = lire(el); if (!l) return;
     const f = el.dataset.f;
     if (f === 'lib') l.lib = el.value; else if (f === 'm') { const v = nb(el.value); l.m = v > 0 ? v : 0; el.classList.toggle('bad', !!el.value && !(v > 0)); } else return;
-    modifie(l); });
-  racine.addEventListener('change', ev => { const el = ev.target; if (!el.matches('.cx-in')) return; const { row, l } = lire(el); if (!l) return;
+    modifie(l, av, f); });
+  racine.addEventListener('change', ev => { const el = ev.target; if (!el.matches('.cx-in')) return; const { row, l, av } = lire(el); if (!l) return;
     const f = el.dataset.f;
     if (f === 'd') l.d = el.value; else if (f === 'cat') l.cat = el.value || null; else if (f === 'vers') l.vers = el.value || null; else if (f === 'de') l.de = el.value || null;
     else if (f === 'imp') { l.aff = el.value === 'fixe' ? 'fixe' : el.value ? 'chantier' : null; l.ch = l.aff === 'chantier' ? idCh(el.value) : null; }
     else if (f === 't') { l.t = el.value; if (l.t !== 'depense') { l.cat = null; l.aff = null; l.ch = null; } if (l.t !== 'transfert') l.vers = null; if (l.t !== 'entree') l.de = null;
-      modifie(l); const id = l.id; el.blur(); document.activeElement?.blur?.(); dessiner(); racine.querySelector(`[data-id="${id}"] .cx-t`)?.focus(); return; }
+      modifie(l, av, f); const id = l.id; el.blur(); document.activeElement?.blur?.(); dessiner(); racine.querySelector(`[data-id="${id}"] .cx-t`)?.focus(); return; }
     row.classList.toggle('manque', incomplet(l));
-    modifie(l); });
+    modifie(l, av, f); });
+  window.PTG.raccourcis(() => !racine.hidden, hist);
   racine.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('.cx-in:not(select)')) { ev.preventDefault(); const { l } = lire(ev.target); nouvelle(l); } });
   racine.addEventListener('focusout', () => setTimeout(() => { if (!racine.contains(document.activeElement) || !document.activeElement.matches('.cx-in')) dessiner(); }, 0));
   const reste = () => aEnvoyer().length || moisAvec(a => a.ok).length || Object.keys(PH).length;
