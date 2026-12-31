@@ -56,6 +56,16 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['personne'])
         && request.resource.data.personne is string;
       allow delete: if a(['admin']) && uid != request.auth.uid;
+
+      // le mot de passe, pour que l'admin puisse le rappeler : lui seul le lit. La personne qui change le sien l'écrit sans pouvoir le relire.
+      // (rangé sous le compte : ni les éditeurs ni les sauvegardes ne lisent ici)
+      match /prive/mdp {
+        allow read, delete: if a(['admin']);
+        allow create, update: if (a(['admin']) || (connecte() && request.auth.uid == uid && exists(moi())))
+          && request.resource.data.keys().hasOnly(['mdp', 'le'])
+          && request.resource.data.mdp is string && request.resource.data.mdp.size() >= 6 && request.resource.data.mdp.size() <= 200
+          && request.resource.data.le is string && request.resource.data.le.size() <= 40;
+      }
     }
 
     match /config/init {
