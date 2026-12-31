@@ -124,9 +124,18 @@ window.ouvrirCaisse = function (fs, MOI) {
         if (sans && !cur?.bon) v.bon = null; const x = ATT[m]?.[id]?.x, b = x ? null : connue(m, id); if (de || a) poser(m, v, b ? propre(b) : null); }
       if (rep) { const r = s < 0 ? rep.av : rep.ap, C = fs.collection('reponses').doc(P + '|' + rep.cle); plusTard.add(rep.q); if (r) { (REP ||= {})[rep.cle] = r; C.set(r).catch(() => {}); } else { delete REP?.[rep.cle]; C.delete().catch(() => {}); } }
       mois = m; dessiner(true); planifier(60); return sans ? 'C’est fait, mais la photo du bon est à reprendre.' : true; } }; return H.ajouter(op); }
-  const hist = s => { window.PTG.finirSaisie(); return H.aller(s); }, motL = l => `${nomLigne(l)}${l.m > 0 ? ` · ${dh(l.m)} DH` : ''}`;
-  async function supprimerLigne(m, l) { const img = l.bon ? BONS.get(l.id) || (PH[l.id] && !PH[l.id].x ? await photoGardee(l.id) : null) : null;
-    retenir('suppression de ' + motL(l), m, l.id, l, null, l.bon ? { av: { img }, ap: null } : null); oter(m, l); dessiner(true); planifier(60); window.PTG.dire('Ligne supprimée', () => hist(-1)); }
+  const hist = s => { window.PTG.finirSaisie(); for (const f of [...aVider.values()]) f(); return H.aller(s); }, motL = l => `${nomLigne(l)}${l.m > 0 ? ` · ${dh(l.m)} DH` : ''}`;
+  async function supprimerLigne(m, l, vide) { const img = l.bon ? BONS.get(l.id) || (PH[l.id] && !PH[l.id].x ? await photoGardee(l.id) : null) : null;
+    const op = retenir('suppression de ' + motL(l), m, l.id, l, null, l.bon ? { av: { img }, ap: null } : null); oter(m, l); dessiner(!vide); planifier(60); if (H.dernier() === op) window.PTG.dire(vide ? 'Ligne vide supprimée' : 'Ligne supprimée', () => hist(-1)); }
+  // une ligne dont le libellé et le montant ont été effacés disparaît dès qu'on la quitte. Une ligne neuve où l'on n'a encore rien écrit reste.
+  const aVider = new Map(), ecrit = l => !!l && !!((l.lib || '').trim() || l.m > 0), rienDe = l => !ecrit(l) && !l.bon;
+  const ligneEcran = id => [...racine.querySelectorAll('.cx-l[data-id]')].find(e => e.dataset.id === id), effacee = op => op.f && (op.f === 'imp' ? !op.ap.aff : op.f !== 'd' && op.f !== 't' && !op.ap[op.f]);
+  function viderPlusTard(m, id) { aVider.get(id)?.(true); const h = setTimeout(() => viderLigne(m, id), 350); aVider.set(id, arret => { clearTimeout(h); aVider.delete(id); if (arret !== true) viderLigne(m, id); }); } // un court délai laisse passer le bouton qu'on touche
+  function viderLigne(m, id, force) { aVider.get(id)?.(true); const l = voir(m, id), R = m === mois ? ligneEcran(id) : null; if (!l || !rienDe(l) || verrou(m) || (!force && R?.contains(document.activeElement)) || R?.querySelector('.cx-m')?.value.trim()) return;
+    if (feuille.open) { feuille.addEventListener('close', () => viderPlusTard(m, id), { once: true }); return; }
+    const s = connue(m, id); let x, av, n = 0; while ((x = H.dernier()) && x.id === id && x.m === m && effacee(x)) { av = x.av; n++; H.retirer(x); } // les cases effacées une à une et la suppression : une seule action à annuler
+    if (!n && !ecrit(s)) return; if (!ecrit(av) && ecrit(s)) av = propre(s);
+    R?.remove(); page = ''; if (ecrit(av)) supprimerLigne(m, av, true); else { oter(m, l); dessiner(); planifier(60); } }
   const sur = l => window.confirm(`Supprimer « ${motL(l)} » ?\nVous pourrez annuler juste après.`);
   // réponse à une remise : la ligne ajoutée ou corrigée et la réponse reviennent ensemble
   function repondreSuivi(q, fn) { const m = (q.ligne ? q.ligne.d : q.d).slice(0, 7), avant = new Map(lignesMois(m).map(l => [l.id, propre(l)])), r0 = REP?.[q.cle] || null; if (fn() === false) return false;
@@ -203,7 +212,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   }
   // ce qui n'est pas encore au bureau, dit clairement
   function dire() {
-    const E = Object.entries(ATT).flatMap(([m, A]) => verrou(m) ? [] : Object.values(A)), n = E.filter(partante).length, inc = E.filter(a => change(a) && !partante(a)).length, ici = MOB.matches ? 'ce téléphone' : 'cet ordinateur', bq = bloquees().length;
+    const E = Object.entries(ATT).flatMap(([m, A]) => verrou(m) ? [] : Object.values(A)), n = E.filter(partante).length, inc = E.filter(a => change(a) && !partante(a) && !(rienDe(a.l) && !a.l.cat)).length, ici = MOB.matches ? 'ce téléphone' : 'cet ordinateur', bq = bloquees().length;
     const sans = hors(), gard = n > 1 ? `${n} modifications gardées sur ${ici}` : `1 modification gardée sur ${ici}`, ph = Object.values(PH).filter(p => !p.r && !p.x && !verrou(p.m)).length;
     etatEnr = n && sans ? `Hors connexion : ${gard}, envoi dès le retour du réseau` : n && refus ? refus : n && (essais || lent) ? `Réseau faible : ${gard}, nouvel essai…` : n ? 'Enregistrement…'
       : inc ? `${inc > 1 ? inc + ' lignes' : 'Une ligne'} à compléter : il manque le montant ou la date` : sans ? `Hors connexion : vos saisies restent sur ${ici}` : refusPh || (ph ? `Lignes enregistrées · ${ph > 1 ? ph + ' photos' : 'photo'} en cours d’envoi…` : bq ? 'Une partie n’a pas été envoyée : voir en haut de la page' : vu ? 'Tout est enregistré' : '');
@@ -399,6 +408,7 @@ window.ouvrirCaisse = function (fs, MOI) {
       const im = feuille.querySelector('#cf-img'); if (im && !img) lireBon(st.id).then(i => { if (i) im.src = i; else im.alt = 'Photo pas encore disponible'; });
       feuille.querySelector('[data-suppr]')?.addEventListener('click', () => { if (!sur(src)) return; feuille.close(); supprimerLigne(mois, src); });
       feuille.querySelector('form').onsubmit = ev => { ev.preventDefault(); lireForm(); const err = feuille.querySelector('#cf-err');
+        if (src && !st.lib && !feuille.querySelector('#cf-m').value.trim() && !img && !prep && (!st.bon || aRetirer)) { feuille.close(); supprimerLigne(mois, src, true); dessiner(true); return; } // tout a été effacé
         if (!(st.m > 0)) { err.textContent = 'Entrez le montant.'; feuille.querySelector('#cf-m').focus(); return; }
         if (st.t === 'depense' && (!st.cat || !st.aff)) { err.textContent = 'Choisissez la catégorie et le chantier (ou Frais fixes).'; return; }
         if (st.t === 'transfert' && !st.vers) { err.textContent = 'À qui avez-vous remis cet argent ?'; return; }
@@ -431,7 +441,7 @@ window.ouvrirCaisse = function (fs, MOI) {
     else if (b.dataset.mois) { mois = decal(mois, Number(b.dataset.mois)); dessiner(); }
     else if (b.dataset.del !== undefined) { const id = b.closest('.cx-l').dataset.id, l = lignesMois(mois).find(x => x.id === id);
       if (!l) return; if (l.m || l.lib) { if (sur(l)) supprimerLigne(mois, l); return; }
-      oter(mois, l); dessiner(); planifier(60); }
+      viderLigne(mois, id, true); const y = voir(mois, id); if (y) { oter(mois, y); dessiner(); planifier(60); } }
     else if (b.dataset.oublier) { const m = b.dataset.oublier; if (!window.confirm(`Effacer ce qui n’a pas été envoyé pour ${moisLong(m).toLowerCase()} ? Le bureau ne le recevra jamais.`)) return;
       for (const [id, a] of Object.entries(ATT[m] || {})) if (change(a)) { delete ATT[m][id]; garder(m, id); }
       for (const [id, p] of Object.entries(PH)) if (p.m === m) oublierPhoto(id);
@@ -444,7 +454,7 @@ window.ouvrirCaisse = function (fs, MOI) {
   const lire = el => { const row = el.closest('.cx-l'), a = row?.dataset.id ? copie(mois, row.dataset.id) : null; return { row, l: a?.l || null, av: a && (a.n || a.b || brut(mois, a.l.id)) ? propre(a.l) : null }; };
   const CHAMPS = { d: 'date', t: 'type', lib: 'libellé', cat: 'catégorie', imp: 'chantier', vers: 'personne', de: 'personne', m: 'montant' }; let casse = 0; // une case en cours de frappe = une seule action
   racine.addEventListener('focusin', ev => { if (ev.target.matches('.cx-in')) casse++; });
-  const modifie = (l, av, f) => { const x = H.dernier(), clef = `${casse}|${l.id}|${f}`; if (x?.clef === clef) x.ap = propre(l); else if (JSON.stringify(propre(l)) !== JSON.stringify(av)) { const op = retenir('', mois, l.id, av, l); op.clef = clef; Object.defineProperty(op, 'mot', { get: () => op.av ? `${CHAMPS[f]} de ${nomLigne(op.ap)}` : 'ajout de ' + motL(op.ap) }); }
+  const modifie = (l, av, f) => { const x = H.dernier(), clef = `${casse}|${l.id}|${f}`; if (x?.clef === clef) x.ap = propre(l); else if (JSON.stringify(propre(l)) !== JSON.stringify(av)) { const op = retenir('', mois, l.id, av, l); op.clef = clef; op.f = f; Object.defineProperty(op, 'mot', { get: () => op.av ? `${CHAMPS[f]} de ${nomLigne(op.ap)}` : 'ajout de ' + motL(op.ap) }); }
     toucher(mois, l.id); planifier(); };
   racine.addEventListener('input', ev => { const el = ev.target; if (!el.matches('.cx-in')) return; const { l, av } = lire(el); if (!l) return;
     const f = el.dataset.f;
@@ -456,10 +466,11 @@ window.ouvrirCaisse = function (fs, MOI) {
     else if (f === 'imp') { l.aff = el.value === 'fixe' ? 'fixe' : el.value ? 'chantier' : null; l.ch = l.aff === 'chantier' ? idCh(el.value) : null; }
     else if (f === 't') { l.t = el.value; if (l.t !== 'depense') { l.cat = null; l.aff = null; l.ch = null; } if (l.t !== 'transfert') l.vers = null; if (l.t !== 'entree') l.de = null;
       modifie(l, av, f); const id = l.id; el.blur(); document.activeElement?.blur?.(); dessiner(); racine.querySelector(`[data-id="${id}"] .cx-t`)?.focus(); return; }
-    row.classList.toggle('manque', incomplet(l));
+    row.classList.toggle('manque', incomplet(l) && !rienDe(l));
     modifie(l, av, f); });
   window.PTG.raccourcis(() => !racine.hidden, hist);
   racine.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('.cx-in:not(select)')) { ev.preventDefault(); const { l } = lire(ev.target); nouvelle(l); } });
+  racine.addEventListener('focusout', ev => { const R = ev.target.closest?.('.cx-l[data-id]'); if (R && !R.contains(ev.relatedTarget) && !R.querySelector('.cx-m')?.value.trim()) viderPlusTard(mois, R.dataset.id); });
   racine.addEventListener('focusout', () => setTimeout(() => { if (!racine.contains(document.activeElement) || !document.activeElement.matches('.cx-in')) dessiner(); }, 0));
   const reste = () => aEnvoyer().length || moisAvec(a => a.ok).length || Object.keys(PH).length;
   addEventListener('online', () => { essais = 0; essaisPh = 0; planifier(300); dessiner(); });
@@ -480,5 +491,6 @@ window.ouvrirCaisse = function (fs, MOI) {
     dessiner(); dire(); if (!enCours && reste() && !(minuteur && essais === 0)) planifier(400); // mois rouvert, retour du réseau, lignes gardées d'une fois précédente
   }, () => { page = ''; racine.innerHTML = '<main class="cx-main"><p class="ac-note">Votre feuille n’a pas pu être lue. Vérifiez la connexion puis rechargez la page.</p></main>'; });
   if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); // téléphone plein : demander de ne pas effacer les photos en attente (Firefox poserait une question)
-  charger(); vu = !!moisAvec(change).length; dessiner(); if (reste()) planifier(400);
+  charger(); for (const [m, A] of Object.entries(ATT)) for (const [id, a] of Object.entries(A)) if (!a.x && rienDe(a.l) && (ecrit(a.b) || !a.l.cat)) { delete A[id]; garder(m, id); } // page fermée au milieu d'un effacement : la ligne enregistrée reste
+  vu = !!moisAvec(change).length; dessiner(); if (reste()) planifier(400);
 };
