@@ -329,3 +329,10 @@ main:has(.mx-g){padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.mx input
 
 /* mot de passe d'un utilisateur, montré à l'administrateur seulement quand il le demande */
 .ac-vu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font-size:13px;color:var(--mute)}.ac-vu b{font-size:15px;color:var(--ink);user-select:all;overflow-wrap:anywhere}.ac-vu small{font-size:13px;flex-basis:100%}
+
+/* bilan : le tableau de bord d'un chantier et la feuille à partager */
+.bil-p{display:grid;gap:12px}.bil>.bil-p{max-width:560px}.bil-n{display:flex;align-items:center;gap:10px}.bil-n>div{flex:1;text-align:center;min-width:0}.bil-n small{display:block;font-size:12.5px;font-weight:500;color:var(--s)}.bil-n b{font:600 17px/1.3 "Space Grotesk",Inter,sans-serif}.bil-n .btn{width:44px;height:44px;padding:0;flex:none;font-size:18px}
+.bil-e{margin:16px 0 22px}.bil .figs{margin-bottom:22px}.bil-i{margin:0 0 20px;font-size:13.5px}.bil .sec{margin-top:30px}
+#fbil{display:grid;gap:14px;padding:26px}#fbil label:not(.chk){display:grid;gap:6px;font-size:13px;color:var(--mute)}.bil-n .btn:disabled{opacity:.3;cursor:default}.bil td .lienb{min-height:0;padding:0;font-size:inherit;color:var(--s)}.bil-k{display:flex;flex-wrap:wrap;gap:8px 22px}.bil-v{background:#e9ebef;border-radius:12px;padding:12px;height:min(46vh,460px);overflow:auto}.bil-v canvas{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.bil-s{font-size:13px;color:var(--mute);text-align:center}.bil-s .lienb{margin-left:10px;min-height:36px}
+@media(max-width:600px){#fbil{padding:20px 16px;gap:12px}.bil-v{height:33vh}.bil-e{width:100%;min-height:46px}.bil-a{flex-wrap:wrap}.bil-a .btn{flex:1 1 0;padding:0 8px;min-height:46px}.bil-a #bi-x{order:3;flex:1 0 100%}.pt-seg .chip{padding:0 8px}.pt-seg.mini .chip{padding:0 4px;font-size:14px}.bil .fig strong{font-size:19px}}
