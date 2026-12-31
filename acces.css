@@ -326,3 +326,6 @@ main:has(.mx-g){padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.mx input
 .pt-c.stack td:not(.t):not(.n:not(.s)):not(.nil):has(~td:not(.t):not(.n:not(.s)):not(.nil))::after{content:attr(data-b) ' · ';white-space:pre}.pt-c .lienb{min-height:0;padding:0;font-size:13px}
 .pt-tab.stack td:first-child{padding-inline-start:0;font-size:16px;margin-bottom:4px}.pt-tab.stack td:first-child::before{content:none}}
 @media(max-width:380px){.ptg-t button{padding:0 2px;font-size:13px;white-space:nowrap}.ptg-t i{padding:1px 5px;margin-left:0}.mx-s{scroll-padding-left:106px}#main .mx,.mx{--nom:106px}}
+
+/* mot de passe d'un utilisateur, montré à l'administrateur seulement quand il le demande */
+.ac-vu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font-size:13px;color:var(--mute)}.ac-vu b{font-size:15px;color:var(--ink);user-select:all;overflow-wrap:anywhere}.ac-vu small{font-size:13px;flex-basis:100%}

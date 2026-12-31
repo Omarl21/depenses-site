@@ -223,7 +223,7 @@
     fs.collection('membres').onSnapshot(s => {
       MEMBRES = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.role === 'attente' ? 0 : 1) - (b.role === 'attente' ? 0 : 1) || (a.nom || '').localeCompare(b.nom || ''));
       enAttente = MEMBRES.filter(m => m.role === 'attente').length; window.__poserMoi?.();
-      if (dlg.open) dessinerCompte();
+      if (dlg.open) dessinerCompte(); if (MDPS) lireMdps();
     }, () => {});
   }
 
@@ -239,10 +239,17 @@
     try { await a.setPersistence('none'); const c = await a.createUserWithEmailAndPassword(email, mdp); return { uid: c.user.uid, annuler: () => c.user.delete().catch(() => {}), fin: () => a.signOut().then(() => app.delete()).catch(() => {}) }; } catch (e) { app.delete().catch(() => {}); throw e; } }
   async function creerIdentifiant(log, mdp) { const s = await fs.collection('identifiants').doc(log).get({ source: 'server' }); let n = s.exists ? (s.data().n || 0) + 1 : 1; // une version jamais utilisée
     for (let i = 0; ; i++, n++) try { return { n, email: mailDe(log, n), ...await creerCompte(mailDe(log, n), mdp) }; } catch (e) { if (e?.code !== 'auth/email-already-in-use' || i > 20) throw e; } }
+  // les mots de passe : une copie que seul l'administrateur peut lire (règles Firestore), demandée au serveur quand il touche « Voir les mots de passe »
+  const mdpDe = uid => fs.collection('membres').doc(uid).collection('prive').doc('mdp'), noteMdp = mdp => ({ mdp, le: new Date().toISOString() });
+  let MDPS = null, tourMdp = 0;
+  async function lireMdps() { const n = ++tourMdp, R = await Promise.all(MEMBRES.filter(m => m.id !== UID).map(m => mdpDe(m.id).get({ source: 'server' }).then(s => [m.id, s.exists ? s.data().mdp : ''], () => [m.id, null]))); if (n !== tourMdp || !MDPS) return; MDPS = Object.fromEntries(R); if (dlg.open) dessinerCompte(); }
+  const ligneMdp = m => { if (!MDPS || m.id === UID || m.role === 'attente') return ''; const x = MDPS[m.id];
+    return `<div class="ac-vu">${x ? `<span>Mot de passe</span><b>${esc(x)}</b><button class="btn s" data-cmdp="${esc(m.id)}">Copier</button>${m.log ? '' : '<small>Donné à la création du compte : la personne a pu le changer par e-mail.</small>'}` : x === undefined ? '<small>Lecture…</small>' : x === null ? '<small>Lecture impossible. Vérifiez la connexion.</small>' : `<small>${m.log ? 'Mot de passe pas encore enregistré. Touchez « Modifier », puis « Donner un nouveau mot de passe ».' : 'Mot de passe choisi par la personne avec son e-mail : pas visible.'}</small>`}</div>`; };
+  const aDonner = (log, mdp) => `depenses.erratel.com\nIdentifiant : ${log}\nMot de passe : ${mdp}`;
   const fen = el('<dialog id="dlg-util"></dialog>'); document.body.appendChild(fen);
-  const donner = (nom, log, mdp, titre) => { // les identifiants à transmettre : montrés une seule fois
-    const t = `depenses.erratel.com\nIdentifiant : ${log}\nMot de passe : ${mdp}`;
-    fen.innerHTML = `<div class="ac-dlg"><div class="ac-h"><h2>${esc(titre)}</h2></div><p class="ac-mu">Transmettez ceci à ${esc(nom)}. Le mot de passe ne sera plus affiché après.</p><div class="ac-id"><span>Adresse</span><b>depenses.erratel.com</b><span>Identifiant</span><b>${esc(log)}</b><span>Mot de passe</span><b>${esc(mdp)}</b></div><p class="ac-err" role="status"></p>
+  const donner = (nom, log, mdp, titre) => { // les identifiants à transmettre
+    const t = aDonner(log, mdp);
+    fen.innerHTML = `<div class="ac-dlg"><div class="ac-h"><h2>${esc(titre)}</h2></div><p class="ac-mu">Transmettez ceci à ${esc(nom)}. Vous pourrez revoir le mot de passe avec « Voir les mots de passe ».</p><div class="ac-id"><span>Adresse</span><b>depenses.erratel.com</b><span>Identifiant</span><b>${esc(log)}</b><span>Mot de passe</span><b>${esc(mdp)}</b></div><p class="ac-err" role="status"></p>
       <div class="ac-act ac-bas">${navigator.share ? '<button class="btn" data-part>Partager</button>' : ''}<button class="btn" data-copie>Copier</button><button class="btn p" data-fin>Terminé</button></div></div>`;
     const ok = m => { const p = fen.querySelector('.ac-err'); p.classList.add('ok'); p.textContent = m; };
     fen.querySelector('[data-fin]').onclick = () => fen.close(); fen.querySelector('[data-copie]').onclick = async () => { try { await navigator.clipboard.writeText(t); ok('Copié.'); } catch { ok('Copie impossible : notez-le.'); } }; const p = fen.querySelector('[data-part]'); if (p) p.onclick = () => navigator.share({ text: t }).catch(() => {}); };
@@ -263,10 +270,10 @@
     const voir = () => { const r = q('#ut-r').value, saisit = r === 'caisse' || r === 'pointage', pt = fen.querySelectorAll('[data-upt]:checked').length; q('#ut-ra').textContent = ROLES_AIDE[r]; q('#ut-cl').hidden = r !== 'caisse'; q('#ut-pt').hidden = !saisit; q('#ut-chz').hidden = !pt; q('#ut-chl').hidden = q('#ut-ct').value === 'tous'; };
     f.onchange = voir; voir(); fen.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => fen.close(); });
     if (neuf) { let touche = false; q('#ut-l').oninput = () => { touche = true; }; q('#ut-n').oninput = () => { if (!touche) q('#ut-l').value = normLog(q('#ut-n').value.trim().split(/\s+/)[0]).replace(/[^a-z0-9._-]/g, ''); }; q('[data-autre]').onclick = () => { q('#ut-p').value = motDePasse(); }; }
-    else { q('[data-retire]').onclick = async () => { if (!window.confirm(`Retirer l’accès de ${m.nom || montrer(m)} ? Ce qu’il a déjà saisi est gardé.`)) return; try { await fs.runTransaction(async tx => { tx.delete(fs.collection('membres').doc(m.id)); }); fen.close(); } catch (e) { err(msgErr(e)); } };
+    else { q('[data-retire]').onclick = async () => { if (!window.confirm(`Retirer l’accès de ${m.nom || montrer(m)} ? Ce qu’il a déjà saisi est gardé.`)) return; try { await fs.runTransaction(async tx => { tx.delete(mdpDe(m.id)); tx.delete(fs.collection('membres').doc(m.id)); }); fen.close(); } catch (e) { err(msgErr(e)); } };
       q('[data-mdpn]').onclick = async ev => { const b = ev.target; if (!m.log) { b.disabled = true; try { await auth.sendPasswordResetEmail(m.email); const e = q('#ut-e'); e.classList.add('ok'); e.textContent = 'E-mail envoyé à ' + m.email + '.'; } catch (x) { err(msgErr(x)); b.disabled = false; } return; }
         if (!window.confirm(`Donner un nouveau mot de passe à ${m.nom} ? L’ancien ne marchera plus, et son téléphone sera déconnecté.`)) return; b.disabled = true; err(''); const mdp = motDePasse(); let c = null;
-        try { c = await creerIdentifiant(m.log, mdp); await fs.runTransaction(async tx => { const s = await tx.get(fs.collection('membres').doc(m.id)); if (!s.exists) throw new Error('retiré'); tx.set(fs.collection('membres').doc(c.uid), { ...s.data(), email: c.email }); tx.delete(fs.collection('membres').doc(m.id)); tx.set(fs.collection('identifiants').doc(m.log), { n: c.n }); }); c.fin(); donner(m.nom, m.log, mdp, 'Nouveau mot de passe'); } catch (x) { if (c) { await c.annuler(); c.fin(); } err(msgErr(x)); b.disabled = false; } }; }
+        try { c = await creerIdentifiant(m.log, mdp); await fs.runTransaction(async tx => { const s = await tx.get(fs.collection('membres').doc(m.id)); if (!s.exists) throw new Error('retiré'); tx.set(fs.collection('membres').doc(c.uid), { ...s.data(), email: c.email }); tx.set(mdpDe(c.uid), noteMdp(mdp)); tx.delete(mdpDe(m.id)); tx.delete(fs.collection('membres').doc(m.id)); tx.set(fs.collection('identifiants').doc(m.log), { n: c.n }); }); c.fin(); donner(m.nom, m.log, mdp, 'Nouveau mot de passe'); } catch (x) { if (c) { await c.annuler(); c.fin(); } err(msgErr(x)); b.disabled = false; } }; }
     f.onsubmit = async ev => { ev.preventDefault(); err(''); const nom = q('#ut-n').value.replace(/\s+/g, ' ').trim(), role = q('#ut-r').value, saisit = role === 'caisse' || role === 'pointage'; if (!nom) return err('Entrez son nom.');
       const brut = neuf ? q('#ut-l').value.trim() : '', mail = brut.includes('@'), log = mail ? '' : normLog(brut), mdp = neuf ? q('#ut-p').value.trim() : '';
       if (neuf) { if (mail ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(brut) || estLog(brut.toLowerCase()) : !LOG_OK.test(log)) return err(mail ? 'Adresse e-mail invalide.' : 'Identifiant : 3 lettres ou chiffres au moins, sans espace.'); if (mdp.length < 8) return err('Mot de passe : 8 caractères au moins.'); if (log && MEMBRES.some(x => x.log === log)) return err(`« ${log} » est déjà pris : choisissez un autre identifiant.`); }
@@ -276,7 +283,7 @@
       const b = f.querySelector('.ac-bas .p'); b.disabled = true; let c = null;
       try { if (neuf) c = mail ? { email: brut.toLowerCase(), ...await creerCompte(brut, mdp) } : await creerIdentifiant(log, mdp);
         await fs.runTransaction(async tx => { const D = { nom, role, ...(personne ? { personne } : {}), ...(saisit ? { pt, ...(pt.length && choix ? { ptch } : {}) } : {}) }, ote = firebase.firestore.FieldValue.delete();
-          if (neuf) { tx.set(fs.collection('membres').doc(c.uid), { ...D, email: c.email, cree: new Date().toISOString(), ...(log ? { log } : {}) }); if (log) tx.set(fs.collection('identifiants').doc(log), { n: c.n }); }
+          if (neuf) { tx.set(fs.collection('membres').doc(c.uid), { ...D, email: c.email, cree: new Date().toISOString(), ...(log ? { log } : {}) }); tx.set(mdpDe(c.uid), noteMdp(mdp)); if (log) tx.set(fs.collection('identifiants').doc(log), { n: c.n }); }
           else tx.update(fs.collection('membres').doc(m.id), { ...D, ...('pt' in D ? {} : { pt: ote }), ...('ptch' in D ? {} : { ptch: ote }) });
           if (nouvelle) tx.set(fs.collection('personnes').doc(nouvelle), { nom, role: '', depart: 0, cree: new Date().toISOString() });
           if (role === 'pointage' && !PERS.some(p => p.id === personne)) tx.set(fs.collection('pointeurs').doc(personne), { nom }); });
@@ -285,19 +292,19 @@
     if (!fen.open) fen.showModal(); if (neuf) q('#ut-n').focus(); }
 
   function monMotDePasse() { // compte à identifiant : pas d'e-mail, on le change ici
-    fen.innerHTML = `<form class="ac-dlg ac-util" novalidate><div class="ac-h"><h2>Changer mon mot de passe</h2></div><label>Mot de passe actuel<input class="in" id="mp-a" type="password" autocomplete="current-password"></label><label>Nouveau mot de passe<input class="in" id="mp-n" type="password" autocomplete="new-password"><small>8 caractères au moins.</small></label><p class="ac-err" role="alert"></p><div class="ac-act ac-bas"><button type="button" class="btn" data-x>Annuler</button><button class="btn p">Changer</button></div></form>`;
+    fen.innerHTML = `<form class="ac-dlg ac-util" novalidate><div class="ac-h"><h2>Changer mon mot de passe</h2></div><label>Mot de passe actuel<input class="in" id="mp-a" type="password" autocomplete="current-password"></label><label>Nouveau mot de passe<input class="in" id="mp-n" type="password" autocomplete="new-password"><small>8 caractères au moins. L’administrateur pourra le voir pour vous le rappeler : ne prenez pas celui d’un autre compte.</small></label><p class="ac-err" role="alert"></p><div class="ac-act ac-bas"><button type="button" class="btn" data-x>Annuler</button><button class="btn p">Changer</button></div></form>`;
     const e = fen.querySelector('.ac-err'), b = fen.querySelector('.btn.p'); fen.querySelector('[data-x]').onclick = () => fen.close();
     fen.querySelector('form').onsubmit = async ev => { ev.preventDefault(); e.classList.remove('ok'); const a = fen.querySelector('#mp-a').value, n = fen.querySelector('#mp-n').value; if (n.length < 8) { e.textContent = 'Nouveau mot de passe : 8 caractères au moins.'; return; } b.disabled = true; e.textContent = '';
-      try { const u = auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, a)); await u.updatePassword(n); e.classList.add('ok'); e.textContent = 'Mot de passe changé.'; setTimeout(() => fen.close(), 1200); } catch (x) { e.textContent = /credential|wrong-password/.test(x?.code) ? 'Mot de passe actuel incorrect.' : msgErr(x); b.disabled = false; } };
+      try { const u = auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, a)); await u.updatePassword(n); mdpDe(u.uid).set(noteMdp(n)).catch(() => {}); e.classList.add('ok'); e.textContent = 'Mot de passe changé.'; setTimeout(() => fen.close(), 1200); } catch (x) { e.textContent = /credential|wrong-password/.test(x?.code) ? 'Mot de passe actuel incorrect.' : msgErr(x); b.disabled = false; } };
     if (!fen.open) fen.showModal(); }
 
   const dlg = el('<dialog id="dlg-moi"></dialog>');
   document.body.appendChild(dlg);
-  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); }); dlg.addEventListener('close', () => { MDPS = null; }); // cachés à la prochaine ouverture
   async function ouvrirCompte() { if (MOI.role === 'admin') await lireCle().catch(() => {}); dessinerCompte(); if (!dlg.open) dlg.showModal(); }
   function dessinerCompte() {
     const admin = MOI.role === 'admin';
-    const lignes = MEMBRES.map(m => `<tr data-m="${esc(m.id)}"><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(montrer(m))}</div></td>
+    const lignes = MEMBRES.map(m => `<tr data-m="${esc(m.id)}"><td><b>${esc(m.nom || '—')}</b><div class="ac-mu">${esc(montrer(m))}</div>${ligneMdp(m)}</td>
       <td>${ROLES[m.role] || ''}${m.id === UID ? ' <span class="ac-mu">(vous)</span>' : `<div class="ac-mu${m.role === 'attente' ? ' acc' : ''}">${esc(resumeDroits(m))}</div>`}</td>
       <td>${m.id === UID ? '' : `<button class="btn${m.role === 'attente' ? ' p' : ''}" data-util="${esc(m.id)}">${m.role === 'attente' ? 'Donner l’accès' : 'Modifier'}</button>`}</td></tr>`).join('');
     dlg.innerHTML = `<div class="ac-dlg">
@@ -306,7 +313,7 @@
         <div class="ac-act"><select class="in" data-macaisse aria-label="Ma caisse"><option value="">Je ne tiens pas d’argent liquide</option>${(window.__personnes?.() || []).map(p => `<option value="${esc(p.id)}"${p.id === window.__moiCaisse?.() ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select></div><p class="ac-err" id="ac-mc"></p>` : ''}
       ${admin ? `<h3>Utilisateurs</h3>
         <p class="ac-mu">Créez un compte pour chaque personne : son identifiant, son mot de passe, son rôle et ce qu’elle a le droit de pointer.</p>
-        <div class="ac-act" style="margin-bottom:12px"><button class="btn p" data-util="">Nouvel utilisateur</button></div>
+        <div class="ac-act" style="margin-bottom:12px"><button class="btn p" data-util="">Nouvel utilisateur</button>${MEMBRES.length > 1 ? `<button class="btn" data-vmdp aria-pressed="${!!MDPS}">${MDPS ? 'Cacher les mots de passe' : 'Voir les mots de passe'}</button>` : ''}</div>
         <div class="ac-tab"><table><tbody>${lignes}</tbody></table></div>
         <h3>Lecture des photos et scans</h3>
         <p class="ac-mu">Les photos, scans et PDF scannés sont lus par Claude avec la clé API de l’entreprise (platform.claude.com › API Keys). Chaque lecture est facturée sur ce compte : fixez une limite de dépenses mensuelle dans la console. Les éditeurs peuvent techniquement voir cette clé : si quelqu’un quitte l’entreprise, remplacez-la.</p>
@@ -340,6 +347,8 @@
   dlg.addEventListener('click', async ev => {
     const t = ev.target.closest('button,[data-ferme]'); if (!t) return;
     if (t.dataset.ferme !== undefined) dlg.close();
+    else if (t.dataset.vmdp !== undefined) { MDPS = MDPS ? null : {}; dessinerCompte(); if (MDPS) lireMdps(); }
+    else if (t.dataset.cmdp) { const m = MEMBRES.find(x => x.id === t.dataset.cmdp); try { await navigator.clipboard.writeText(aDonner(m.log || m.email, MDPS[m.id])); t.textContent = 'Copié'; } catch { t.textContent = 'Copie impossible'; } }
     else if (t.dataset.cle !== undefined) { const v = document.getElementById('ac-cle').value.trim(), out = document.getElementById('ac-ck'); out.classList.remove('ok');
 t.disabled = true; out.textContent = 'Vérification…'; const err = await poserCle(v); if (err) { t.disabled = false; out.textContent = err; return; }
       dessinerCompte(); const o = document.getElementById('ac-ck'); o.classList.add('ok'); o.textContent = 'Clé enregistrée : la lecture des photos est activée pour vous et les éditeurs.'; }
